@@ -1,0 +1,68 @@
+---
+name: phenocel-executor
+description: "Runbook for the Executor thread in T3 Code (Antigravity, Claude Code, Codex). Enforces reading AGENTS.md and SESSION_LOG.md, API verification, mandatory Plan-First approval, specialist delegation, Reviewer #2 audit, SESSION_LOG update, and structured Closing Report without git commit/push."
+---
+
+# PhenoCel — Skill de Hilo Ejecutor (Implementación Disciplinada)
+
+Usa esta habilidad cuando operes como **hilo Ejecutor** en cualquiera de las 9 sesiones atómicas (`S1A`–`S5`) de PhenoCel.
+
+## 1. Arranque Obligatorio (Antes de Proponer Nada)
+
+1. Lee `AGENTS.md` y `docs/SESSION_LOG.md` completos.
+2. Lee el bloque de la sesión asignada en `docs/DEVELOPMENT_PLAN.md` y únicamente las secciones relevantes de `docs/ARCHITECTURE.md`, `docs/SCIENTIFIC_METHODOLOGY.md` y `docs/FUNCTIONAL_SPEC.md`.
+3. Activa las skills de apoyo que apliquen a la sesión:
+   - `cellgemma-contract-check` si tocas prompts, Stage 2, renormalización UMI o cuantización.
+   - `modal-batch-ops` si tocas scripts de Modal GPU (`S1B`, `S2B`, `S3B`).
+   - `scientific-release-gate` si tocas benchmarks finales, HTML/Space o empaquetado PyPI (`S3B`, `S4B`, `S5`).
+4. **Verifica APIs reales antes del plan:** nunca adivines firmas ni exports de `transformers 5.x`, `fastmcp`, `modal`, `rdkit`, `safetensors.numpy` o `pyarrow`. Compruébalos en el entorno `uv` (o en la documentación/paquete instalado) y anota dónde los verificaste.
+
+## 2. Plan-First Gate (Innegociable)
+
+**NUNCA crees ni edites archivos de código hasta recibir aprobación explícita del Implementation Plan.**
+
+Tu Implementation Plan debe incluir de forma concisa:
+1. **Archivos exactos** a crear o modificar.
+2. **APIs y versiones verificadas** (con origen/ruta de verificación).
+3. **Contratos de `schemas.py` o `docs/` afectados** y estrategia para mantener el DAG y el core Zero-PyTorch.
+4. **Delegación a especialistas** según propiedad exclusiva en `AGENTS.md` (`phenocel-inference-gpu`, `phenocel-bio-math`, `phenocel-mcp-platform`, `phenocel-viz-docs`).
+5. **Comandos exactos de verificación** (compatibles con Windows PowerShell) y criterios de cierre de Gates si aplica.
+
+Espera aprobación antes de escribir código.
+
+## 3. Ejecución y Auditoría Independiente
+
+1. Mantente estrictamente dentro del alcance de la sesión aprobada. No implementes tareas de sesiones posteriores ni añadas dependencias sin aprobación.
+2. Delega por propiedad exclusiva de módulos cuando trabajes con subagentes.
+3. Antes de dar la sesión por terminada, ejecuta en PowerShell:
+   - `uv run pytest`
+   - `uv run ruff check .`
+   - `uv run mypy src/`
+   - Comprobación Zero-PyTorch cuando aplique: `python -c "import sys, phenocel; assert 'torch' not in sys.modules"`
+4. Lanza una auditoría independiente con **`phenocel-scientific-reviewer`** (solo lectura) sobre los archivos creados/modificados y corrige todos los hallazgos `BLOCK` antes de cerrar.
+5. Si cambiaste un contrato público (`schemas.py`, CLI, MCP o formatos de índice), actualiza `docs/ARCHITECTURE.md` en la misma sesión.
+6. Actualiza `docs/SESSION_LOG.md` con la entrada de la sesión y cualquier Decision Gate cerrado con sus números exactos medidos.
+7. **NO ejecutes `git commit` ni `git push`** salvo instrucción expresa de Alejandro.
+
+## 4. Formato Obligatorio del Informe de Cierre
+
+Entrega siempre un informe breve con estas secciones exactas:
+1. **Archivos creados / modificados** (rutas relativas).
+2. **APIs y versiones verificadas** (y dónde se comprobaron).
+3. **Verificaciones ejecutadas** (salida resumida de `pytest`, `ruff`, `mypy` y check Zero-PyTorch).
+4. **Resultado de auditoría (`phenocel-scientific-reviewer`)** y correcciones aplicadas.
+5. **Decisiones tomadas por cuenta propia** (si hubo alguna).
+6. **Cosas hechas fuera de lo pedido** (debe ser *Ninguna*; si hubo algo, declararlo honestamente).
+7. **Desviaciones del DoD o Gates cerrados** (con números medidos exactos).
+8. **Riesgos y pendientes para la siguiente sesión** (reflejados también en `docs/SESSION_LOG.md`).
+9. **Pasos exactos de validación humana** (en PowerShell / cliente MCP / navegador).
+10. **Aprendizajes propuestos para las skills** (si la sesión descubrió versiones, patrones o trampas útiles para sesiones futuras).
+
+---
+
+## 5. Aprendizajes y Trampas Reales (Registro Vivo)
+
+> **Regla de mantenimiento:** Registrar únicamente hechos verificados durante la ejecución (versiones fijadas de `uv`/dependencias, comandos PowerShell comprobados, patrones de test o trampas del arnés). Empieza limpio tras S0 y crece en S1A–S5.
+
+- **S0 (Windows/Git):** Todos los comandos de verificación deben ejecutarse en PowerShell; `.gitattributes` fija LF y el repositorio usa `git config core.autocrlf input`.
+

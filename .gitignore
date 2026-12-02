@@ -1,0 +1,39 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local caches & large model/index artifacts (keep small fixtures under tests/fixtures/)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.safetensors
+!tests/fixtures/**/*.safetensors
+*.npy
+!tests/fixtures/**/*.npy
+*.npz
+!tests/fixtures/**/*.npz
+*.parquet
+!tests/fixtures/**/*.parquet
+.cache/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

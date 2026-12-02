@@ -1,0 +1,6 @@
+{
+  "name": "phenocel-team",
+  "displayName": "PhenoCel Specialist Team",
+  "version": "0.1.0",
+  "description": "Project-scoped specialist subagents for building, validating, and auditing PhenoCel on google/cellgemma-e4b with strict Zero-GPU First engineering and 2026 pharmacotranscriptomics rigor."
+}

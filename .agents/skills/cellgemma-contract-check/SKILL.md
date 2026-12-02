@@ -1,0 +1,51 @@
+---
+name: cellgemma-contract-check
+description: Step-by-step verification runbook for google/cellgemma-e4b non-conversational prompt formatting, pure-NumPy Stage 2 ExpressionDecoder parity (<1e-5), K562-to-Tahoe UMI renormalization (12142->1543), and 2026 quantization metrics (PDS/DES/Top-50 RBO).
+---
+
+# Runbook: Verificación del Contrato `google/cellgemma-e4b`
+
+Activa esta skill siempre que implementes, modifiques o revises `prompt_builder.py`, `decoder_numpy.py`, `index/alignment.py`, `backends/`, o `benchmark_quantization.py`.
+
+## 1. Checklist del Prompt (Stage 1)
+Verifica contra `docs/SCIENTIFIC_METHODOLOGY.md` (Sección 1.2):
+- [ ] **Envoltorio exacto de turno Gemma 4:** `<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n`.
+- [ ] **Tokenización:** `add_special_tokens=False` obligatorio (sin doble `<bos>`).
+- [ ] **Cero modo chat/thinking:** Sin `system prompt`, sin `<|think|>`, sin preguntas en lenguaje libre.
+- [ ] **Preámbulo verbatim:** Exacto carácter por carácter (`"Examine how the single-cell sample, captured in 'Source:'..."`).
+- [ ] **Secciones en orden fijo:** Preamble → Perturbation → `Source:` (top-1.000 genes `> 0`, mayúsculas HGNC) → `Mean Global prediction:` (top-1.000 de `max(0, ctrl + mean_delta_global)`) → `Target: `.
+- [ ] **Modalidades:**
+  - Molécula pequeña: `Drug name: ...\nDrug SMILES: ...\nConcentration: X uM` (SMILES canónico RDKit).
+  - CRISPR knockdown: `Gene knockdown: {kg_sentences[GENE]}` (nunca el símbolo génico solo).
+  - Citoquinas: símbolo génico + entrada en `kg_sentences.json`.
+  - Combinatorias: bloques individuales concatenados en secuencia.
+- [ ] **Parámetros de muestreo:** `do_sample=True`, `temperature=0.7`, `eos_token_id=[eos_token_id, eot_id]` donde `eot_id = convert_tokens_to_ids("<turn|>")`.
+
+## 2. Checklist de Paridad Stage 2 (`NumPyExpressionDecoder`)
+Verifica contra la referencia oficial de PyTorch en `docs/SCIENTIFIC_METHODOLOGY.md` (Sección 1.1):
+- [ ] Pesos cargados únicamente con `safetensors.numpy` (`decoders/<dataset>/model.safetensors`, `12.1 KB`) sin importar `torch` en el módulo de producción.
+- [ ] Vector de entrada de 13 dimensiones: `[is_up, float(rank), float(len(up)), float(len(down)), 0, 0, 0, 0, 0, 0, 0, 1, baseline[idx]]`.
+- [ ] `BatchNorm1d(13)` en modo evaluación (`running_mean`, `running_var`, `weight`, `bias`, `eps=1e-5`) + 3×(`Linear` + `ReLU`) + `Linear(32, 1)`.
+- [ ] Activación *soft-clamp* exponencial (`eps=1e-6`, `max_exp_arg=88.0`) verificando `predicted_expr = baseline + residual_vec >= 0` incluso para activaciones fuertemente negativas (`x = -1000.0`).
+- [ ] Test `tests/unit/test_decoder_parity.py`: `np.allclose(numpy_out, torch_out, atol=1e-5, rtol=1e-5)` en verde sobre `tahoe` y `k562` (incluyendo casos borde: lista vacía, solo `+GENE`, solo `-GENE`, gen con `baseline == 0.0`).
+
+## 3. Checklist de Alineamiento de Linaje (`k562_aligned`)
+Verifica contra `docs/SCIENTIFIC_METHODOLOGY.md` (Secciones 1.3 y 2.1):
+- [ ] Suma UMI verificada: `tahoe` = `1543.0`, `k562` = `12142.0`, intersección exacta = `18,127` genes.
+- [ ] Renormalización `k562 -> tahoe`: `u = expm1(c_k562)` → escalar a suma exacta `1543.0` sobre los `18,127` genes compartidos → `log1p`, rellenando con `0.0` los genes exclusivos de `tahoe`.
+- [ ] **Test de invariancia ordinal:** comprobar que los top-1.000 genes de `Source:` de una célula K562 renormalizada tienen el **mismo orden exacto** que los de la célula K562 original (intersectada a los 18.127 genes).
+- [ ] Confirmar que no existen `NaN`, `Inf` ni valores negativos tras la renormalización.
+
+## 4. Checklist de Cuantización y Métricas 2026 (Gate 5)
+- [ ] En `8-bit` y `4-bit NF4`, verificar explícitamente que `embed_tokens`, las tablas **PLE** (`per_layer_input`) y el cabezal ligado (`lm_head`) permanecen en **`bfloat16`**.
+- [ ] Reportar obligatoriamente: **PDS**, **DES**, **$\Delta$-Pearson y $\Delta$-Spearman sobre `LFC`**, y **Top-50 Jaccard firmado + $\text{RBO}_{0.9}$** comparados contra el techo estocástico **`bf16` vs `bf16`**.
+- [ ] **BLOQUEAR** cualquier tabla o script que reporte Pearson global sobre expresión absoluta (`Pearson(y_hat, y)`) como métrica principal.
+
+---
+
+## 5. Aprendizajes y Trampas Reales (Registro Vivo)
+
+> **Regla de mantenimiento:** Añadir aquí hallazgos empíricos reales sobre `google/cellgemma-e4b`, `transformers 5.x`, decodificadores Stage 2, alineamiento de linaje o cuantización a medida que se verifiquen en S1A–S3B.
+
+- **S0 (Verificado en HF):** `controls_sample.json` solo incluye `tahoe` (`1543.0` UMIs exactos, `19,720` genes, `EGFR=0.895`, `GPNMB=0.001`) y `k562` (`12142.0` UMIs exactos, `18,238` genes, `EGFR=0.000`, `HBG2=2.503`), con `18,127` genes en común y 13 decodificadores Stage 2 de `12.1 KB` (`[32, 32, 32]`).
+

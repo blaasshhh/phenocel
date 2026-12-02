@@ -1,0 +1,12 @@
+# Enforce LF line endings across Windows/Linux/Modal to prevent CRLF diff noise
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.parquet binary
+*.npz binary
+*.npy binary
+*.safetensors binary
+*.sqlite binary
