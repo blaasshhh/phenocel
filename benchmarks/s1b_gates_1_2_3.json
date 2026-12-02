@@ -1,0 +1,3512 @@
+{
+  "provenance": {
+    "model_id": "google/cellgemma-e4b",
+    "model_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+    "timestamp_utc": "2026-12-02T18:48:44.200035+00:00",
+    "input_dir": ".cache/s1b",
+    "umi_scales": {
+      "tahoe_target_umi": 1543.0,
+      "k562_native_umi": 12142.0,
+      "sciplex_target_umi": 1000.0
+    },
+    "umi_calibration": {
+      "k562_shared_genes_tahoe": 18127,
+      "k562_shared_genes_sciplex": 17464,
+      "k562_umi_mass_retained_tahoe_pct": 99.86912419731117,
+      "k562_umi_mass_retained_sciplex_pct": 96.81359839356283,
+      "sciplex_calibration_note": "SCIPLEX_TARGET_UMI=1000.0 calibrated from decoders/sciplex/model.safetensors bn0.running_mean[12]=0.1482 (vs tahoe=0.2198 at 1543.0 UMI and k562=0.7734 at 12142.0 UMI)."
+    },
+    "sampling_params": {
+      "temperature": 0.7,
+      "top_p": 0.95,
+      "top_k": 64,
+      "pilot_max_new_tokens": 8192
+    }
+  },
+  "gate1": {
+    "engines": {
+      "transformers": {
+        "engine": "transformers",
+        "n_prompts": 10,
+        "n_errors": 0,
+        "n_empty": 0,
+        "total_tokens": 17824,
+        "syntax_valid_rate": 0.9997755834829444,
+        "vocab_valid_rate": 0.9997755834829444,
+        "mean_tokens_per_prompt": 1782.4,
+        "mean_up_fraction": 0.500418374594762,
+        "wall_time_sec": 755.047515634,
+        "throughput_tokens_per_sec": 47.21954481243847,
+        "perturbations_per_min": 0.7946519756391632,
+        "passes_fidelity_filter": true,
+        "coherence_vs_reference": null,
+        "per_prompt": [
+          {
+            "task_id": "gate1__tahoe_native__Imatinib__0.5uM__cell0",
+            "n_generated_tokens": 1663,
+            "error": null,
+            "n_tokens": 831,
+            "n_syntax_valid": 831,
+            "n_vocab_valid": 831,
+            "n_up": 525,
+            "n_down": 306,
+            "up_fraction": 0.631768953068592,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Vorinostat__0.5uM__cell1",
+            "n_generated_tokens": 1145,
+            "error": null,
+            "n_tokens": 572,
+            "n_syntax_valid": 572,
+            "n_vocab_valid": 572,
+            "n_up": 415,
+            "n_down": 157,
+            "up_fraction": 0.7255244755244755,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Everolimus__0.5uM__cell2",
+            "n_generated_tokens": 8192,
+            "error": null,
+            "n_tokens": 4096,
+            "n_syntax_valid": 4096,
+            "n_vocab_valid": 4096,
+            "n_up": 2048,
+            "n_down": 2048,
+            "up_fraction": 0.5,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Erlotinib__0.5uM__cell3",
+            "n_generated_tokens": 1117,
+            "error": null,
+            "n_tokens": 558,
+            "n_syntax_valid": 558,
+            "n_vocab_valid": 558,
+            "n_up": 325,
+            "n_down": 233,
+            "up_fraction": 0.5824372759856631,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Trametinib__0.5uM__cell4",
+            "n_generated_tokens": 1715,
+            "error": null,
+            "n_tokens": 857,
+            "n_syntax_valid": 857,
+            "n_vocab_valid": 857,
+            "n_up": 448,
+            "n_down": 409,
+            "up_fraction": 0.5227537922987164,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__k562_crispr__ABL1__cell0",
+            "n_generated_tokens": 8192,
+            "error": null,
+            "n_tokens": 4096,
+            "n_syntax_valid": 4096,
+            "n_vocab_valid": 4096,
+            "n_up": 976,
+            "n_down": 3120,
+            "up_fraction": 0.23828125,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__k562_crispr__BCR__cell1",
+            "n_generated_tokens": 8192,
+            "error": null,
+            "n_tokens": 4096,
+            "n_syntax_valid": 4096,
+            "n_vocab_valid": 4096,
+            "n_up": 2048,
+            "n_down": 2048,
+            "up_fraction": 0.5,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__k562_crispr__HDAC1__cell2",
+            "n_generated_tokens": 1852,
+            "error": null,
+            "n_tokens": 927,
+            "n_syntax_valid": 924,
+            "n_vocab_valid": 924,
+            "n_up": 599,
+            "n_down": 325,
+            "up_fraction": 0.6482683982683982,
+            "syntax_valid_rate": 0.9967637540453075,
+            "vocab_valid_rate": 0.9967637540453075,
+            "is_empty": false,
+            "malformed_examples": [
+              "+",
+              "+",
+              "+"
+            ]
+          },
+          {
+            "task_id": "gate1__k562_crispr__MTOR__cell3",
+            "n_generated_tokens": 1192,
+            "error": null,
+            "n_tokens": 595,
+            "n_syntax_valid": 594,
+            "n_vocab_valid": 594,
+            "n_up": 190,
+            "n_down": 404,
+            "up_fraction": 0.31986531986531985,
+            "syntax_valid_rate": 0.9983193277310924,
+            "vocab_valid_rate": 0.9983193277310924,
+            "is_empty": false,
+            "malformed_examples": [
+              "++PSAP"
+            ]
+          },
+          {
+            "task_id": "gate1__k562_crispr__MYC__cell4",
+            "n_generated_tokens": 2393,
+            "error": null,
+            "n_tokens": 1196,
+            "n_syntax_valid": 1196,
+            "n_vocab_valid": 1196,
+            "n_up": 401,
+            "n_down": 795,
+            "up_fraction": 0.33528428093645485,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          }
+        ],
+        "status": "ok",
+        "error": null,
+        "gpu_name": "NVIDIA L40S",
+        "package_versions": {
+          "torch": "2.15.0+cu132",
+          "transformers": "5.25.0",
+          "accelerate": "1.16.0",
+          "safetensors": "0.8.0"
+        },
+        "model_load_time_s": 10.057110600999998,
+        "generation_wall_time_s": 755.047515634
+      },
+      "vllm": {
+        "engine": "vllm",
+        "n_prompts": 10,
+        "n_errors": 0,
+        "n_empty": 0,
+        "total_tokens": 20073,
+        "syntax_valid_rate": 0.9999501818362975,
+        "vocab_valid_rate": 0.999900363672595,
+        "mean_tokens_per_prompt": 2007.3,
+        "mean_up_fraction": 0.5406946637612657,
+        "wall_time_sec": 149.652803422,
+        "throughput_tokens_per_sec": 268.30770344324355,
+        "perturbations_per_min": 4.009280055436609,
+        "passes_fidelity_filter": true,
+        "coherence_vs_reference": {
+          "length_ratio_vs_reference": 1.1261781867145422,
+          "up_fraction_abs_diff_vs_reference": 0.04027628916650372,
+          "is_coherent": true
+        },
+        "per_prompt": [
+          {
+            "task_id": "gate1__tahoe_native__Imatinib__0.5uM__cell0",
+            "n_generated_tokens": 1495,
+            "error": null,
+            "n_tokens": 747,
+            "n_syntax_valid": 747,
+            "n_vocab_valid": 747,
+            "n_up": 479,
+            "n_down": 268,
+            "up_fraction": 0.6412315930388219,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Vorinostat__0.5uM__cell1",
+            "n_generated_tokens": 8192,
+            "error": null,
+            "n_tokens": 4096,
+            "n_syntax_valid": 4096,
+            "n_vocab_valid": 4096,
+            "n_up": 3742,
+            "n_down": 354,
+            "up_fraction": 0.91357421875,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Everolimus__0.5uM__cell2",
+            "n_generated_tokens": 8192,
+            "error": null,
+            "n_tokens": 4096,
+            "n_syntax_valid": 4096,
+            "n_vocab_valid": 4096,
+            "n_up": 2048,
+            "n_down": 2048,
+            "up_fraction": 0.5,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Erlotinib__0.5uM__cell3",
+            "n_generated_tokens": 1117,
+            "error": null,
+            "n_tokens": 558,
+            "n_syntax_valid": 558,
+            "n_vocab_valid": 558,
+            "n_up": 325,
+            "n_down": 233,
+            "up_fraction": 0.5824372759856631,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__tahoe_native__Trametinib__0.5uM__cell4",
+            "n_generated_tokens": 1707,
+            "error": null,
+            "n_tokens": 853,
+            "n_syntax_valid": 853,
+            "n_vocab_valid": 853,
+            "n_up": 444,
+            "n_down": 409,
+            "up_fraction": 0.5205158264947245,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__k562_crispr__ABL1__cell0",
+            "n_generated_tokens": 1005,
+            "error": null,
+            "n_tokens": 502,
+            "n_syntax_valid": 502,
+            "n_vocab_valid": 502,
+            "n_up": 361,
+            "n_down": 141,
+            "up_fraction": 0.7191235059760956,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__k562_crispr__BCR__cell1",
+            "n_generated_tokens": 8192,
+            "error": null,
+            "n_tokens": 4096,
+            "n_syntax_valid": 4096,
+            "n_vocab_valid": 4096,
+            "n_up": 2048,
+            "n_down": 2048,
+            "up_fraction": 0.5,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          },
+          {
+            "task_id": "gate1__k562_crispr__HDAC1__cell2",
+            "n_generated_tokens": 3311,
+            "error": null,
+            "n_tokens": 1655,
+            "n_syntax_valid": 1655,
+            "n_vocab_valid": 1654,
+            "n_up": 646,
+            "n_down": 1008,
+            "up_fraction": 0.3905683192261185,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 0.9993957703927493,
+            "is_empty": false,
+            "malformed_examples": [
+              "+FAM"
+            ]
+          },
+          {
+            "task_id": "gate1__k562_crispr__MTOR__cell3",
+            "n_generated_tokens": 3687,
+            "error": null,
+            "n_tokens": 1843,
+            "n_syntax_valid": 1842,
+            "n_vocab_valid": 1842,
+            "n_up": 433,
+            "n_down": 1409,
+            "up_fraction": 0.23507057546145493,
+            "syntax_valid_rate": 0.9994574064026045,
+            "vocab_valid_rate": 0.9994574064026045,
+            "is_empty": false,
+            "malformed_examples": [
+              "-hydro"
+            ]
+          },
+          {
+            "task_id": "gate1__k562_crispr__MYC__cell4",
+            "n_generated_tokens": 3255,
+            "error": null,
+            "n_tokens": 1627,
+            "n_syntax_valid": 1627,
+            "n_vocab_valid": 1627,
+            "n_up": 658,
+            "n_down": 969,
+            "up_fraction": 0.4044253226797787,
+            "syntax_valid_rate": 1.0,
+            "vocab_valid_rate": 1.0,
+            "is_empty": false,
+            "malformed_examples": []
+          }
+        ],
+        "status": "ok",
+        "error": null,
+        "gpu_name": "NVIDIA L40S",
+        "package_versions": {
+          "torch": "2.14.0+cu130",
+          "transformers": "5.22.2",
+          "vllm": "0.34.0"
+        },
+        "model_load_time_s": 146.32907322100002,
+        "generation_wall_time_s": 149.652803422
+      },
+      "sglang": {
+        "engine": "sglang",
+        "n_prompts": 0,
+        "n_errors": 0,
+        "n_empty": 0,
+        "total_tokens": 0,
+        "syntax_valid_rate": 0.0,
+        "vocab_valid_rate": 0.0,
+        "mean_tokens_per_prompt": 0.0,
+        "mean_up_fraction": 0.0,
+        "wall_time_sec": 0.0,
+        "throughput_tokens_per_sec": 0.0,
+        "perturbations_per_min": 0.0,
+        "passes_fidelity_filter": false,
+        "coherence_vs_reference": null,
+        "per_prompt": [],
+        "status": "failed",
+        "error": "ExecutionError: Could not deserialize remote exception due to local error:\nDeserialization failed because the 'transformers' module is not available in the local environment.\nThis can happen if your local environment does not have the remote exception definitions.\nHere is the remote traceback:\nTraceback (most recent call last):\n  File \"/pkg/modal/_runtime/container_io_manager.py\", line 1000, in handle_input_exception\n    yield\n  File \"/pkg/modal/_container_entrypoint.py\", line 189, in run_input_sync\n    values = io_context.call_function_sync()\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/pkg/modal/_runtime/container_io_manager.py\", line 275, in call_function_sync\n    expected_value_or_values = self.finalized_function.callable(*args, **kwargs)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/smoke_test_modal.py\", line 3376, in run_sglang_inference\n    engine = sgl.Engine(model_path=str(model_dir), dtype=\"bfloat16\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/sglang/_lazy_import.py\", line 28, in __call__\n    return module(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/entrypoints/engine.py\", line 359, in __init__\n    ) = self._launch_subprocesses(\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/entrypoints/engine.py\", line 1223, in _launch_subprocesses\n    server_args.resolve_once()\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/server_args.py\", line 295, in resolve_once\n    run_resolution_pipeline(self)\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/arg_groups/pipeline.py\", line 166, in run_resolution_pipeline\n    apply_muse_spark_env_defaults(server_args)\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/arg_groups/muse_spark_hook.py\", line 46, in apply_muse_spark_env_defaults\n    hf_config = get_config(\n                ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/utils/common.py\", line 636, in wrapper\n    result = func(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/hf_transformers/config.py\", line 392, in get_config\n    config = parser.parse(\n             ^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/sglang/srt/hf_transformers/config.py\", line 267, in parse\n    if not hasattr(config, key) and val is not None:\n           ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/transformers/configuration_utils.py\", line 525, in __getattribute__\n    return super().__getattribute__(key)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/transformers/integrations/heterogeneity/configuration_utils.py\", line 298, in __getattribute__\n    raise AmbiguousGlobalPerLayerAttributeError(\ntransformers.integrations.heterogeneity.configuration_utils.AmbiguousGlobalPerLayerAttributeError: 'head_dim' is a per-layer attribute and may vary across layers. Access it via the individual layer configs instead (e.g. config.per_layer_config[i].head_dim). To read the global config value from config.head_dim anyway, set `allow_global_per_layer_attribute_access` to `True` on the config. Warning: only do this if the caller can safely handle heterogeneous configs; code that assumes a homogeneous model may use the global value incorrectly.\n",
+        "gpu_name": "L40S",
+        "package_versions": null,
+        "model_load_time_s": 0.0,
+        "generation_wall_time_s": 0.0
+      }
+    },
+    "decision": {
+      "winner_engine": "vllm",
+      "passing_engines": [
+        "vllm",
+        "transformers"
+      ],
+      "winner_perturbations_per_min": 4.009280055436609,
+      "winner_throughput_tokens_per_sec": 268.30770344324355,
+      "rationale": "Selected 'vllm': passed >99% syntax & vocab fidelity filter with highest throughput (4.01 perturbations/min, 268.3 tok/s)."
+    }
+  },
+  "gate2": {
+    "combos": {
+      "tahoe_renorm__0.5uM": {
+        "branch": "tahoe_renorm",
+        "concentration_um": 0.5,
+        "n_drugs": 15,
+        "stage1_xsum": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 1.0,
+              "target_score": 30.929713814333006,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 30.929713814333006
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 26.42392638547311
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 24.38863488315897
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 3.0,
+              "target_score": 7.278139863879772,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 16.789591633786145
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 7.596525998594738
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 7.278139863879772
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 8.0,
+              "target_score": 15.178830453091148,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Metformin",
+                  "score": 20.50140326117898
+                },
+                {
+                  "drug": "Losartan",
+                  "score": 20.26118429485055
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 18.916278138937386
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 8.0,
+              "target_score": 6.636230910354416,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 23.92585375197897
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 20.066060281105294
+                },
+                {
+                  "drug": "Ciprofloxacin",
+                  "score": 19.743279704334434
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.3055555555555555,
+          "mrr_3_pairs_best_bcr_abl": 0.4166666666666667,
+          "mrr_4_queries": 0.3958333333333333,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 2
+        },
+        "stage1_xcos": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 1.0,
+              "target_score": 0.774620270272607,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.774620270272607
+                },
+                {
+                  "drug": "Ciprofloxacin",
+                  "score": 0.7605726932555926
+                },
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.7560791980421372
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 3.0,
+              "target_score": 0.34988940724268786,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6647562097061119
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 0.3818620033426235
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 0.34988940724268786
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 8.0,
+              "target_score": 0.4530429862488382,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Losartan",
+                  "score": 0.6024716903957821
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 0.5855966778401732
+                },
+                {
+                  "drug": "Palbociclib",
+                  "score": 0.5761124146461906
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 8.0,
+              "target_score": 0.23390640280387393,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.6700815844045693
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6228150130275355
+                },
+                {
+                  "drug": "Ciprofloxacin",
+                  "score": 0.5373150746510599
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.3055555555555555,
+          "mrr_3_pairs_best_bcr_abl": 0.4166666666666667,
+          "mrr_4_queries": 0.3958333333333333,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 2
+        },
+        "stage2_xsum_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 1.0,
+              "target_score": 24598.263856422403,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 24598.263856422403
+                },
+                {
+                  "drug": "Celecoxib",
+                  "score": 23661.6814738708
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 21197.80326719191
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 3.0,
+              "target_score": 9074.529181619058,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Celecoxib",
+                  "score": 16535.334367571417
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 14376.154780804896
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 9074.529181619058
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 11.0,
+              "target_score": 10901.951443714912,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Celecoxib",
+                  "score": 33319.97093430451
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 27777.563102163236
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 24203.210043834544
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 10.0,
+              "target_score": 8196.535136999892,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 24214.194041219125
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 21004.806574611932
+                },
+                {
+                  "drug": "Ciprofloxacin",
+                  "score": 17158.233751521126
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.28585858585858587,
+          "mrr_3_pairs_best_bcr_abl": 0.396969696969697,
+          "mrr_4_queries": 0.38106060606060604,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 2
+        },
+        "stage2_xcos_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 3.0,
+              "target_score": 0.5880981701149226,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.613410611689721
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.6057034406708993
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 0.5880981701149226
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 4.0,
+              "target_score": 0.3249041137644898,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.5061107912674389
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 0.3454995468781914
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.33999608164910594
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 6.0,
+              "target_score": 0.44187963317547524,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Metformin",
+                  "score": 0.5764297939030548
+                },
+                {
+                  "drug": "Losartan",
+                  "score": 0.5679580390003268
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 0.519927788952572
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 12.0,
+              "target_score": 0.2094039763129061,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6313154667667186
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 0.6096770171819518
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.5412353736366783
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.18055555555555555,
+          "mrr_3_pairs_best_bcr_abl": 0.19444444444444445,
+          "mrr_4_queries": 0.20833333333333331,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 1
+        },
+        "szalai_pooled_summary": {
+          "distractor_mean_raw_cosine": 0.02887375870411434,
+          "distractor_mean_z": 0.9092883334574319,
+          "distractor_max_z": 4.971173120915306,
+          "n_distractors_z_gt_2": 3,
+          "positive_mean_raw_cosine": 0.013930315909759355,
+          "positive_mean_z": -0.22601372148843593,
+          "per_drug": {
+            "Imatinib": {
+              "raw_cosine": 0.014610903042723476,
+              "viability_stress_score": -0.1743072987278278,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-BIRC5"
+              ]
+            },
+            "Vorinostat": {
+              "raw_cosine": 0.0064255537261870745,
+              "viability_stress_score": -0.796174965195155,
+              "stress_genes_triggered": [
+                "+CDKN1A",
+                "+GADD45A",
+                "+HSPA1A",
+                "-TOP2A",
+                "-BIRC5"
+              ]
+            },
+            "Everolimus": {
+              "raw_cosine": 0.020754490960367515,
+              "viability_stress_score": 0.29244109945767494,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+GADD45A",
+                "+HSPA1A"
+              ]
+            },
+            "Erlotinib": {
+              "raw_cosine": 0.013619354427029596,
+              "viability_stress_score": -0.24963847886265172,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4"
+              ]
+            },
+            "Vemurafenib": {
+              "raw_cosine": 0.008212308412211862,
+              "viability_stress_score": -0.66042938804513,
+              "stress_genes_triggered": [
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "+GADD45A",
+                "+HSPA1A"
+              ]
+            },
+            "Trametinib": {
+              "raw_cosine": 0.043074126966384726,
+              "viability_stress_score": 1.9881365942634197,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Palbociclib": {
+              "raw_cosine": 0.06590432020408636,
+              "viability_stress_score": 3.7226207860431817,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+HSPA1A",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Ruxolitinib": {
+              "raw_cosine": 0.01843148212183019,
+              "viability_stress_score": 0.1159545465031505,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF4",
+                "-MKI67",
+                "-TOP2A",
+                "-BIRC5"
+              ]
+            },
+            "Dexamethasone": {
+              "raw_cosine": 0.019660729544263036,
+              "viability_stress_score": 0.20934447972871933,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF4",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Metformin": {
+              "raw_cosine": -0.0031867916183690704,
+              "viability_stress_score": -1.526456170985723,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF4",
+                "-MKI67"
+              ]
+            },
+            "Atorvastatin": {
+              "raw_cosine": 0.047161405706178154,
+              "viability_stress_score": 2.2986604819833865,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "+GADD45A",
+                "-BIRC5"
+              ]
+            },
+            "Celecoxib": {
+              "raw_cosine": 0.017106149184679603,
+              "viability_stress_score": 0.015264683548483777,
+              "stress_genes_triggered": [
+                "+ATF4",
+                "+GADD45A"
+              ]
+            },
+            "Tamoxifen": {
+              "raw_cosine": 0.026837656313965574,
+              "viability_stress_score": 0.7545989985145287,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-MKI67",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Ciprofloxacin": {
+              "raw_cosine": 0.08233842275031099,
+              "viability_stress_score": 4.971173120915306,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+GADD45A",
+                "+HSPA1A"
+              ]
+            },
+            "Losartan": {
+              "raw_cosine": 0.007325940436801097,
+              "viability_stress_score": -0.7277696521174885,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+GADD45A"
+              ]
+            }
+          }
+        }
+      },
+      "tahoe_renorm__1uM": {
+        "branch": "tahoe_renorm",
+        "concentration_um": 1.0,
+        "n_drugs": 15,
+        "stage1_xsum": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 11.0,
+              "target_score": 20.450326880272925,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Tamoxifen",
+                  "score": 39.14132367835805
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 30.030292338151902
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 28.6926036003618
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 7.0,
+              "target_score": 14.010038079508224,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Vorinostat",
+                  "score": 22.619428498398307
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 21.461217798187942
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 19.871990982203343
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 3.0,
+              "target_score": 36.50914477709334,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Celecoxib",
+                  "score": 39.11852007296952
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 36.65359291823048
+                },
+                {
+                  "drug": "Vorinostat",
+                  "score": 36.50914477709334
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": -3.712268101497349,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Tamoxifen",
+                  "score": 27.61393110179906
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 24.73838186417958
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 22.726205650719976
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.17388167388167386,
+          "mrr_3_pairs_best_bcr_abl": 0.18253968253968253,
+          "mrr_4_queries": 0.15963203463203463,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 1
+        },
+        "stage1_xcos": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 7.0,
+              "target_score": 0.6397736135102485,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.8455319020636033
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 0.8350578854894551
+                },
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.7424168941552284
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 4.0,
+              "target_score": 0.6779216734434843,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Metformin",
+                  "score": 0.7391329254824185
+                },
+                {
+                  "drug": "Vorinostat",
+                  "score": 0.7234451444499813
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 0.7128634970641649
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 5.0,
+              "target_score": 0.7636806018249154,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Celecoxib",
+                  "score": 0.7945928744840781
+                },
+                {
+                  "drug": "Losartan",
+                  "score": 0.7866063561982541
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 0.7864437517926295
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": -0.1321301099088384,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.7241988270889145
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.6988726872841795
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 0.6901847434196936
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.15595238095238095,
+          "mrr_3_pairs_best_bcr_abl": 0.17380952380952383,
+          "mrr_4_queries": 0.16607142857142856,
+          "top3_hits_3_pairs": 0,
+          "top3_hits_4_queries": 0
+        },
+        "stage2_xsum_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 6.0,
+              "target_score": 17972.991735629614,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Tamoxifen",
+                  "score": 29781.196073902644
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 26453.692393904887
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 26064.731052877472
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 7.0,
+              "target_score": 9308.475232666144,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 16136.787884999845
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 12971.482540073459
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 11802.63748232961
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 6.0,
+              "target_score": 21454.488318804226,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Vemurafenib",
+                  "score": 29429.159271076096
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 28691.935974900553
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 24035.69789717464
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": 7952.198965026641,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Tamoxifen",
+                  "score": 27647.90030538189
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 25906.54303971581
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 24225.155617249537
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.13095238095238093,
+          "mrr_3_pairs_best_bcr_abl": 0.1349206349206349,
+          "mrr_4_queries": 0.1369047619047619,
+          "top3_hits_3_pairs": 0,
+          "top3_hits_4_queries": 0
+        },
+        "stage2_xcos_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 8.0,
+              "target_score": 0.5194452903194073,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.6457536275185999
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 0.6057234776858362
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.6015601235268994
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 7.0,
+              "target_score": 0.3502667163679055,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.49707913348270716
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 0.4450320127717341
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 0.43070540555767284
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 4.0,
+              "target_score": 0.5744063678667907,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.6319174397685985
+                },
+                {
+                  "drug": "Losartan",
+                  "score": 0.6236899556344937
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 0.620344489085757
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": 0.35464338612435703,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.6680144245039683
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6656804412669118
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 0.6451818298443563
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.15178571428571427,
+          "mrr_3_pairs_best_bcr_abl": 0.15476190476190477,
+          "mrr_4_queries": 0.14732142857142855,
+          "top3_hits_3_pairs": 0,
+          "top3_hits_4_queries": 0
+        },
+        "szalai_pooled_summary": {
+          "distractor_mean_raw_cosine": 0.02184481137084453,
+          "distractor_mean_z": 0.3752762947736823,
+          "distractor_max_z": 2.7950684544876507,
+          "n_distractors_z_gt_2": 2,
+          "positive_mean_raw_cosine": 0.012402116376091224,
+          "positive_mean_z": -0.34211602099308186,
+          "per_drug": {
+            "Imatinib": {
+              "raw_cosine": 0.021993924718280027,
+              "viability_stress_score": 0.3866049217904315,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Vorinostat": {
+              "raw_cosine": 0.007370268841553118,
+              "viability_stress_score": -0.7244018787268445,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+CDKN1A",
+                "-BIRC5"
+              ]
+            },
+            "Everolimus": {
+              "raw_cosine": 0.007842155568440527,
+              "viability_stress_score": -0.6885511060428327,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+GADD45A",
+                "-MKI67",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Erlotinib": {
+              "raw_cosine": 0.044535898494481724,
+              "viability_stress_score": 2.0991921416729356,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-MKI67",
+                "-BIRC5"
+              ]
+            },
+            "Vemurafenib": {
+              "raw_cosine": 0.01114137832581503,
+              "viability_stress_score": -0.4378983998547792,
+              "stress_genes_triggered": [
+                "+ATF4",
+                "+CDKN1A",
+                "+GADD45A",
+                "-MKI67",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Trametinib": {
+              "raw_cosine": 0.015249707520633352,
+              "viability_stress_score": -0.12577524045584318,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "-CDK1"
+              ]
+            },
+            "Palbociclib": {
+              "raw_cosine": 0.0536953885413743,
+              "viability_stress_score": 2.7950684544876507,
+              "stress_genes_triggered": [
+                "+GADD45A",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Ruxolitinib": {
+              "raw_cosine": 0.012386247884997417,
+              "viability_stress_score": -0.3433216019823901,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "-MKI67",
+                "-TOP2A",
+                "-BIRC5"
+              ]
+            },
+            "Dexamethasone": {
+              "raw_cosine": 0.005146283930518191,
+              "viability_stress_score": -0.8933652611557152,
+              "stress_genes_triggered": [
+                "+CDKN1A",
+                "+GADD45A",
+                "-BIRC5"
+              ]
+            },
+            "Metformin": {
+              "raw_cosine": 0.010017090082174022,
+              "viability_stress_score": -0.5233142421691949,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+CDKN1A",
+                "+GADD45A",
+                "-BIRC5"
+              ]
+            },
+            "Atorvastatin": {
+              "raw_cosine": 0.03604430879787624,
+              "viability_stress_score": 1.4540583953882342,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Celecoxib": {
+              "raw_cosine": 0.00447337403052236,
+              "viability_stress_score": -0.9444884195049595,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+CDKN1A",
+                "-BIRC5"
+              ]
+            },
+            "Tamoxifen": {
+              "raw_cosine": 0.038962570059872456,
+              "viability_stress_score": 1.6757682150868634,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-MKI67",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Ciprofloxacin": {
+              "raw_cosine": 0.01659131402928068,
+              "viability_stress_score": -0.023849021233359913,
+              "stress_genes_triggered": [
+                "+CDKN1A",
+                "+GADD45A",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Losartan": {
+              "raw_cosine": 0.013894174752588594,
+              "viability_stress_score": -0.2287594829952546,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+CDKN1A",
+                "+HSPA1A",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            }
+          }
+        }
+      },
+      "sciplex_renorm__0.5uM": {
+        "branch": "sciplex_renorm",
+        "concentration_um": 0.5,
+        "n_drugs": 15,
+        "stage1_xsum": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 1.0,
+              "target_score": 27.637842420745898,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 27.637842420745898
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 23.209425984405925
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 22.52785961752035
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 6.0,
+              "target_score": 5.9624466758284544,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 16.66643617355386
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 9.185280006552713
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 7.2884460892208685
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 12.0,
+              "target_score": 11.690041609159236,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Dexamethasone",
+                  "score": 21.546256023198993
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 20.507879324760207
+                },
+                {
+                  "drug": "Losartan",
+                  "score": 20.090510955788115
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 4.0,
+              "target_score": 7.114814844024627,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 21.4933110193912
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 18.310542895425083
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 13.304457426096008
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.3055555555555556,
+          "mrr_3_pairs_best_bcr_abl": 0.4444444444444444,
+          "mrr_4_queries": 0.375,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 1
+        },
+        "stage1_xcos": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 1.0,
+              "target_score": 0.7688533843684896,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.7688533843684896
+                },
+                {
+                  "drug": "Ciprofloxacin",
+                  "score": 0.7293871114030486
+                },
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.6612674701570159
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 4.0,
+              "target_score": 0.3093768532368238,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6478541667895518
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 0.3821107501795231
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 0.36956084137885387
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 12.0,
+              "target_score": 0.3816031785422061,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Losartan",
+                  "score": 0.601967547982823
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.5901406944257493
+                },
+                {
+                  "drug": "Ruxolitinib",
+                  "score": 0.5697512640686841
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 4.0,
+              "target_score": 0.225385504342161,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.6357550996741833
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 0.5777686719375617
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 0.4246969432267973
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.3194444444444445,
+          "mrr_3_pairs_best_bcr_abl": 0.4444444444444444,
+          "mrr_4_queries": 0.3958333333333333,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 1
+        },
+        "stage2_xsum_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 1.0,
+              "target_score": 31580.557621950462,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 31580.557621950462
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 26926.202148719916
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 23298.685754590955
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 3.0,
+              "target_score": 11236.596956212943,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 17009.627502742725
+                },
+                {
+                  "drug": "Celecoxib",
+                  "score": 12653.781952956087
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 11236.596956212943
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 11.0,
+              "target_score": 16240.551954250268,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 33244.9874113833
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 31455.78542681777
+                },
+                {
+                  "drug": "Ruxolitinib",
+                  "score": 29807.758104850604
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 9.0,
+              "target_score": 11254.506350990105,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 31475.0121168725
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 23990.851068379157
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 15967.270442379544
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.2895622895622896,
+          "mrr_3_pairs_best_bcr_abl": 0.4006734006734007,
+          "mrr_4_queries": 0.3838383838383838,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 2
+        },
+        "stage2_xcos_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 2.0,
+              "target_score": 0.567260212143614,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.6321996697719758
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 0.567260212143614
+                },
+                {
+                  "drug": "Ciprofloxacin",
+                  "score": 0.5590423238143031
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 9.0,
+              "target_score": 0.23532275414661283,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.5031924273869557
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 0.37340441406751396
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.3513901010156497
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 9.0,
+              "target_score": 0.45753039773980386,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Ruxolitinib",
+                  "score": 0.5808317774466366
+                },
+                {
+                  "drug": "Losartan",
+                  "score": 0.5745747671859217
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.5662789722688344
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 9.0,
+              "target_score": 0.28828468865063744,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6025247906085855
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 0.5487185800792584
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.5445643269261055
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.17592592592592593,
+          "mrr_3_pairs_best_bcr_abl": 0.24074074074074078,
+          "mrr_4_queries": 0.20833333333333337,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 1
+        },
+        "szalai_pooled_summary": {
+          "distractor_mean_raw_cosine": 0.028074793661467798,
+          "distractor_mean_z": 0.8485883550636183,
+          "distractor_max_z": 5.250138501220922,
+          "n_distractors_z_gt_2": 3,
+          "positive_mean_raw_cosine": 0.003734832481118146,
+          "positive_mean_z": -1.000597828176049,
+          "per_drug": {
+            "Imatinib": {
+              "raw_cosine": -0.002127191795671485,
+              "viability_stress_score": -1.4459549188523608,
+              "stress_genes_triggered": [
+                "+CDKN1A"
+              ]
+            },
+            "Vorinostat": {
+              "raw_cosine": 0.002798995183813302,
+              "viability_stress_score": -1.0716964378703646,
+              "stress_genes_triggered": [
+                "+ATF3",
+                "+CDKN1A",
+                "+GADD45A",
+                "+HSPA1A",
+                "-BIRC5"
+              ]
+            },
+            "Everolimus": {
+              "raw_cosine": 0.010532694055212621,
+              "viability_stress_score": -0.4841421278054217,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+GADD45A",
+                "-BIRC5"
+              ]
+            },
+            "Erlotinib": {
+              "raw_cosine": 0.012269316379969463,
+              "viability_stress_score": -0.3522052695396613,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF4",
+                "+GADD45A"
+              ]
+            },
+            "Vemurafenib": {
+              "raw_cosine": 0.0032892488552020735,
+              "viability_stress_score": -1.034450268548347,
+              "stress_genes_triggered": [
+                "+ATF4",
+                "+GADD45A",
+                "+HSPA1A"
+              ]
+            },
+            "Trametinib": {
+              "raw_cosine": 0.019363347265579575,
+              "viability_stress_score": 0.18675137874523273,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "+HSPA1A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Palbociclib": {
+              "raw_cosine": 0.07570160514872022,
+              "viability_stress_score": 4.466952456033901,
+              "stress_genes_triggered": [
+                "+ATF3",
+                "+GADD45A",
+                "+HSPA1A",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Ruxolitinib": {
+              "raw_cosine": 0.01707135638570089,
+              "viability_stress_score": 0.01262136120828172,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Dexamethasone": {
+              "raw_cosine": 0.01985964478267866,
+              "viability_stress_score": 0.22445671872485046,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF4",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Metformin": {
+              "raw_cosine": 0.008427133506531806,
+              "viability_stress_score": -0.6441084254402137,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF4",
+                "-MKI67",
+                "-BIRC5"
+              ]
+            },
+            "Atorvastatin": {
+              "raw_cosine": 0.050480433066473325,
+              "viability_stress_score": 2.5508178084053874,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "+GADD45A"
+              ]
+            },
+            "Celecoxib": {
+              "raw_cosine": 0.016739098396065095,
+              "viability_stress_score": -0.012621361208281981,
+              "stress_genes_triggered": [
+                "+ATF4",
+                "+GADD45A"
+              ]
+            },
+            "Tamoxifen": {
+              "raw_cosine": 0.014284029662636916,
+              "viability_stress_score": -0.19914093480662745,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+GADD45A"
+              ]
+            },
+            "Ciprofloxacin": {
+              "raw_cosine": 0.0860103118163457,
+              "viability_stress_score": 5.250138501220922,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+CDKN1A",
+                "+GADD45A",
+                "+HSPA1A",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Losartan": {
+              "raw_cosine": 0.013401998671709823,
+              "viability_stress_score": -0.2661517040320261,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF4",
+                "+GADD45A",
+                "-BIRC5"
+              ]
+            }
+          }
+        }
+      },
+      "sciplex_renorm__1uM": {
+        "branch": "sciplex_renorm",
+        "concentration_um": 1.0,
+        "n_drugs": 15,
+        "stage1_xsum": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 4.0,
+              "target_score": 28.125395551124264,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Tamoxifen",
+                  "score": 35.30508649253291
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 31.211923309303927
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 29.61231982738159
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 10.0,
+              "target_score": 12.183433080697082,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 19.260226023930393
+                },
+                {
+                  "drug": "Celecoxib",
+                  "score": 19.150405252883143
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 18.093528217154237
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 3.0,
+              "target_score": 32.6971190245344,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Losartan",
+                  "score": 34.97229866226917
+                },
+                {
+                  "drug": "Celecoxib",
+                  "score": 34.137259171103125
+                },
+                {
+                  "drug": "Vorinostat",
+                  "score": 32.6971190245344
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": -6.842110330638167,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 27.344820703378033
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 26.217692954293412
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 25.873010354305443
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.19325396825396823,
+          "mrr_3_pairs_best_bcr_abl": 0.21825396825396823,
+          "mrr_4_queries": 0.1886904761904762,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 1
+        },
+        "stage1_xcos": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 2.0,
+              "target_score": 0.7930195409743217,
+              "is_top3": true,
+              "top3_drugs": [
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.7979641372901078
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 0.7930195409743217
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 0.7694484348166588
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 8.0,
+              "target_score": 0.4935956057916803,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Metformin",
+                  "score": 0.7145482533983486
+                },
+                {
+                  "drug": "Celecoxib",
+                  "score": 0.6985560867131007
+                },
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.672792180994057
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 4.0,
+              "target_score": 0.7486510466965768,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Losartan",
+                  "score": 0.7731781811879669
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.7726291792768022
+                },
+                {
+                  "drug": "Celecoxib",
+                  "score": 0.7724255855145654
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": -0.20822847905205427,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.784741632731041
+                },
+                {
+                  "drug": "Erlotinib",
+                  "score": 0.6798816485115262
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 0.6788551616532995
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.2113095238095238,
+          "mrr_3_pairs_best_bcr_abl": 0.2738095238095238,
+          "mrr_4_queries": 0.23660714285714285,
+          "top3_hits_3_pairs": 1,
+          "top3_hits_4_queries": 1
+        },
+        "stage2_xsum_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 10.0,
+              "target_score": 20207.260705084835,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Erlotinib",
+                  "score": 35086.95272688583
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 31238.183319368167
+                },
+                {
+                  "drug": "Vemurafenib",
+                  "score": 27779.155358610937
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 10.0,
+              "target_score": 9295.09769769825,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 18107.417476545015
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 15951.503296447816
+                },
+                {
+                  "drug": "Dexamethasone",
+                  "score": 13742.693620237673
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 6.0,
+              "target_score": 30275.161724454323,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Ruxolitinib",
+                  "score": 36501.23489194705
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 35041.35835118138
+                },
+                {
+                  "drug": "Losartan",
+                  "score": 34537.6679799853
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": 6429.163401984395,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Erlotinib",
+                  "score": 29578.09596513232
+                },
+                {
+                  "drug": "Tamoxifen",
+                  "score": 28852.667390378094
+                },
+                {
+                  "drug": "Imatinib",
+                  "score": 27345.107573757618
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.1126984126984127,
+          "mrr_3_pairs_best_bcr_abl": 0.1126984126984127,
+          "mrr_4_queries": 0.10952380952380952,
+          "top3_hits_3_pairs": 0,
+          "top3_hits_4_queries": 0
+        },
+        "stage2_xcos_diagnostic": {
+          "per_query": {
+            "ABL1": {
+              "target_drug": "Imatinib",
+              "rank": 9.0,
+              "target_score": 0.49090369487502344,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Vemurafenib",
+                  "score": 0.6095273984592677
+                },
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.6028233374051657
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 0.5769238888171389
+                }
+              ]
+            },
+            "BCR": {
+              "target_drug": "Imatinib",
+              "rank": 12.0,
+              "target_score": 0.24317220536696307,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Trametinib",
+                  "score": 0.4775177414543656
+                },
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.43718728658877565
+                },
+                {
+                  "drug": "Metformin",
+                  "score": 0.4122801709740459
+                }
+              ]
+            },
+            "HDAC1": {
+              "target_drug": "Vorinostat",
+              "rank": 4.0,
+              "target_score": 0.579658339137059,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Losartan",
+                  "score": 0.6362735637952425
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6122385538392645
+                },
+                {
+                  "drug": "Ruxolitinib",
+                  "score": 0.5830168042346352
+                }
+              ]
+            },
+            "MTOR": {
+              "target_drug": "Everolimus",
+              "rank": 14.0,
+              "target_score": 0.250231768370646,
+              "is_top3": false,
+              "top3_drugs": [
+                {
+                  "drug": "Imatinib",
+                  "score": 0.621344800364654
+                },
+                {
+                  "drug": "Atorvastatin",
+                  "score": 0.6160753404966454
+                },
+                {
+                  "drug": "Trametinib",
+                  "score": 0.6098512603331182
+                }
+              ]
+            }
+          },
+          "mrr_3_pairs": 0.13955026455026454,
+          "mrr_3_pairs_best_bcr_abl": 0.14417989417989419,
+          "mrr_4_queries": 0.12896825396825395,
+          "top3_hits_3_pairs": 0,
+          "top3_hits_4_queries": 0
+        },
+        "szalai_pooled_summary": {
+          "distractor_mean_raw_cosine": 0.021408517798206253,
+          "distractor_mean_z": 0.34212965002840146,
+          "distractor_max_z": 2.4433021845326945,
+          "n_distractors_z_gt_2": 1,
+          "positive_mean_raw_cosine": 0.01812497475423312,
+          "positive_mean_z": 0.09266818277306961,
+          "per_drug": {
+            "Imatinib": {
+              "raw_cosine": 0.031093288964602856,
+              "viability_stress_score": 1.0779132815650418,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "-MKI67",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Vorinostat": {
+              "raw_cosine": 0.021023648663583104,
+              "viability_stress_score": 0.31288988744919466,
+              "stress_genes_triggered": [
+                "+ATF3",
+                "+CDKN1A",
+                "+GADD45A",
+                "+HSPA1A"
+              ]
+            },
+            "Everolimus": {
+              "raw_cosine": 0.002257986634513389,
+              "viability_stress_score": -1.1127986206950276,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+GADD45A",
+                "-TOP2A"
+              ]
+            },
+            "Erlotinib": {
+              "raw_cosine": 0.049065255873900045,
+              "viability_stress_score": 2.4433021845326945,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-MKI67",
+                "-BIRC5"
+              ]
+            },
+            "Vemurafenib": {
+              "raw_cosine": 0.02008446215032183,
+              "viability_stress_score": 0.2415368269024136,
+              "stress_genes_triggered": [
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "+GADD45A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Trametinib": {
+              "raw_cosine": 0.014543449749185082,
+              "viability_stress_score": -0.17943194529159914,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+CDKN1A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Palbociclib": {
+              "raw_cosine": 0.042075183356385056,
+              "viability_stress_score": 1.9122435923083356,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+CDKN1A",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Ruxolitinib": {
+              "raw_cosine": 0.02056193598846165,
+              "viability_stress_score": 0.2778120706386029,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+GADD45A",
+                "-MKI67",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Dexamethasone": {
+              "raw_cosine": 0.005887098540094494,
+              "viability_stress_score": -0.8370831606946615,
+              "stress_genes_triggered": [
+                "+CDKN1A",
+                "-BIRC5"
+              ]
+            },
+            "Metformin": {
+              "raw_cosine": -2.708205822066587e-05,
+              "viability_stress_score": -1.2864027371127944,
+              "stress_genes_triggered": [
+                "+HSPA1A"
+              ]
+            },
+            "Atorvastatin": {
+              "raw_cosine": 0.022971736818392284,
+              "viability_stress_score": 0.4608924940644548,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "+CDKN1A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Celecoxib": {
+              "raw_cosine": 0.0017142053764304295,
+              "viability_stress_score": -1.1541114552431577,
+              "stress_genes_triggered": [
+                "+ATF3",
+                "+CDKN1A",
+                "+GADD45A"
+              ]
+            },
+            "Tamoxifen": {
+              "raw_cosine": 0.042662050942301376,
+              "viability_stress_score": 1.95682983561524,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+ATF4",
+                "-MKI67",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Ciprofloxacin": {
+              "raw_cosine": 0.019631155879761625,
+              "viability_stress_score": 0.20709767204572582,
+              "stress_genes_triggered": [
+                "+DDIT3",
+                "+ATF3",
+                "+CDKN1A",
+                "-TOP2A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            },
+            "Losartan": {
+              "raw_cosine": 0.017732760961461834,
+              "viability_stress_score": 0.06287042257556284,
+              "stress_genes_triggered": [
+                "+CDKN1A",
+                "+GADD45A",
+                "+HSPA1A",
+                "-CDK1",
+                "-BIRC5"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "decision": {
+      "winner_key": "tahoe_renorm__0.5uM",
+      "winner_branch": "tahoe_renorm",
+      "winner_concentration_um": 0.5,
+      "winner_mrr_3_pairs": 0.3055555555555555,
+      "winner_top3_hits_3_pairs": 1,
+      "all_combos_had_anomalous_stress": false,
+      "rationale": "Selected 'tahoe_renorm__0.5uM' (branch=tahoe_renorm, conc=0.5 uM): Stage 1 XSum MRR_3_pairs=0.3056, Top-3 hits=1/3, distractor mean pooled Szalai Z=0.909.",
+      "ranking_table": [
+        {
+          "combo_key": "tahoe_renorm__0.5uM",
+          "branch": "tahoe_renorm",
+          "concentration_um": 0.5,
+          "mrr_3_pairs": 0.3055555555555555,
+          "mrr_3_pairs_xcos": 0.3055555555555555,
+          "top3_hits_3_pairs": 1,
+          "mrr_4_queries": 0.3958333333333333,
+          "distractor_mean_raw_cosine": 0.02887375870411434,
+          "distractor_mean_z": 0.9092883334574319,
+          "n_distractors_z_gt_2": 3,
+          "anomalous_distractor_stress": false
+        },
+        {
+          "combo_key": "sciplex_renorm__0.5uM",
+          "branch": "sciplex_renorm",
+          "concentration_um": 0.5,
+          "mrr_3_pairs": 0.3055555555555556,
+          "mrr_3_pairs_xcos": 0.3194444444444445,
+          "top3_hits_3_pairs": 1,
+          "mrr_4_queries": 0.375,
+          "distractor_mean_raw_cosine": 0.028074793661467798,
+          "distractor_mean_z": 0.8485883550636183,
+          "n_distractors_z_gt_2": 3,
+          "anomalous_distractor_stress": false
+        },
+        {
+          "combo_key": "sciplex_renorm__1uM",
+          "branch": "sciplex_renorm",
+          "concentration_um": 1.0,
+          "mrr_3_pairs": 0.19325396825396823,
+          "mrr_3_pairs_xcos": 0.2113095238095238,
+          "top3_hits_3_pairs": 1,
+          "mrr_4_queries": 0.1886904761904762,
+          "distractor_mean_raw_cosine": 0.021408517798206253,
+          "distractor_mean_z": 0.34212965002840146,
+          "n_distractors_z_gt_2": 1,
+          "anomalous_distractor_stress": false
+        },
+        {
+          "combo_key": "tahoe_renorm__1uM",
+          "branch": "tahoe_renorm",
+          "concentration_um": 1.0,
+          "mrr_3_pairs": 0.17388167388167386,
+          "mrr_3_pairs_xcos": 0.15595238095238095,
+          "top3_hits_3_pairs": 1,
+          "mrr_4_queries": 0.15963203463203463,
+          "distractor_mean_raw_cosine": 0.02184481137084453,
+          "distractor_mean_z": 0.3752762947736823,
+          "n_distractors_z_gt_2": 2,
+          "anomalous_distractor_stress": false
+        }
+      ]
+    },
+    "pooled_szalai_stage1_n_profiles": 60,
+    "pooled_szalai_stage2_n_profiles": 60,
+    "k562_stage2_sign_audit": {
+      "n_generations": 26,
+      "mean_n_up": 986.4615384615385,
+      "mean_n_down": 1198.6153846153845,
+      "total_up_checked": 20905,
+      "total_down_checked": 21494,
+      "up_positive_count": 8824,
+      "up_positive_fraction": 0.42209997608227695,
+      "down_negative_count": 13210,
+      "down_negative_fraction": 0.6145901181725133,
+      "overall_sign_coherent_fraction": 0.5196820679733013,
+      "up_delta_mean": 0.03968856502792579,
+      "up_delta_median": -0.0003405031457077712,
+      "down_delta_mean": -0.066812457661773,
+      "down_delta_median": -0.021907538175582886,
+      "by_rank_cutoff": {
+        "rank_lt_50": {
+          "n_up_checked": 1276,
+          "n_down_checked": 1290,
+          "up_positive_fraction": 0.9239811912225705,
+          "down_negative_fraction": 0.8565891472868217,
+          "overall_sign_coherent_fraction": 0.8901013250194856,
+          "up_delta_mean": 0.3575705314075339,
+          "down_delta_mean": -0.4208196449461718
+        },
+        "rank_lt_150": {
+          "n_up_checked": 3810,
+          "n_down_checked": 3782,
+          "up_positive_fraction": 0.8199475065616798,
+          "down_negative_fraction": 0.8402961396086727,
+          "overall_sign_coherent_fraction": 0.8300842992623815,
+          "up_delta_mean": 0.22441224995779313,
+          "down_delta_mean": -0.30184661048213884
+        },
+        "rank_lt_500": {
+          "n_up_checked": 11437,
+          "n_down_checked": 10128,
+          "up_positive_fraction": 0.5652706129229693,
+          "down_negative_fraction": 0.7129739336492891,
+          "overall_sign_coherent_fraction": 0.6346394620913517,
+          "up_delta_mean": 0.1015887239713907,
+          "down_delta_mean": -0.19188771377734964
+        }
+      },
+      "min_predicted_expr": -1.4551915228366852e-11,
+      "all_predicted_expr_non_negative": false,
+      "all_predicted_expr_non_negative_f32_tol": true,
+      "all_finite": true,
+      "sign_inversion_detected": false
+    }
+  },
+  "gate3": {
+    "gate2_3_runtime_summary": {
+      "n_records": 240,
+      "n_valid_records": 240,
+      "n_errors": 0,
+      "total_generated_tokens": 1369532,
+      "generation_wall_time_s": 1635.5924103399975,
+      "effective_tokens_per_s": 837.330860269344,
+      "effective_perturbations_per_min": 8.804149437821499
+    },
+    "token_lengths_overall": {
+      "n_samples": 240,
+      "mean_tokens": 5706.383333333333,
+      "p50": 8192.0,
+      "p95": 8192.0,
+      "p99": 8192.0,
+      "max_tokens": 8192,
+      "n_hit_pilot_cap": 136,
+      "recommended_max_new_tokens": 10240
+    },
+    "token_lengths_by_branch": {
+      "k562_crispr": {
+        "n_samples": 26,
+        "mean_tokens": 4415.923076923077,
+        "p50": 3788.5,
+        "p95": 8192.0,
+        "p99": 8192.0,
+        "max_tokens": 8192,
+        "n_hit_pilot_cap": 9,
+        "recommended_max_new_tokens": 10240
+      },
+      "sciplex_renorm": {
+        "n_samples": 90,
+        "mean_tokens": 5905.488888888889,
+        "p50": 8192.0,
+        "p95": 8192.0,
+        "p99": 8192.0,
+        "max_tokens": 8192,
+        "n_hit_pilot_cap": 54,
+        "recommended_max_new_tokens": 10240
+      },
+      "tahoe_native": {
+        "n_samples": 20,
+        "mean_tokens": 4191.4,
+        "p50": 2187.0,
+        "p95": 8192.0,
+        "p99": 8192.0,
+        "max_tokens": 8192,
+        "n_hit_pilot_cap": 8,
+        "recommended_max_new_tokens": 10240
+      },
+      "tahoe_renorm": {
+        "n_samples": 104,
+        "mean_tokens": 6148.038461538462,
+        "p50": 8192.0,
+        "p95": 8192.0,
+        "p99": 8192.0,
+        "max_tokens": 8192,
+        "n_hit_pilot_cap": 65,
+        "recommended_max_new_tokens": 10240
+      }
+    },
+    "token_lengths_eos_only": {
+      "n_samples": 104,
+      "mean_tokens": 2455.9615384615386,
+      "p50": 1926.0,
+      "p95": 5844.65,
+      "p99": 7889.219999999999,
+      "max_tokens": 8061,
+      "n_hit_pilot_cap": 0,
+      "recommended_max_new_tokens": 9984
+    },
+    "token_lengths_eos_only_by_branch": {
+      "k562_crispr": {
+        "n_samples": 17,
+        "mean_tokens": 2416.823529411765,
+        "p50": 1745.0,
+        "p95": 5393.0,
+        "p99": 5748.2,
+        "max_tokens": 5837,
+        "n_hit_pilot_cap": 0,
+        "recommended_max_new_tokens": 7424
+      },
+      "sciplex_renorm": {
+        "n_samples": 36,
+        "mean_tokens": 2475.722222222222,
+        "p50": 1776.0,
+        "p95": 6515.0,
+        "p99": 7816.9,
+        "max_tokens": 7896,
+        "n_hit_pilot_cap": 0,
+        "recommended_max_new_tokens": 9984
+      },
+      "tahoe_native": {
+        "n_samples": 12,
+        "mean_tokens": 1524.3333333333333,
+        "p50": 1193.0,
+        "p95": 2848.599999999999,
+        "p99": 3432.920000000001,
+        "max_tokens": 3579,
+        "n_hit_pilot_cap": 0,
+        "recommended_max_new_tokens": 4352
+      },
+      "tahoe_renorm": {
+        "n_samples": 39,
+        "mean_tokens": 2741.4358974358975,
+        "p50": 2250.0,
+        "p95": 5853.7,
+        "p99": 7248.559999999994,
+        "max_tokens": 8061,
+        "n_hit_pilot_cap": 0,
+        "recommended_max_new_tokens": 9216
+      }
+    },
+    "tail_repetition_audit": {
+      "n_capped_sequences": 136,
+      "unique_word_ratio_mean": 0.7277193671121734,
+      "unique_word_ratio_min": 0.12981433174773668,
+      "unique_word_ratio_max": 0.8857979502196194
+    },
+    "truncation_sensitivity": {
+      "1024": {
+        "word_cap": 512.0,
+        "top50_rbo_09_mean": 0.9916888494779246,
+        "top50_rbo_09_min": 0.8629987581493913,
+        "top150_jaccard_mean": 0.9808933035245071,
+        "w_bar_pearson_mean": 0.7416064908729656
+      },
+      "2048": {
+        "word_cap": 1024.0,
+        "top50_rbo_09_mean": 0.9927633102329906,
+        "top50_rbo_09_min": 0.8633046427472191,
+        "top150_jaccard_mean": 0.9839214608219002,
+        "w_bar_pearson_mean": 0.8346697336530287
+      },
+      "3072": {
+        "word_cap": 1536.0,
+        "top50_rbo_09_mean": 0.993803645139056,
+        "top50_rbo_09_min": 0.8633046427472191,
+        "top150_jaccard_mean": 0.9877723405937073,
+        "w_bar_pearson_mean": 0.88485586012298
+      },
+      "4096": {
+        "word_cap": 2048.0,
+        "top50_rbo_09_mean": 0.9944826268459479,
+        "top50_rbo_09_min": 0.8687681462399668,
+        "top150_jaccard_mean": 0.9911010594189145,
+        "w_bar_pearson_mean": 0.919597631597513
+      }
+    },
+    "max_new_tokens_decision": {
+      "right_censored_at_pilot_cap": true,
+      "recommended_max_new_tokens": 4096,
+      "rationale": "Right-censored at pilot cap 8192 (136/240 sequences entered tail repetition loops); naive ceil(P99*1.25)=10240 exceeds the model's 8192 limit. Recommended max_new_tokens=4096 preserves Top-50 RBO=0.9945, Top-150 Jaccard=0.9911, and w_bar Pearson=0.9196 while halving tail-loop GPU compute."
+    },
+    "stability_by_perturbation": {
+      "tahoe_renorm__Imatinib__0.5uM": {
+        "n_replicates": 10,
+        "n_union_genes": 6498,
+        "stability_threshold": 0.85,
+        "inclusive": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.2842570414859571,
+            "top50_jaccard_std": 0.09545511373658168,
+            "top150_jaccard_mean": 0.4061030169857527,
+            "top150_jaccard_std": 0.07037642731790336,
+            "top50_rbo_09_mean": 0.3601185654216015,
+            "top50_rbo_09_std": 0.13364005369404652,
+            "top150_rbo_09_mean": 0.3606939590371122,
+            "top150_rbo_09_std": 0.13317559776243426,
+            "w_bar_pearson_mean": 0.7562361558290249,
+            "w_bar_pearson_std": 0.05456359907054434,
+            "w_bar_spearman_mean": 0.6659275323459959,
+            "w_bar_spearman_std": 0.12675592183327486
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.4961549064442552,
+            "top50_jaccard_std": 0.06141335935083928,
+            "top150_jaccard_mean": 0.6247255174162595,
+            "top150_jaccard_std": 0.051573689446747,
+            "top50_rbo_09_mean": 0.5453472171178322,
+            "top50_rbo_09_std": 0.09342439982627423,
+            "top150_rbo_09_mean": 0.5460522936102266,
+            "top150_rbo_09_std": 0.09304861308459478,
+            "w_bar_pearson_mean": 0.9170738510454738,
+            "w_bar_pearson_std": 0.017594972097984947,
+            "w_bar_spearman_mean": 0.846393518556399,
+            "w_bar_spearman_std": 0.046435815887232605
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.6283010038851972,
+            "top50_jaccard_std": 0.053392089422015544,
+            "top150_jaccard_mean": 0.7328258534289998,
+            "top150_jaccard_std": 0.037695360692217725,
+            "top50_rbo_09_mean": 0.690895957003876,
+            "top50_rbo_09_std": 0.07745091008559088,
+            "top150_rbo_09_mean": 0.6914100431853817,
+            "top150_rbo_09_std": 0.0770879387088818,
+            "w_bar_pearson_mean": 0.9620615711377836,
+            "w_bar_pearson_std": 0.007467067236866861,
+            "w_bar_spearman_mean": 0.913432485383047,
+            "w_bar_spearman_std": 0.023686141235790173
+          }
+        },
+        "disjoint": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.23476957396149287,
+            "top50_jaccard_std": 0.08718180167678356,
+            "top150_jaccard_mean": 0.3661170339823889,
+            "top150_jaccard_std": 0.07071002301824615,
+            "top50_rbo_09_mean": 0.2988952902385174,
+            "top50_rbo_09_std": 0.14122252354682754,
+            "top150_rbo_09_mean": 0.29950991792957293,
+            "top150_rbo_09_std": 0.14072822909494062,
+            "w_bar_pearson_mean": 0.692733712386169,
+            "w_bar_pearson_std": 0.05535480968588022,
+            "w_bar_spearman_mean": 0.5890394499189212,
+            "w_bar_spearman_std": 0.10491519349742146
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.35564612507052346,
+            "top50_jaccard_std": 0.049993536862724376,
+            "top150_jaccard_mean": 0.5064832492408655,
+            "top150_jaccard_std": 0.04589862386416603,
+            "top50_rbo_09_mean": 0.39705869801097404,
+            "top50_rbo_09_std": 0.10174086636044727,
+            "top150_rbo_09_mean": 0.3978726759834089,
+            "top150_rbo_09_std": 0.1013028726520117,
+            "w_bar_pearson_mean": 0.8298726705190503,
+            "w_bar_pearson_std": 0.024230713934637736,
+            "w_bar_spearman_mean": 0.7025362024832141,
+            "w_bar_spearman_std": 0.032260420912929376
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.37406987970673733,
+            "top50_jaccard_std": 0.04099629671207628,
+            "top150_jaccard_mean": 0.5307869796838302,
+            "top150_jaccard_std": 0.03193756846003141,
+            "top50_rbo_09_mean": 0.42901364350225685,
+            "top50_rbo_09_std": 0.10532169458653748,
+            "top150_rbo_09_mean": 0.42981047021991525,
+            "top150_rbo_09_std": 0.10485764161007366,
+            "w_bar_pearson_mean": 0.8518463546212292,
+            "w_bar_pearson_std": 0.01845119035505178,
+            "w_bar_spearman_mean": 0.719900060370071,
+            "w_bar_spearman_std": 0.01490086112595598
+          }
+        },
+        "n3_meets_threshold_inclusive": true,
+        "n3_meets_threshold_disjoint": false,
+        "recommended_n_repeats": 5
+      },
+      "tahoe_renorm__Vorinostat__0.5uM": {
+        "n_replicates": 10,
+        "n_union_genes": 9815,
+        "stability_threshold": 0.85,
+        "inclusive": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.34158208740168955,
+            "top50_jaccard_std": 0.07865030856543169,
+            "top150_jaccard_mean": 0.37864503689407514,
+            "top150_jaccard_std": 0.04076871583225963,
+            "top50_rbo_09_mean": 0.4263229497695746,
+            "top50_rbo_09_std": 0.10018067007070769,
+            "top150_rbo_09_mean": 0.42675201617109193,
+            "top150_rbo_09_std": 0.09975353151587152,
+            "w_bar_pearson_mean": 0.7339479851534989,
+            "w_bar_pearson_std": 0.015971033102072808,
+            "w_bar_spearman_mean": 0.6293532422826231,
+            "w_bar_spearman_std": 0.030576478900438183
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.5833693070311518,
+            "top50_jaccard_std": 0.06793673456982618,
+            "top150_jaccard_mean": 0.6241083164614409,
+            "top150_jaccard_std": 0.04179542137652611,
+            "top50_rbo_09_mean": 0.6432123984593121,
+            "top50_rbo_09_std": 0.08250726007138877,
+            "top150_rbo_09_mean": 0.6436949540812364,
+            "top150_rbo_09_std": 0.08219800638854677,
+            "w_bar_pearson_mean": 0.9045755879733761,
+            "w_bar_pearson_std": 0.00562000435311977,
+            "w_bar_spearman_mean": 0.8072665315112244,
+            "w_bar_spearman_std": 0.015365904351813536
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.7231274734878943,
+            "top50_jaccard_std": 0.05909624800271709,
+            "top150_jaccard_mean": 0.7419961587228157,
+            "top150_jaccard_std": 0.03571929829427486,
+            "top50_rbo_09_mean": 0.7507277275302092,
+            "top50_rbo_09_std": 0.0728130146126112,
+            "top150_rbo_09_mean": 0.7511468904332508,
+            "top150_rbo_09_std": 0.07250673811090415,
+            "w_bar_pearson_mean": 0.9555573659834331,
+            "w_bar_pearson_std": 0.0026335690004068487,
+            "w_bar_spearman_mean": 0.8895213257948051,
+            "w_bar_spearman_std": 0.008822666519435893
+          }
+        },
+        "disjoint": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.3095209324042276,
+            "top50_jaccard_std": 0.07222094434135605,
+            "top150_jaccard_mean": 0.3434683422830792,
+            "top150_jaccard_std": 0.03971769540856081,
+            "top50_rbo_09_mean": 0.3672317464091538,
+            "top50_rbo_09_std": 0.09654721132561997,
+            "top150_rbo_09_mean": 0.3677619841559627,
+            "top150_rbo_09_std": 0.09603138989348924,
+            "w_bar_pearson_mean": 0.660688895491378,
+            "w_bar_pearson_std": 0.019332942907630338,
+            "w_bar_spearman_mean": 0.524982512690921,
+            "w_bar_spearman_std": 0.031386234944123056
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.4792089775202334,
+            "top50_jaccard_std": 0.05786114184381676,
+            "top150_jaccard_mean": 0.5130133709119156,
+            "top150_jaccard_std": 0.04277225600136812,
+            "top50_rbo_09_mean": 0.5095170732808736,
+            "top50_rbo_09_std": 0.09660279580654264,
+            "top150_rbo_09_mean": 0.5102041650757947,
+            "top150_rbo_09_std": 0.09619307427901073,
+            "w_bar_pearson_mean": 0.802320329319382,
+            "w_bar_pearson_std": 0.010458633553208006,
+            "w_bar_spearman_mean": 0.6191106930283358,
+            "w_bar_spearman_std": 0.012790819378609325
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.5183647470903809,
+            "top50_jaccard_std": 0.04850610635012939,
+            "top150_jaccard_mean": 0.5468906538108478,
+            "top150_jaccard_std": 0.04588889069462019,
+            "top50_rbo_09_mean": 0.5342468702304342,
+            "top50_rbo_09_std": 0.10003754807987444,
+            "top150_rbo_09_mean": 0.5349608726925439,
+            "top150_rbo_09_std": 0.0995868660355539,
+            "w_bar_pearson_mean": 0.8262193532705749,
+            "w_bar_pearson_std": 0.008991013480737232,
+            "w_bar_spearman_mean": 0.6372759765056563,
+            "w_bar_spearman_std": 0.005455455418896759
+          }
+        },
+        "n3_meets_threshold_inclusive": true,
+        "n3_meets_threshold_disjoint": false,
+        "recommended_n_repeats": 5
+      },
+      "k562_crispr__ABL1": {
+        "n_replicates": 10,
+        "n_union_genes": 7192,
+        "stability_threshold": 0.85,
+        "inclusive": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.25850485111945215,
+            "top50_jaccard_std": 0.12500942921379185,
+            "top150_jaccard_mean": 0.37319452236444095,
+            "top150_jaccard_std": 0.15227043451743413,
+            "top50_rbo_09_mean": 0.26594277367367936,
+            "top50_rbo_09_std": 0.08879154850778448,
+            "top150_rbo_09_mean": 0.2667135465757981,
+            "top150_rbo_09_std": 0.08863210127296425,
+            "w_bar_pearson_mean": 0.6548121458331059,
+            "w_bar_pearson_std": 0.10178446106894819,
+            "w_bar_spearman_mean": 0.5331800793588451,
+            "w_bar_spearman_std": 0.15515265718392846
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.4668151664121172,
+            "top50_jaccard_std": 0.0838742283395276,
+            "top150_jaccard_mean": 0.5678331767255221,
+            "top150_jaccard_std": 0.06591656685785147,
+            "top50_rbo_09_mean": 0.45590039114297815,
+            "top50_rbo_09_std": 0.0939022515648426,
+            "top150_rbo_09_mean": 0.4568888620575221,
+            "top150_rbo_09_std": 0.09351496870105633,
+            "w_bar_pearson_mean": 0.8643079749157214,
+            "w_bar_pearson_std": 0.037811878194128345,
+            "w_bar_spearman_mean": 0.7555403431288894,
+            "w_bar_spearman_std": 0.08712406036010985
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.618936353869422,
+            "top50_jaccard_std": 0.06480591075934487,
+            "top150_jaccard_mean": 0.666687036172988,
+            "top150_jaccard_std": 0.0489104033104604,
+            "top50_rbo_09_mean": 0.6068024638049705,
+            "top50_rbo_09_std": 0.07719802985998832,
+            "top150_rbo_09_mean": 0.6076352781943624,
+            "top150_rbo_09_std": 0.07680972620062071,
+            "w_bar_pearson_mean": 0.9354170061859174,
+            "w_bar_pearson_std": 0.01620022479844574,
+            "w_bar_spearman_mean": 0.8581069833904267,
+            "w_bar_spearman_std": 0.04797438668818002
+          }
+        },
+        "disjoint": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.21911000269911812,
+            "top50_jaccard_std": 0.10699637486826806,
+            "top150_jaccard_mean": 0.33089006304196855,
+            "top150_jaccard_std": 0.1426051651787883,
+            "top50_rbo_09_mean": 0.17020804139012544,
+            "top50_rbo_09_std": 0.08459505482275376,
+            "top150_rbo_09_mean": 0.1712420690195034,
+            "top150_rbo_09_std": 0.08469836806267064,
+            "w_bar_pearson_mean": 0.5590724331934415,
+            "w_bar_pearson_std": 0.11103822488225559,
+            "w_bar_spearman_mean": 0.4150312907482892,
+            "w_bar_spearman_std": 0.13848552754340426
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.34022840406717575,
+            "top50_jaccard_std": 0.05597795011455962,
+            "top150_jaccard_mean": 0.42947444992136496,
+            "top150_jaccard_std": 0.05839472562259445,
+            "top50_rbo_09_mean": 0.24615047659286068,
+            "top50_rbo_09_std": 0.08966376885005495,
+            "top150_rbo_09_mean": 0.2475995545760292,
+            "top150_rbo_09_std": 0.08932230712682782,
+            "w_bar_pearson_mean": 0.7213996032720897,
+            "w_bar_pearson_std": 0.048760581019794094,
+            "w_bar_spearman_mean": 0.5312832975211081,
+            "w_bar_spearman_std": 0.07136747371502261
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.36981439882052297,
+            "top50_jaccard_std": 0.03940406328070428,
+            "top150_jaccard_mean": 0.43519885674539716,
+            "top150_jaccard_std": 0.04878935590844465,
+            "top50_rbo_09_mean": 0.25481910694694515,
+            "top50_rbo_09_std": 0.0665527969823902,
+            "top150_rbo_09_mean": 0.25637553955681175,
+            "top150_rbo_09_std": 0.066267723515929,
+            "w_bar_pearson_mean": 0.7522725692079598,
+            "w_bar_pearson_std": 0.032543788163262935,
+            "w_bar_spearman_mean": 0.5533633510989345,
+            "w_bar_spearman_std": 0.03931291597236855
+          }
+        },
+        "n3_meets_threshold_inclusive": true,
+        "n3_meets_threshold_disjoint": false,
+        "recommended_n_repeats": 5
+      },
+      "k562_crispr__HDAC1": {
+        "n_replicates": 10,
+        "n_union_genes": 6303,
+        "stability_threshold": 0.85,
+        "inclusive": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.21473936018830675,
+            "top50_jaccard_std": 0.05613942788159374,
+            "top150_jaccard_mean": 0.318754602964306,
+            "top150_jaccard_std": 0.0744236177147553,
+            "top50_rbo_09_mean": 0.2338590932671515,
+            "top50_rbo_09_std": 0.0727974572352949,
+            "top150_rbo_09_mean": 0.23454670442744568,
+            "top150_rbo_09_std": 0.07267930612816864,
+            "w_bar_pearson_mean": 0.6814346780900897,
+            "w_bar_pearson_std": 0.06456718744734746,
+            "w_bar_spearman_mean": 0.5735410737675233,
+            "w_bar_spearman_std": 0.12035514120880744
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.40159689969624407,
+            "top50_jaccard_std": 0.0585872809574027,
+            "top150_jaccard_mean": 0.539655026255907,
+            "top150_jaccard_std": 0.05897008583698823,
+            "top50_rbo_09_mean": 0.4332434616547921,
+            "top50_rbo_09_std": 0.07591062264223472,
+            "top150_rbo_09_mean": 0.4340611042614244,
+            "top150_rbo_09_std": 0.07551243619956231,
+            "w_bar_pearson_mean": 0.8793438607971759,
+            "w_bar_pearson_std": 0.024132673858078685,
+            "w_bar_spearman_mean": 0.7857798012894804,
+            "w_bar_spearman_std": 0.06260431954479115
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.5376870776958551,
+            "top50_jaccard_std": 0.05191875352459102,
+            "top150_jaccard_mean": 0.6549968238210628,
+            "top150_jaccard_std": 0.04887419311199927,
+            "top50_rbo_09_mean": 0.6098950698109086,
+            "top50_rbo_09_std": 0.06578472343319028,
+            "top150_rbo_09_mean": 0.6104622239725018,
+            "top150_rbo_09_std": 0.06549825734954369,
+            "w_bar_pearson_mean": 0.9428721209184809,
+            "w_bar_pearson_std": 0.011092623556779823,
+            "w_bar_spearman_mean": 0.879323649906974,
+            "w_bar_spearman_std": 0.03525400446279434
+          }
+        },
+        "disjoint": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.15350740645857194,
+            "top50_jaccard_std": 0.04071587497240976,
+            "top150_jaccard_mean": 0.2795721040231337,
+            "top150_jaccard_std": 0.0768888145817312,
+            "top50_rbo_09_mean": 0.16235166226266337,
+            "top50_rbo_09_std": 0.08202017828401689,
+            "top150_rbo_09_mean": 0.16304141085782917,
+            "top150_rbo_09_std": 0.08178183581508665,
+            "w_bar_pearson_mean": 0.5932265558434962,
+            "w_bar_pearson_std": 0.0652991036315126,
+            "w_bar_spearman_mean": 0.47149477648168875,
+            "w_bar_spearman_std": 0.09795834149386815
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.24263715121205182,
+            "top50_jaccard_std": 0.05042013140822981,
+            "top150_jaccard_mean": 0.40599448542657207,
+            "top150_jaccard_std": 0.05745423832329712,
+            "top50_rbo_09_mean": 0.24664584781439783,
+            "top50_rbo_09_std": 0.11548358851116412,
+            "top150_rbo_09_mean": 0.24756407126861096,
+            "top150_rbo_09_std": 0.11498441782751563,
+            "w_bar_pearson_mean": 0.751026495009357,
+            "w_bar_pearson_std": 0.0306825281452492,
+            "w_bar_spearman_mean": 0.5923524251902398,
+            "w_bar_spearman_std": 0.041705322397839244
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.25540950357487174,
+            "top50_jaccard_std": 0.047522253842665806,
+            "top150_jaccard_mean": 0.42942267126861255,
+            "top150_jaccard_std": 0.049986761242658675,
+            "top50_rbo_09_mean": 0.2758945238771214,
+            "top50_rbo_09_std": 0.10271343286459318,
+            "top150_rbo_09_mean": 0.2767721016677313,
+            "top150_rbo_09_std": 0.10235136133039002,
+            "w_bar_pearson_mean": 0.7792699980957352,
+            "w_bar_pearson_std": 0.023187275655234176,
+            "w_bar_spearman_mean": 0.6146569312573461,
+            "w_bar_spearman_std": 0.018928980459789874
+          }
+        },
+        "n3_meets_threshold_inclusive": true,
+        "n3_meets_threshold_disjoint": false,
+        "recommended_n_repeats": 5
+      },
+      "tahoe_native__Imatinib__0.5uM": {
+        "n_replicates": 10,
+        "n_union_genes": 2844,
+        "stability_threshold": 0.85,
+        "inclusive": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.43951976631412026,
+            "top50_jaccard_std": 0.03108937812899822,
+            "top150_jaccard_mean": 0.6336068994017794,
+            "top150_jaccard_std": 0.02873555021847551,
+            "top50_rbo_09_mean": 0.3684394607857492,
+            "top50_rbo_09_std": 0.1327127290337342,
+            "top150_rbo_09_mean": 0.3698587845983089,
+            "top150_rbo_09_std": 0.1320584341134647,
+            "w_bar_pearson_mean": 0.859483045290934,
+            "w_bar_pearson_std": 0.02476207969840335,
+            "w_bar_spearman_mean": 0.797760207100412,
+            "w_bar_spearman_std": 0.11785734463549873
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.6427527502995934,
+            "top50_jaccard_std": 0.047618477168153796,
+            "top150_jaccard_mean": 0.7877567473845118,
+            "top150_jaccard_std": 0.02531430332784141,
+            "top50_rbo_09_mean": 0.5158152810432319,
+            "top50_rbo_09_std": 0.12940129037739276,
+            "top150_rbo_09_mean": 0.5172263082940591,
+            "top150_rbo_09_std": 0.12875343114642931,
+            "w_bar_pearson_mean": 0.9565214657770955,
+            "w_bar_pearson_std": 0.01617363012074628,
+            "w_bar_spearman_mean": 0.9289542512950397,
+            "w_bar_spearman_std": 0.06706213888221062
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.7605470866346263,
+            "top50_jaccard_std": 0.04218145524149693,
+            "top150_jaccard_mean": 0.8541718087204828,
+            "top150_jaccard_std": 0.020675413922206877,
+            "top50_rbo_09_mean": 0.6160837092124093,
+            "top50_rbo_09_std": 0.11108584083547801,
+            "top150_rbo_09_mean": 0.6173539056007346,
+            "top150_rbo_09_std": 0.11053811994496457,
+            "w_bar_pearson_mean": 0.9805908230768344,
+            "w_bar_pearson_std": 0.00834948567297912,
+            "w_bar_spearman_mean": 0.9704488797968337,
+            "w_bar_spearman_std": 0.03370846500093208
+          }
+        },
+        "disjoint": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.4169511144026491,
+            "top50_jaccard_std": 0.027095044913509905,
+            "top150_jaccard_mean": 0.6040360105733553,
+            "top150_jaccard_std": 0.03135411192085786,
+            "top50_rbo_09_mean": 0.2658128097621383,
+            "top50_rbo_09_std": 0.11890500079337955,
+            "top150_rbo_09_mean": 0.2675577933600292,
+            "top150_rbo_09_std": 0.11831973475959534,
+            "w_bar_pearson_mean": 0.8241432308411027,
+            "w_bar_pearson_std": 0.02942732654540077,
+            "w_bar_spearman_mean": 0.7816853429443599,
+            "w_bar_spearman_std": 0.10806962153412304
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.5460187185235602,
+            "top50_jaccard_std": 0.049842904194566925,
+            "top150_jaccard_mean": 0.7143603090622376,
+            "top150_jaccard_std": 0.026199229634689535,
+            "top50_rbo_09_mean": 0.2814803077160069,
+            "top50_rbo_09_std": 0.07166729735338855,
+            "top150_rbo_09_mean": 0.2836583402000802,
+            "top150_rbo_09_std": 0.07133614518064782,
+            "w_bar_pearson_mean": 0.9109790240481979,
+            "w_bar_pearson_std": 0.03152680614262037,
+            "w_bar_spearman_mean": 0.8951762361838244,
+            "w_bar_spearman_std": 0.05802965618033254
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.5726458536665572,
+            "top50_jaccard_std": 0.049607726154874396,
+            "top150_jaccard_mean": 0.730212474078423,
+            "top150_jaccard_std": 0.023301971042106257,
+            "top50_rbo_09_mean": 0.2904938795377164,
+            "top50_rbo_09_std": 0.06315130941566521,
+            "top150_rbo_09_mean": 0.29274966692463433,
+            "top150_rbo_09_std": 0.062870467465624,
+            "w_bar_pearson_mean": 0.9235338395236596,
+            "w_bar_pearson_std": 0.029717383557142638,
+            "w_bar_spearman_mean": 0.9164790502224378,
+            "w_bar_spearman_std": 0.03577308669911663
+          }
+        },
+        "n3_meets_threshold_inclusive": true,
+        "n3_meets_threshold_disjoint": true,
+        "recommended_n_repeats": 3
+      },
+      "tahoe_native__Erlotinib__0.5uM": {
+        "n_replicates": 10,
+        "n_union_genes": 2486,
+        "stability_threshold": 0.85,
+        "inclusive": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.3484952606843044,
+            "top50_jaccard_std": 0.05833542659194454,
+            "top150_jaccard_mean": 0.46050126986480444,
+            "top150_jaccard_std": 0.05500041139678499,
+            "top50_rbo_09_mean": 0.3496916799543076,
+            "top50_rbo_09_std": 0.14496871561617972,
+            "top150_rbo_09_mean": 0.350595958942709,
+            "top150_rbo_09_std": 0.14406560004886024,
+            "w_bar_pearson_mean": 0.8812734166941292,
+            "w_bar_pearson_std": 0.03964266835332701,
+            "w_bar_spearman_mean": 0.8714320055487311,
+            "w_bar_spearman_std": 0.11897612444803196
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.5346875860224839,
+            "top50_jaccard_std": 0.05941694409832228,
+            "top150_jaccard_mean": 0.6128139499839383,
+            "top150_jaccard_std": 0.03846429147790186,
+            "top50_rbo_09_mean": 0.5334817071405337,
+            "top50_rbo_09_std": 0.10710079916442562,
+            "top150_rbo_09_mean": 0.5343325211309801,
+            "top150_rbo_09_std": 0.1064993700357607,
+            "w_bar_pearson_mean": 0.9666968792577735,
+            "w_bar_pearson_std": 0.019866887392736475,
+            "w_bar_spearman_mean": 0.9724157215353136,
+            "w_bar_spearman_std": 0.045851037491584784
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.6526231142604834,
+            "top50_jaccard_std": 0.05437226693446648,
+            "top150_jaccard_mean": 0.7129959288466016,
+            "top150_jaccard_std": 0.035125305333098225,
+            "top50_rbo_09_mean": 0.6489205739661884,
+            "top50_rbo_09_std": 0.0893257951513176,
+            "top150_rbo_09_mean": 0.6496550488420145,
+            "top150_rbo_09_std": 0.08881075746402538,
+            "w_bar_pearson_mean": 0.9854762307814419,
+            "w_bar_pearson_std": 0.008267210395271686,
+            "w_bar_spearman_mean": 0.9901093161484958,
+            "w_bar_spearman_std": 0.005086108074237998
+          }
+        },
+        "disjoint": {
+          "1": {
+            "n_combinations": 10,
+            "top50_jaccard_mean": 0.3008090960931581,
+            "top50_jaccard_std": 0.05246631415692174,
+            "top150_jaccard_mean": 0.4078845272185287,
+            "top150_jaccard_std": 0.054324982177856855,
+            "top50_rbo_09_mean": 0.25466335051178757,
+            "top50_rbo_09_std": 0.12504824547267976,
+            "top150_rbo_09_mean": 0.25574400753348836,
+            "top150_rbo_09_std": 0.12428462734764388,
+            "w_bar_pearson_mean": 0.8533163518918883,
+            "w_bar_pearson_std": 0.043482538308213026,
+            "w_bar_spearman_mean": 0.8628670501193711,
+            "w_bar_spearman_std": 0.11260324288691938
+          },
+          "3": {
+            "n_combinations": 120,
+            "top50_jaccard_mean": 0.38859865731088916,
+            "top50_jaccard_std": 0.04292050153160111,
+            "top150_jaccard_mean": 0.48728907961288903,
+            "top150_jaccard_std": 0.03909658924892297,
+            "top50_rbo_09_mean": 0.34445805102739013,
+            "top50_rbo_09_std": 0.10294150303270776,
+            "top150_rbo_09_mean": 0.3455803820350983,
+            "top150_rbo_09_std": 0.1024600386287224,
+            "w_bar_pearson_mean": 0.9324913231472709,
+            "w_bar_pearson_std": 0.035468562643914965,
+            "w_bar_spearman_mean": 0.9553873640264757,
+            "w_bar_spearman_std": 0.042590710239095254
+          },
+          "5": {
+            "n_combinations": 252,
+            "top50_jaccard_mean": 0.4081430815355674,
+            "top50_jaccard_std": 0.039789355032107565,
+            "top150_jaccard_mean": 0.503085265890863,
+            "top150_jaccard_std": 0.03483653699769402,
+            "top50_rbo_09_mean": 0.3498315947283432,
+            "top50_rbo_09_std": 0.10247197441610838,
+            "top150_rbo_09_mean": 0.3510414567966853,
+            "top150_rbo_09_std": 0.10202919832103458,
+            "w_bar_pearson_mean": 0.9427409781377654,
+            "w_bar_pearson_std": 0.029532983312734414,
+            "w_bar_spearman_mean": 0.9668177028702003,
+            "w_bar_spearman_std": 0.0035674743091542536
+          }
+        },
+        "n3_meets_threshold_inclusive": true,
+        "n3_meets_threshold_disjoint": true,
+        "recommended_n_repeats": 3
+      }
+    },
+    "n_repeats_decision": {
+      "n_perturbations": 6,
+      "stability_threshold": 0.85,
+      "aggregate_means": {
+        "inclusive": {
+          "1": {
+            "top50_jaccard_mean": 0.314516394532305,
+            "top150_jaccard_mean": 0.42846755807919307,
+            "top50_rbo_09_mean": 0.3340624204786773,
+            "top150_rbo_09_mean": 0.334860161625411,
+            "w_bar_pearson_mean": 0.7611979044817971,
+            "w_bar_spearman_mean": 0.6785323567340217
+          },
+          "3": {
+            "top50_jaccard_mean": 0.5208961026509742,
+            "top150_jaccard_mean": 0.6261487890379299,
+            "top50_rbo_09_mean": 0.52116674275978,
+            "top150_rbo_09_mean": 0.5220426739059081,
+            "w_bar_pearson_mean": 0.9147532699611025,
+            "w_bar_spearman_mean": 0.8493916945527245
+          },
+          "5": {
+            "top50_jaccard_mean": 0.6535370183055798,
+            "top150_jaccard_mean": 0.7272789349521585,
+            "top50_rbo_09_mean": 0.6538875835547603,
+            "top150_rbo_09_mean": 0.6546105650380409,
+            "w_bar_pearson_mean": 0.9603291863473152,
+            "w_bar_spearman_mean": 0.9168237734034305
+          }
+        },
+        "disjoint": {
+          "1": {
+            "top50_jaccard_mean": 0.2724446876698696,
+            "top150_jaccard_mean": 0.3886613468537423,
+            "top50_rbo_09_mean": 0.25319381676239766,
+            "top150_rbo_09_mean": 0.2541428638093976,
+            "w_bar_pearson_mean": 0.6971968632745793,
+            "w_bar_spearman_mean": 0.607516737150592
+          },
+          "3": {
+            "top50_jaccard_mean": 0.392056338950739,
+            "top150_jaccard_mean": 0.5094358240293074,
+            "top50_rbo_09_mean": 0.3375517424070838,
+            "top150_rbo_09_mean": 0.33874653152317036,
+            "w_bar_pearson_mean": 0.8246815742192247,
+            "w_bar_spearman_mean": 0.7159743697388663
+          },
+          "5": {
+            "top50_jaccard_mean": 0.41640791073243966,
+            "top150_jaccard_mean": 0.529266150246329,
+            "top50_rbo_09_mean": 0.35571660313713616,
+            "top150_rbo_09_mean": 0.35695168464305366,
+            "w_bar_pearson_mean": 0.845980515476154,
+            "w_bar_spearman_mean": 0.734748845387441
+          }
+        }
+      },
+      "n3_meets_threshold_inclusive": true,
+      "n3_meets_threshold_disjoint": false,
+      "recommended_n_repeats": 5,
+      "rationale": "Recommended n_repeats=5 (threshold=0.85): n=3 inclusive (RBO@50=0.521, Pearson=0.915), n=3 disjoint out-of-sample (RBO@50=0.338, Pearson=0.825)."
+    }
+  }
+}

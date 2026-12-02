@@ -40,5 +40,6 @@ Antes de dar por bueno cualquier artefacto generado en Modal:
 
 > **Regla de mantenimiento:** Registrar aquí imágenes de contenedor probadas, compatibilidad real de `vLLM`/`SGLang`/`transformers 5.x` con PLE de Gemma 4, *throughput* real por GPU, costes medidos y trampas reales de Modal conforme avancen S1B, S2B y S3B.
 
-*(Vacío tras S0 — primera entrada esperada al cerrar S1B / Gates 1–3.)*
+- **S1B (Serving `Gemma4ForCausalLM` en `NVIDIA L40S`):** `vllm==0.34.0` (`transformers==5.22.2`, `torch==2.14.0+cu130`) supera el filtro de fidelidad (`99.995%` sintaxis / `99.990%` vocabulario) y logra `268 tok/s` en Gate 1 (5.7× vs `transformers==5.25.0` a `47.2 tok/s`) y **`837 tok/s` (`8.80 perts/min`)** en batch continuo de 32 (`240/240` tareas, 0 errores, ~$2.18 acumulado S1B); `sglang==1.0.0` (`transformers==5.19.0`) falla en inicialización por `AmbiguousGlobalPerLayerAttributeError: 'head_dim'`.
+- **S1B (Trampa Zero-PyTorch en retornos Modal y aislamiento de Apps):** nunca devolver `torch.__version__` (`TorchVersion`) sin `str(...)` ni objetos no-JSON desde funciones remotas hacia un host sin PyTorch (`DeserializationError`); sanear todo payload remoto vía `json.loads(json.dumps(...))`, aislar imágenes incompatibles en sub-Apps Modal separadas y usar checkpointing JSONL por `prompt_sha256` con `volume.commit()` y `resume=True`.
 
