@@ -34,6 +34,29 @@
   - Puentes finos sin duplicación para Claude Code en `.claude/skills/` y `.claude/agents/`
 - **Siguiente sesión:** **S1A — Cimientos Zero-GPU & Stage 2 NumPy** (`pyproject.toml`, `schemas.py` base, `prompt_builder.py`, `decoder_numpy.py`, `tests/unit/test_prompt_contract.py`, `tests/unit/test_decoder_parity.py`).
 
+### Sesión S1A — Cimientos Zero-GPU & Stage 2 NumPy
+- **Fecha:** 2026-12-02
+- **Estado:** `DONE`
+- **Agentes ejecutados:** `phenocel-mcp-platform`, `phenocel-inference-gpu`, `phenocel-scientific-reviewer` (auditoría independiente de solo lectura: `PASS WITH MINOR NOTES`, 0 `BLOCK`, 4 `WARN` resueltos en la misma sesión).
+- **Archivos creados / modificados:**
+  - Scaffold & licencia: `pyproject.toml` (core Zero-PyTorch, extras `[mcp]`, `[inference-local]`, `[batch]`, `[ui]`, `[dev]`, `[project.scripts]` diferido a S4A), `.python-version` (`3.12`), `LICENSE` (Apache 2.0), `uv.lock`.
+  - Código core: `src/phenocel/__init__.py`, `src/phenocel/schemas.py` (5 modelos Pydantic v2 con `ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)` conciliando `ARCHITECTURE.md` §3.1 y `FUNCTIONAL_SPEC.md` §5.1–§5.2), `src/phenocel/inference/__init__.py`, `src/phenocel/inference/prompt_builder.py`, `src/phenocel/inference/decoder_numpy.py`.
+  - Fixtures Apache 2.0 (`google/cellgemma-e4b` rev `6212145e0131d3744171739ea5232afc6aaa7c76`): `tests/fixtures/decoders/{tahoe,k562}/{config.json,model.safetensors}` (`12,100` bytes c/u), `tests/fixtures/decoders/PROVENANCE.json`, `tests/fixtures/decoder_oracle_outputs.json`.
+  - Suite unitaria: `tests/unit/test_prompt_contract.py`, `tests/unit/test_decoder_parity.py`.
+  - Documentación sincronizada: `docs/ARCHITECTURE.md` (§3.1 y §3.2.2), `docs/SESSION_LOG.md`.
+- **Verificaciones ejecutadas (Windows PowerShell, CPython 3.12.10, `uv 0.11.18`):**
+  - `uv sync --extra dev` + `uv pip list`: 46 paquetes instalados, **cero `torch` y cero `transformers`** en `.venv`.
+  - `uv run pytest -v`: **45 passed, 2 skipped** (`@pytest.mark.torch_oracle`, cero warnings).
+  - `uv run --with torch pytest tests/unit/test_decoder_parity.py -v -s`: **22 passed, 0 skipped** (PyTorch `2.15.0+cpu` efímero); error máximo absoluto medido: **`tahoe = 7.749e-07`**, **`k562 = 1.192e-06`** (`< 1e-5`, `atol=1e-5, rtol=1e-5`).
+  - `uv run ruff check .`: `All checks passed!`.
+  - `uv run mypy src/`: `Success: no issues found in 5 source files` (`strict = true`).
+  - Check Zero-PyTorch en runtime y escaneo LF: `import phenocel` sin `torch`/`transformers` y 0 archivos con `\r\n` (CRLF).
+- **Gates cerrados / números medidos:** Ningún Decision Gate (Gates 1–6 permanecen `PENDING`, tal como corresponde a S1A). Hallazgos verificados sobre `google/cellgemma-e4b` (`6212145e0131d3744171739ea5232afc6aaa7c76`): `model.safetensors` (`12,100` B) duplica `bn0.*` en `mlp.0.*` (aplicación única con `bn_eps=1e-5`); `kg_sentences.json` (`19,881` genes) prefija cada entrada con `{GENE}\n`.
+- **Riesgos / pendientes para la siguiente sesión (S1B):**
+  - En `tests/fixtures/decoder_oracle_outputs.json`, los pesos oficiales de `k562/model.safetensors` producen deltas con signo invertido sobre listas sintéticas minúsculas (`len(up)=3`, OOD frente a longitudes reales de K562 a 12.142 UMIs); verificar explícitamente los signos reconstruidos de `k562` sobre generaciones reales de Stage 1 durante el piloto de **S1B** (Gate 2).
+  - El límite exacto `(raw_x == 0.0, ctrl == 1e-6)` reproduce `NaN` 1:1 con el PyTorch oficial de Google (`x >= 0` en `ctrl_safe` vs `x > 0` en `where`); mantener esa equivalencia y anotar el matiz en `docs/SCIENTIFIC_METHODOLOGY.md` §1.1 y `$cellgemma-contract-check` cuando se actualicen.
+- **Siguiente sesión:** **S1B — Volumen Modal + `scripts/smoke_test_modal.py`** (cerrar **Gates 1, 2 y 3** en Modal GPU).
+
 ---
 
 <!-- Plantilla para futuras sesiones:

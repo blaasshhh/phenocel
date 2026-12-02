@@ -48,4 +48,6 @@ Verifica contra `docs/SCIENTIFIC_METHODOLOGY.md` (Secciones 1.3 y 2.1):
 > **Regla de mantenimiento:** Añadir aquí hallazgos empíricos reales sobre `google/cellgemma-e4b`, `transformers 5.x`, decodificadores Stage 2, alineamiento de linaje o cuantización a medida que se verifiquen en S1A–S3B.
 
 - **S0 (Verificado en HF):** `controls_sample.json` solo incluye `tahoe` (`1543.0` UMIs exactos, `19,720` genes, `EGFR=0.895`, `GPNMB=0.001`) y `k562` (`12142.0` UMIs exactos, `18,238` genes, `EGFR=0.000`, `HBG2=2.503`), con `18,127` genes en común y 13 decodificadores Stage 2 de `12.1 KB` (`[32, 32, 32]`).
+- **S1A (Verificado en HF rev `6212145e...`):** `decoders/{tahoe,k562}/model.safetensors` (`12,100` bytes exactos) almacena las claves `bn0.*` duplicadas en `mlp.0.*` (mismo `BatchNorm1d(13)`, `running_var` hasta `5.6e-45`, `bn_eps=1e-5`; aplicar BN **una sola vez**) y las capas lineales en `mlp.{1,3,5,7}`. El `forward` oficial combina `x >= 0` en `ctrl_safe` con `x > 0` en `where` (produciendo `NaN` únicamente en el punto `(x == 0.0, ctrl == 1e-6)`): envolver la división en `np.errstate` para cero warnings y paridad 1:1 (`< 1.2e-6` verificada en `tahoe`/`k562`).
+- **S1A (`kg_sentences.json`):** las `19,881` entradas verificadas ya prefijan cada descripción con `{GENE}\n`; en modalidad `cytokine` evitar duplicar `{GENE}\n{GENE}`.
 

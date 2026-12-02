@@ -65,4 +65,5 @@ Entrega siempre un informe breve con estas secciones exactas:
 > **Regla de mantenimiento:** Registrar únicamente hechos verificados durante la ejecución (versiones fijadas de `uv`/dependencias, comandos PowerShell comprobados, patrones de test o trampas del arnés). Empieza limpio tras S0 y crece en S1A–S5.
 
 - **S0 (Windows/Git):** Todos los comandos de verificación deben ejecutarse en PowerShell; `.gitattributes` fija LF y el repositorio usa `git config core.autocrlf input`.
+- **S1A (Windows/`uv`/PyTorch efímero):** Con `python 3.9` en `PATH` y múltiples intérpretes instalados, `.python-version = 3.12` estabiliza `uv sync`/`uv run` y `asyncio_default_fixture_loop_scope = "function"` en `pyproject.toml` evita deprecaciones de `pytest-asyncio 1.5.0`. Para contrastar paridad Stage 2 contra PyTorch sin contaminar `.venv` ni `pyproject.toml`, usar `uv run --with torch pytest tests/unit/test_decoder_parity.py -v -s`.
 
