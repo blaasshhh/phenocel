@@ -1,0 +1,1095 @@
+{
+  "alignment_verification": {
+    "all_passed": true,
+    "k562_gene_count": 18238,
+    "n_cells_checked": 100,
+    "n_cells_passed": 100,
+    "renorm_umi_sum_max": 1543.0000219427616,
+    "renorm_umi_sum_min": 1542.9999807635704,
+    "shared_gene_count": 18127,
+    "tahoe_gene_count": 19720,
+    "target_umi": 1543.0,
+    "top_k_verified": 1000,
+    "umi_mass_retained_pct_max": 99.94147711480818,
+    "umi_mass_retained_pct_mean": 99.86912419701044,
+    "umi_mass_retained_pct_min": 99.77741291510947
+  },
+  "artifacts": {
+    "catalog_crispr_v0.1.parquet": {
+      "path": ".cache/catalogs/v0.1/catalog_crispr_v0.1.parquet",
+      "row_count": 428,
+      "sha256": "b7103f228b95699240de18e0a505b2441eae2dd7add97e761510c106ad53dfd1",
+      "size_bytes": 33808
+    },
+    "catalog_drugs_v0.1.parquet": {
+      "path": ".cache/catalogs/v0.1/catalog_drugs_v0.1.parquet",
+      "row_count": 2763,
+      "sha256": "866c96f4005adda20992c8c594cd92650bf4960462ad161a544e205c432b86c9",
+      "size_bytes": 294923
+    },
+    "skipped_entries.jsonl": {
+      "path": ".cache/catalogs/v0.1/skipped_entries.jsonl",
+      "row_count": 838,
+      "sha256": "341f79a44adf6513b7f6a6caa09da49b5e452b24e98c30693e6e4c94b0f3c476",
+      "size_bytes": 200198
+    }
+  },
+  "crispr_curation_stats": {
+    "candidates_by_source": {
+      "benchmark2_positive": 14,
+      "broad_clinical_targets": 740,
+      "opentargets_cancer": 500
+    },
+    "candidates_total": 1140,
+    "retained_by_source": {
+      "benchmark2_positive": 14,
+      "broad_clinical_targets": 188,
+      "opentargets_cancer": 291
+    },
+    "retained_total": 428,
+    "skipped_by_reason": {
+      "below_k562_expression_threshold": 653,
+      "invalid_kg_sentence": 3,
+      "missing_kg_sentence": 8,
+      "not_in_k562_controls": 48
+    }
+  },
+  "drug_curation_stats": {
+    "broad_drugs_rows_parsed": 6798,
+    "broad_malformed_drug_rows_skipped": 0,
+    "broad_malformed_rows_skipped": 0,
+    "broad_malformed_sample_rows_skipped": 0,
+    "broad_samples_rows_parsed": 13553,
+    "candidate_benchmark_anchors": 4,
+    "candidate_core_clinical": 2885,
+    "candidate_drugs_total": 2889,
+    "clinical_phase_counts": {
+      "Launched": 2315,
+      "Phase 1/Phase 2": 1,
+      "Phase 2": 1,
+      "Phase 2/Phase 3": 1,
+      "Phase 3": 444,
+      "Preclinical": 1
+    },
+    "qc_incompatible_retained_count": 67,
+    "retained_benchmark_anchors": 4,
+    "retained_core_clinical": 2759,
+    "retained_total": 2763,
+    "retained_with_moa": 2548,
+    "retained_without_moa": 215,
+    "skipped_by_reason": {
+      "disallowed_element:Ag": 1,
+      "disallowed_element:Al": 1,
+      "disallowed_element:As": 4,
+      "disallowed_element:Au": 2,
+      "disallowed_element:Bi": 3,
+      "disallowed_element:Co": 4,
+      "disallowed_element:Cr": 1,
+      "disallowed_element:Fe": 3,
+      "disallowed_element:Gd": 4,
+      "disallowed_element:Ge": 1,
+      "disallowed_element:Hg": 2,
+      "disallowed_element:Mg": 1,
+      "disallowed_element:Mn": 1,
+      "disallowed_element:Pt": 4,
+      "disallowed_element:Sb": 1,
+      "disallowed_element:Se": 1,
+      "disallowed_element:Si": 2,
+      "disallowed_element:Sr": 1,
+      "disallowed_element:Zn": 3,
+      "duplicate_inchikey": 19,
+      "inorganic_no_carbon": 6,
+      "invalid_smiles": 14,
+      "mw_out_of_range": 44,
+      "too_few_heavy_atoms": 3
+    }
+  },
+  "moa_class_stats": {
+    "all_curated": {
+      "atomic_moa_list": {
+        "classes_ge_2": 334,
+        "classes_ge_5": 144,
+        "compounds_in_classes_ge_2": 2324,
+        "compounds_in_classes_ge_5": 1891,
+        "n_unique_classes": 611,
+        "top_10_classes": [
+          {
+            "count": 85,
+            "moa": "bacterial cell wall synthesis inhibitor"
+          },
+          {
+            "count": 85,
+            "moa": "cyclooxygenase inhibitor"
+          },
+          {
+            "count": 70,
+            "moa": "adrenergic receptor agonist"
+          },
+          {
+            "count": 68,
+            "moa": "adrenergic receptor antagonist"
+          },
+          {
+            "count": 61,
+            "moa": "dopamine receptor antagonist"
+          },
+          {
+            "count": 60,
+            "moa": "acetylcholine receptor antagonist"
+          },
+          {
+            "count": 53,
+            "moa": "histamine receptor antagonist"
+          },
+          {
+            "count": 47,
+            "moa": "glucocorticoid receptor agonist"
+          },
+          {
+            "count": 47,
+            "moa": "serotonin receptor antagonist"
+          },
+          {
+            "count": 40,
+            "moa": "phosphodiesterase inhibitor"
+          }
+        ]
+      },
+      "exact_moa": {
+        "classes_ge_2": 314,
+        "classes_ge_5": 113,
+        "compounds_in_classes_ge_2": 2124,
+        "compounds_in_classes_ge_5": 1601,
+        "n_unique_classes": 738,
+        "top_10_classes": [
+          {
+            "count": 84,
+            "moa": "bacterial cell wall synthesis inhibitor"
+          },
+          {
+            "count": 71,
+            "moa": "cyclooxygenase inhibitor"
+          },
+          {
+            "count": 65,
+            "moa": "adrenergic receptor agonist"
+          },
+          {
+            "count": 62,
+            "moa": "adrenergic receptor antagonist"
+          },
+          {
+            "count": 60,
+            "moa": "acetylcholine receptor antagonist"
+          },
+          {
+            "count": 49,
+            "moa": "histamine receptor antagonist"
+          },
+          {
+            "count": 44,
+            "moa": "glucocorticoid receptor agonist"
+          },
+          {
+            "count": 43,
+            "moa": "dopamine receptor antagonist"
+          },
+          {
+            "count": 34,
+            "moa": "calcium channel blocker"
+          },
+          {
+            "count": 32,
+            "moa": "topoisomerase inhibitor"
+          }
+        ]
+      },
+      "n_compounds": 2763,
+      "n_compounds_with_moa": 2548
+    },
+    "core_clinical": {
+      "atomic_moa_list": {
+        "classes_ge_2": 332,
+        "classes_ge_5": 144,
+        "compounds_in_classes_ge_2": 2319,
+        "compounds_in_classes_ge_5": 1891,
+        "n_unique_classes": 610,
+        "top_10_classes": [
+          {
+            "count": 85,
+            "moa": "bacterial cell wall synthesis inhibitor"
+          },
+          {
+            "count": 85,
+            "moa": "cyclooxygenase inhibitor"
+          },
+          {
+            "count": 70,
+            "moa": "adrenergic receptor agonist"
+          },
+          {
+            "count": 68,
+            "moa": "adrenergic receptor antagonist"
+          },
+          {
+            "count": 61,
+            "moa": "dopamine receptor antagonist"
+          },
+          {
+            "count": 60,
+            "moa": "acetylcholine receptor antagonist"
+          },
+          {
+            "count": 53,
+            "moa": "histamine receptor antagonist"
+          },
+          {
+            "count": 47,
+            "moa": "glucocorticoid receptor agonist"
+          },
+          {
+            "count": 47,
+            "moa": "serotonin receptor antagonist"
+          },
+          {
+            "count": 40,
+            "moa": "phosphodiesterase inhibitor"
+          }
+        ]
+      },
+      "exact_moa": {
+        "classes_ge_2": 312,
+        "classes_ge_5": 113,
+        "compounds_in_classes_ge_2": 2119,
+        "compounds_in_classes_ge_5": 1601,
+        "n_unique_classes": 737,
+        "top_10_classes": [
+          {
+            "count": 84,
+            "moa": "bacterial cell wall synthesis inhibitor"
+          },
+          {
+            "count": 71,
+            "moa": "cyclooxygenase inhibitor"
+          },
+          {
+            "count": 65,
+            "moa": "adrenergic receptor agonist"
+          },
+          {
+            "count": 62,
+            "moa": "adrenergic receptor antagonist"
+          },
+          {
+            "count": 60,
+            "moa": "acetylcholine receptor antagonist"
+          },
+          {
+            "count": 49,
+            "moa": "histamine receptor antagonist"
+          },
+          {
+            "count": 44,
+            "moa": "glucocorticoid receptor agonist"
+          },
+          {
+            "count": 43,
+            "moa": "dopamine receptor antagonist"
+          },
+          {
+            "count": 34,
+            "moa": "calcium channel blocker"
+          },
+          {
+            "count": 32,
+            "moa": "topoisomerase inhibitor"
+          }
+        ]
+      },
+      "n_compounds": 2759,
+      "n_compounds_with_moa": 2544
+    }
+  },
+  "positive_control_audit": {
+    "all_positive_controls_survived": true,
+    "benchmark2_k562_crispr_genes": {
+      "all_survived": true,
+      "entries": [
+        {
+          "gene_symbol": "BCR",
+          "k562_expressed_frac": 0.53,
+          "k562_mean_expr": 0.186733,
+          "perturbation_id": "crispr_BCR",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.030915
+        },
+        {
+          "gene_symbol": "ABL1",
+          "k562_expressed_frac": 0.7,
+          "k562_mean_expr": 0.358964,
+          "perturbation_id": "crispr_ABL1",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.191301
+        },
+        {
+          "gene_symbol": "HDAC1",
+          "k562_expressed_frac": 0.99,
+          "k562_mean_expr": 1.27173,
+          "perturbation_id": "crispr_HDAC1",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.038399
+        },
+        {
+          "gene_symbol": "HDAC2",
+          "k562_expressed_frac": 0.99,
+          "k562_mean_expr": 1.059913,
+          "perturbation_id": "crispr_HDAC2",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.097271
+        },
+        {
+          "gene_symbol": "MTOR",
+          "k562_expressed_frac": 0.76,
+          "k562_mean_expr": 0.372426,
+          "perturbation_id": "crispr_MTOR",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.069731
+        },
+        {
+          "gene_symbol": "MYC",
+          "k562_expressed_frac": 0.98,
+          "k562_mean_expr": 1.364315,
+          "perturbation_id": "crispr_MYC",
+          "sources": [
+            "benchmark2_positive",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.111439
+        },
+        {
+          "gene_symbol": "HSP90AA1",
+          "k562_expressed_frac": 1.0,
+          "k562_mean_expr": 3.214953,
+          "perturbation_id": "crispr_HSP90AA1",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.432149
+        },
+        {
+          "gene_symbol": "PSMB5",
+          "k562_expressed_frac": 1.0,
+          "k562_mean_expr": 2.153521,
+          "perturbation_id": "crispr_PSMB5",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets"
+          ],
+          "tahoe_mean_expr": 0.047496
+        },
+        {
+          "gene_symbol": "TOP2A",
+          "k562_expressed_frac": 0.96,
+          "k562_mean_expr": 1.151772,
+          "perturbation_id": "crispr_TOP2A",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.377195
+        },
+        {
+          "gene_symbol": "AURKB",
+          "k562_expressed_frac": 0.76,
+          "k562_mean_expr": 0.412783,
+          "perturbation_id": "crispr_AURKB",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets"
+          ],
+          "tahoe_mean_expr": 0.031379
+        },
+        {
+          "gene_symbol": "DHFR",
+          "k562_expressed_frac": 0.97,
+          "k562_mean_expr": 0.954627,
+          "perturbation_id": "crispr_DHFR",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.123742
+        },
+        {
+          "gene_symbol": "RRM1",
+          "k562_expressed_frac": 0.9,
+          "k562_mean_expr": 0.677785,
+          "perturbation_id": "crispr_RRM1",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets"
+          ],
+          "tahoe_mean_expr": 0.073267
+        },
+        {
+          "gene_symbol": "RRM2",
+          "k562_expressed_frac": 0.92,
+          "k562_mean_expr": 0.827431,
+          "perturbation_id": "crispr_RRM2",
+          "sources": [
+            "benchmark2_positive",
+            "broad_clinical_targets"
+          ],
+          "tahoe_mean_expr": 0.120839
+        },
+        {
+          "gene_symbol": "XPO1",
+          "k562_expressed_frac": 1.0,
+          "k562_mean_expr": 1.417713,
+          "perturbation_id": "crispr_XPO1",
+          "sources": [
+            "benchmark2_positive",
+            "opentargets_cancer"
+          ],
+          "tahoe_mean_expr": 0.349617
+        }
+      ],
+      "missing": [],
+      "n_expected": 14,
+      "n_found": 14
+    },
+    "benchmark2_k562_drugs": {
+      "all_survived": true,
+      "entries": [
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "KTUFNOKKBVMGRW-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "imatinib",
+          "moa": "Bcr-Abl kinase inhibitor|KIT inhibitor|PDGFR tyrosine kinase receptor inhibitor",
+          "name": "Imatinib",
+          "perturbation_id": "drug_KTUFNOKKBVMGRW-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "ZBNZXTGUTAYRHI-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "dasatinib",
+          "moa": "Bcr-Abl kinase inhibitor|ephrin inhibitor|KIT inhibitor|PDGFR tyrosine kinase receptor inhibitor|SRC inhibitor|tyrosine kinase inhibitor",
+          "name": "Dasatinib",
+          "perturbation_id": "drug_ZBNZXTGUTAYRHI-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "HHZIURLSWUIHRB-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "nilotinib",
+          "moa": "Abl kinase inhibitor|Bcr-Abl kinase inhibitor",
+          "name": "Nilotinib",
+          "perturbation_id": "drug_HHZIURLSWUIHRB-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "WAEXFXRVDQXREF-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "vorinostat",
+          "moa": "HDAC inhibitor",
+          "name": "Vorinostat",
+          "perturbation_id": "drug_WAEXFXRVDQXREF-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "FPOHNWQLNRZRFC-ZHACJKMWSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "panobinostat",
+          "moa": "HDAC inhibitor",
+          "name": "Panobinostat",
+          "perturbation_id": "drug_FPOHNWQLNRZRFC-ZHACJKMWSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "HKVAMNSJSFKALM-GKUWKFKPSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "everolimus",
+          "moa": "mTOR inhibitor",
+          "name": "Everolimus",
+          "perturbation_id": "drug_HKVAMNSJSFKALM-GKUWKFKPSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "sirolimus",
+          "moa": "mTOR inhibitor",
+          "name": "Sirolimus",
+          "perturbation_id": "drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": "JQ1",
+          "clinical_phase": "Preclinical",
+          "inchikey": "DNVXATUJJDPFDM-KRWDZBQOSA-N",
+          "inclusion_tier": "benchmark_anchor",
+          "matched_drug_name": "JQ1-(+)",
+          "moa": "bromodomain inhibitor",
+          "name": "JQ1",
+          "perturbation_id": "drug_DNVXATUJJDPFDM-KRWDZBQOSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": "Birabresib",
+          "clinical_phase": "Phase 1/Phase 2",
+          "inchikey": "GNMUEVRJHCWKTO-FQEVSTJZSA-N",
+          "inclusion_tier": "benchmark_anchor",
+          "matched_drug_name": "OTX015",
+          "moa": "bromodomain inhibitor",
+          "name": "Birabresib",
+          "perturbation_id": "drug_GNMUEVRJHCWKTO-FQEVSTJZSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Phase 3",
+          "inchikey": "AYUNIORJHRXIBJ-TXHRRWQRSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "tanespimycin",
+          "moa": "HSP inhibitor",
+          "name": "Tanespimycin",
+          "perturbation_id": "drug_AYUNIORJHRXIBJ-TXHRRWQRSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": "Luminespib",
+          "clinical_phase": "Phase 2",
+          "inchikey": "NDAZATDQFDPQBD-UHFFFAOYSA-N",
+          "inclusion_tier": "benchmark_anchor",
+          "matched_drug_name": "NVP-AUY922",
+          "moa": "HSP inhibitor",
+          "name": "Luminespib",
+          "perturbation_id": "drug_NDAZATDQFDPQBD-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "GXJABQQUPOEUTA-RDJZCZTQSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "bortezomib",
+          "moa": "NFkB pathway inhibitor|proteasome inhibitor",
+          "name": "Bortezomib",
+          "perturbation_id": "drug_GXJABQQUPOEUTA-RDJZCZTQSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "BLMPQMFVWMYDKT-NZTKNTHTSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "carfilzomib",
+          "moa": "proteasome inhibitor",
+          "name": "Carfilzomib",
+          "perturbation_id": "drug_BLMPQMFVWMYDKT-NZTKNTHTSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "VJJPUSNTGOMMGY-MRVIYFEKSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "etoposide",
+          "moa": "topoisomerase inhibitor",
+          "name": "Etoposide",
+          "perturbation_id": "drug_VJJPUSNTGOMMGY-MRVIYFEKSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "AOJJSUZBOXZQNB-TZSSRYMLSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "doxorubicin",
+          "moa": "topoisomerase inhibitor",
+          "name": "Doxorubicin",
+          "perturbation_id": "drug_AOJJSUZBOXZQNB-TZSSRYMLSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": "Barasertib",
+          "clinical_phase": "Phase 2/Phase 3",
+          "inchikey": "GBJVVSCPOBPEIT-UHFFFAOYSA-N",
+          "inclusion_tier": "benchmark_anchor",
+          "matched_drug_name": "barasertib",
+          "moa": "Aurora kinase inhibitor",
+          "name": "Barasertib",
+          "perturbation_id": "drug_GBJVVSCPOBPEIT-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "FBOZXECLQNJBKD-ZDUSSCGKSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "methotrexate",
+          "moa": "dihydrofolate reductase inhibitor",
+          "name": "Methotrexate",
+          "perturbation_id": "drug_FBOZXECLQNJBKD-ZDUSSCGKSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "SDUQYLNIPVEERB-QPPQHZFASA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "gemcitabine",
+          "moa": "ribonucleotide reductase inhibitor",
+          "name": "Gemcitabine",
+          "perturbation_id": "drug_SDUQYLNIPVEERB-QPPQHZFASA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "VSNHCAURESNICA-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "hydroxyurea",
+          "moa": "ribonucleotide reductase inhibitor",
+          "name": "Hydroxyurea",
+          "perturbation_id": "drug_VSNHCAURESNICA-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "DEVSOMFAQLZNKR-RJRFIUFISA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "selinexor",
+          "moa": "exportin antagonist",
+          "name": "Selinexor",
+          "perturbation_id": "drug_DEVSOMFAQLZNKR-RJRFIUFISA-N",
+          "qc_incompatible": false
+        }
+      ],
+      "missing": [],
+      "n_expected": 20,
+      "n_found": 20
+    },
+    "s1b_pilot_drugs": {
+      "all_survived": true,
+      "entries": [
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "KTUFNOKKBVMGRW-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "imatinib",
+          "moa": "Bcr-Abl kinase inhibitor|KIT inhibitor|PDGFR tyrosine kinase receptor inhibitor",
+          "name": "Imatinib",
+          "perturbation_id": "drug_KTUFNOKKBVMGRW-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "WAEXFXRVDQXREF-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "vorinostat",
+          "moa": "HDAC inhibitor",
+          "name": "Vorinostat",
+          "perturbation_id": "drug_WAEXFXRVDQXREF-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "HKVAMNSJSFKALM-GKUWKFKPSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "everolimus",
+          "moa": "mTOR inhibitor",
+          "name": "Everolimus",
+          "perturbation_id": "drug_HKVAMNSJSFKALM-GKUWKFKPSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "AAKJLRGGTJKAMG-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "erlotinib",
+          "moa": "EGFR inhibitor",
+          "name": "Erlotinib",
+          "perturbation_id": "drug_AAKJLRGGTJKAMG-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "GPXBXXGIAQBQNI-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "vemurafenib",
+          "moa": "RAF inhibitor",
+          "name": "Vemurafenib",
+          "perturbation_id": "drug_GPXBXXGIAQBQNI-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "LIRYPHYGHXZJBZ-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "trametinib",
+          "moa": "MEK inhibitor",
+          "name": "Trametinib",
+          "perturbation_id": "drug_LIRYPHYGHXZJBZ-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "AHJRHEGDXFFMBM-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "palbociclib",
+          "moa": "CDK inhibitor",
+          "name": "Palbociclib",
+          "perturbation_id": "drug_AHJRHEGDXFFMBM-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "HFNKQEVNSGCOJV-OAHLLOKOSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "ruxolitinib",
+          "moa": "JAK inhibitor",
+          "name": "Ruxolitinib",
+          "perturbation_id": "drug_HFNKQEVNSGCOJV-OAHLLOKOSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "UREBDLICKHMUKA-CXSFZGCWSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "dexamethasone",
+          "moa": "glucocorticoid receptor agonist",
+          "name": "Dexamethasone",
+          "perturbation_id": "drug_UREBDLICKHMUKA-CXSFZGCWSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "XZWYZXLIPXDOLR-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "metformin",
+          "moa": "insulin sensitizer",
+          "name": "Metformin",
+          "perturbation_id": "drug_XZWYZXLIPXDOLR-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "XUKUURHRXDUEBC-KAYWLYCHSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "atorvastatin",
+          "moa": "HMGCR inhibitor",
+          "name": "Atorvastatin",
+          "perturbation_id": "drug_XUKUURHRXDUEBC-KAYWLYCHSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "RZEKVGVHFLEQIL-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "celecoxib",
+          "moa": "cyclooxygenase inhibitor",
+          "name": "Celecoxib",
+          "perturbation_id": "drug_RZEKVGVHFLEQIL-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "NKANXQFJJICGDU-QPLCGJKRSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "tamoxifen",
+          "moa": "estrogen receptor antagonist|selective estrogen receptor modulator (SERM)",
+          "name": "Tamoxifen",
+          "perturbation_id": "drug_NKANXQFJJICGDU-QPLCGJKRSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "MYSWGUAQZAJSOK-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "ciprofloxacin",
+          "moa": "bacterial DNA gyrase inhibitor",
+          "name": "Ciprofloxacin",
+          "perturbation_id": "drug_MYSWGUAQZAJSOK-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "PSIFNNKUMBGKDQ-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "losartan",
+          "moa": "angiotensin receptor antagonist",
+          "name": "Losartan",
+          "perturbation_id": "drug_PSIFNNKUMBGKDQ-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        }
+      ],
+      "missing": [],
+      "n_expected": 15,
+      "n_found": 15
+    },
+    "tahoe_solid_egfr_smoke_drugs": {
+      "all_survived": true,
+      "entries": [
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "DUYJMQONPNNFPI-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "osimertinib",
+          "moa": "EGFR inhibitor",
+          "name": "Osimertinib",
+          "perturbation_id": "drug_DUYJMQONPNNFPI-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "XGALLCVXEZPNRQ-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "gefitinib",
+          "moa": "EGFR inhibitor",
+          "name": "Gefitinib",
+          "perturbation_id": "drug_XGALLCVXEZPNRQ-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        },
+        {
+          "benchmark_alias": null,
+          "clinical_phase": "Launched",
+          "inchikey": "AAKJLRGGTJKAMG-UHFFFAOYSA-N",
+          "inclusion_tier": "core_clinical",
+          "matched_drug_name": "erlotinib",
+          "moa": "EGFR inhibitor",
+          "name": "Erlotinib",
+          "perturbation_id": "drug_AAKJLRGGTJKAMG-UHFFFAOYSA-N",
+          "qc_incompatible": false
+        }
+      ],
+      "missing": [],
+      "n_expected": 3,
+      "n_found": 3
+    }
+  },
+  "provenance": {
+    "broad_hub_version": "20200324",
+    "chemical_filter_policy": {
+      "allowed_elements": [
+        "B",
+        "Br",
+        "C",
+        "Cl",
+        "F",
+        "H",
+        "I",
+        "N",
+        "O",
+        "P",
+        "S"
+      ],
+      "benchmark_anchor_map": {
+        "barasertib": "Barasertib",
+        "jq1-(+)": "JQ1",
+        "nvp-auy922": "Luminespib",
+        "otx015": "Birabresib"
+      },
+      "core_clinical_phases": [
+        "Launched",
+        "Phase 3"
+      ],
+      "desalter": "rdMolStandardize.LargestFragmentChooser(preferOrganic=True)",
+      "max_mw": 1200.0,
+      "min_heavy_atoms": 5,
+      "min_mw": 50.0,
+      "perturbation_id_format": "drug_{full_27char_inchikey}",
+      "require_carbon": true
+    },
+    "cosmic_file_supplied": false,
+    "crispr_expression_threshold": {
+      "min_k562_expressed_frac": 0.2,
+      "min_k562_mean_expr": 0.1
+    },
+    "drug_name_policy": "broad_pert_iname verbatim (trimmed, single-line); preserves chemical prefixes (e.g., 5-fluorouracil, N-acetylcysteine, JQ1-(+), OTX015, NVP-AUY922); Benchmark 2 aliases are stored in benchmark_alias.",
+    "model_id": "google/cellgemma-e4b",
+    "model_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+    "offline": true,
+    "opentargets_disease_id": "MONDO_0004992",
+    "opentargets_version": "26.09",
+    "pyarrow_version": "26.0.1",
+    "rdkit_version": "2026.9.3",
+    "require_moa": false
+  },
+  "s2b_gpu_projection": {
+    "assumptions": {
+      "engine": "vllm==0.34.0",
+      "gpu": "NVIDIA L40S",
+      "gpu_hourly_usd": 1.95,
+      "max_new_tokens": 4096,
+      "mean_tokens_capped_4096": {
+        "k562_crispr": 2885.5,
+        "tahoe_native": 2553.0,
+        "tahoe_renorm": 3481.2
+      },
+      "mean_tokens_capped_4096_provenance": "Measured directly from S1B .cache/s1b/gate2_3_results.jsonl (240 tasks capped at max_new_tokens=4096: tahoe_native n=20, tahoe_renorm n=104, k562_crispr n=26).",
+      "overhead_note": "Steady-state decode cost at 837.33 tok/s (batch 32) excludes Modal container cold-start and vLLM weight-load overhead (~146 s ≈ $0.08 per worker); cohorts within <$1 of the $30 Starter credit should budget worker startup margin.",
+      "s1b_benchmark_file": "benchmarks/s1b_gates_1_2_3.json",
+      "starter_credit_usd": 30.0,
+      "throughput_tok_per_sec": 837.33
+    },
+    "cohorts": {
+      "all_curated": {
+        "n_crispr": 428,
+        "n_drugs": 2763,
+        "projections": {
+          "n_repeats_3": {
+            "estimated_cost_usd": 34.75,
+            "estimated_gpu_hours": 17.822,
+            "estimated_tokens": 53722465.8,
+            "fits_30_usd_starter_credit": false,
+            "n_repeats": 3,
+            "total_generations": 17862
+          },
+          "n_repeats_5": {
+            "estimated_cost_usd": 57.92,
+            "estimated_gpu_hours": 29.7034,
+            "estimated_tokens": 89537443.0,
+            "fits_30_usd_starter_credit": false,
+            "n_repeats": 5,
+            "total_generations": 29770
+          }
+        },
+        "total_perturbations": 5954
+      },
+      "launched_only_plus_anchors": {
+        "n_crispr": 428,
+        "n_drugs": 2320,
+        "projections": {
+          "n_repeats_3": {
+            "estimated_cost_usd": 29.57,
+            "estimated_gpu_hours": 15.1616,
+            "estimated_tokens": 45703014.0,
+            "fits_30_usd_starter_credit": true,
+            "n_repeats": 3,
+            "total_generations": 15204
+          },
+          "n_repeats_5": {
+            "estimated_cost_usd": 49.28,
+            "estimated_gpu_hours": 25.2694,
+            "estimated_tokens": 76171690.0,
+            "fits_30_usd_starter_credit": false,
+            "n_repeats": 5,
+            "total_generations": 25340
+          }
+        },
+        "total_perturbations": 5068
+      },
+      "with_moa_only": {
+        "n_crispr": 428,
+        "n_drugs": 2548,
+        "projections": {
+          "n_repeats_3": {
+            "estimated_cost_usd": 32.24,
+            "estimated_gpu_hours": 16.5309,
+            "estimated_tokens": 49830406.8,
+            "fits_30_usd_starter_credit": false,
+            "n_repeats": 3,
+            "total_generations": 16572
+          },
+          "n_repeats_5": {
+            "estimated_cost_usd": 53.73,
+            "estimated_gpu_hours": 27.5514,
+            "estimated_tokens": 83050678.0,
+            "fits_30_usd_starter_credit": false,
+            "n_repeats": 5,
+            "total_generations": 27620
+          }
+        },
+        "total_perturbations": 5524
+      }
+    }
+  },
+  "skipped_summary_all": {
+    "crispr_gene:below_k562_expression_threshold": 653,
+    "crispr_gene:invalid_kg_sentence": 3,
+    "crispr_gene:missing_kg_sentence": 8,
+    "crispr_gene:not_in_k562_controls": 48,
+    "drug:disallowed_element:Ag": 1,
+    "drug:disallowed_element:Al": 1,
+    "drug:disallowed_element:As": 4,
+    "drug:disallowed_element:Au": 2,
+    "drug:disallowed_element:Bi": 3,
+    "drug:disallowed_element:Co": 4,
+    "drug:disallowed_element:Cr": 1,
+    "drug:disallowed_element:Fe": 3,
+    "drug:disallowed_element:Gd": 4,
+    "drug:disallowed_element:Ge": 1,
+    "drug:disallowed_element:Hg": 2,
+    "drug:disallowed_element:Mg": 1,
+    "drug:disallowed_element:Mn": 1,
+    "drug:disallowed_element:Pt": 4,
+    "drug:disallowed_element:Sb": 1,
+    "drug:disallowed_element:Se": 1,
+    "drug:disallowed_element:Si": 2,
+    "drug:disallowed_element:Sr": 1,
+    "drug:disallowed_element:Zn": 3,
+    "drug:duplicate_inchikey": 19,
+    "drug:inorganic_no_carbon": 6,
+    "drug:invalid_smiles": 14,
+    "drug:mw_out_of_range": 44,
+    "drug:too_few_heavy_atoms": 3
+  }
+}
