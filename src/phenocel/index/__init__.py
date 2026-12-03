@@ -1,4 +1,4 @@
-"""Local index artifacts and lineage/scale alignment utilities for PhenoCel."""
+"""Local index artifacts, registry, store, and lineage/scale alignment utilities."""
 
 from __future__ import annotations
 
@@ -26,28 +26,63 @@ from phenocel.index.alignment import (
     verify_batch_source_ordinal_invariance,
     verify_source_ordinal_invariance,
 )
+from phenocel.index.registry import (
+    DEFAULT_INDEX_VERSION,
+    ENV_CACHE_DIR,
+    ENV_INDEX_REPO_ID,
+    ENV_INDEX_ROOT,
+    ENV_OFFLINE,
+    INDEX_ARTIFACT_FILES,
+    PINNED_MANIFEST_SHA256,
+    VALID_CONTEXT_IDS,
+    IndexIntegrityError,
+    IndexNotAvailableError,
+    IndexRegistry,
+    IntegrityReport,
+    default_cache_dir,
+    resolve_indices_root,
+    sha256_file,
+)
+from phenocel.index.store import CandidateMetadata, ContextIndex
 
 __all__ = [
     "CONTEXT_TARGET_UMI",
+    "CandidateMetadata",
+    "ContextIndex",
     "ControlsDataset",
+    "DEFAULT_INDEX_VERSION",
     "DEFAULT_UMI_TOLERANCE",
+    "ENV_CACHE_DIR",
+    "ENV_INDEX_REPO_ID",
+    "ENV_INDEX_ROOT",
+    "ENV_OFFLINE",
     "GeneAlignmentMap",
     "GeneBasalStats",
+    "INDEX_ARTIFACT_FILES",
+    "IndexIntegrityError",
+    "IndexNotAvailableError",
+    "IndexRegistry",
+    "IntegrityReport",
     "K562_GENE_COUNT",
     "K562_NATIVE_UMI",
     "MODEL_ID",
     "MODEL_REVISION",
+    "PINNED_MANIFEST_SHA256",
     "SHARED_GENE_COUNT",
     "TAHOE_GENE_COUNT",
     "TAHOE_TARGET_UMI",
+    "VALID_CONTEXT_IDS",
     "build_gene_alignment_map",
     "compute_gene_basal_stats",
+    "default_cache_dir",
     "load_controls_sample",
     "normalize_gene_vocab",
     "rank_top_expressed_genes",
     "renormalize_expression_to_umi",
     "renormalize_k562_to_tahoe",
+    "resolve_indices_root",
     "select_control_cell_indices",
+    "sha256_file",
     "verify_batch_source_ordinal_invariance",
     "verify_source_ordinal_invariance",
 ]

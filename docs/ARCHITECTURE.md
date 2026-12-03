@@ -213,7 +213,10 @@ Almacena los tokens Stage 1 crudos, latencia, `backend_type` y metadatos de proc
 
 #### 3.3.1 Descarga Lazy y Gestión Local
 
-Los índices se publican en Hugging Face Datasets con versionado semántico (`v0.1`, etc.). Al instanciar un `ContextIndex(context_id)`, `phenocel.index` comprueba `~/.cache/phenocel/indices/<version>/<context_id>/`. Si falta algún archivo, lo descarga de forma perezosa mediante `huggingface_hub`, verifica su SHA-256 contra `manifest.json` y permite ejecución 100% offline en invocaciones posteriores.
+Los índices se publican en Hugging Face Datasets con versionado semántico (`v0.1`, etc.). `IndexRegistry` (`src/phenocel/index/registry.py`) resuelve la raíz local con precedencia determinista: argumento explícito `root` > variable de entorno `$PHENOCEL_INDEX_ROOT` > `$PHENOCEL_CACHE_DIR/indices` > `~/.cache/phenocel/indices`, bajo el layout `<root>/<version>/<context_id>/` (donde los 5 artefactos obligatorios son `manifest.json`, `metadata.parquet`, `stage1_ranks.npz`, `stage2_lfc.npy` y `null_distributions.npz`).
+
+- **Sin `repo_id` hardcodeado y ejecución offline estricta:** El repositorio remoto se configura mediante `repo_id` o `$PHENOCEL_INDEX_REPO_ID`. Si los 5 archivos ya existen localmente, `ensure_local()` no realiza tráfico de red y valida tamaños contra `manifest.json` (`file_sizes_bytes`). El modo offline (`offline=True`, `$PHENOCEL_OFFLINE` o `$HF_HUB_OFFLINE`) impide cualquier llamada remota; `huggingface_hub` se importa de forma *lazy* únicamente dentro de la rama de descarga.
+- **Ancla criptográfica de confianza en descarga remota (`PINNED_MANIFEST_SHA256`):** `manifest.json` no puede firmarse a sí mismo dentro de `sha256_map`. Para `v0.1`, `registry.py` fija los digests SHA-256 verificados de `manifest.json` (`tahoe_solid`: `187427285eb4da09f7e2d0d49b5f419a9ed72fa64da69e6637cbc53ab0e945b5`; `k562_aligned`: `004f87204adfc7a3b01aa6f65fc3f6bed40a76a54c3841759079ca424c1091ec`). Al descargar artefactos faltantes, `ensure_local()` baja primero `manifest.json`, exige coincidencia exacta con el ancla fijada (o `expected_manifest_sha256`), y rechaza versiones sin ancla con `IndexIntegrityError` salvo `allow_unpinned_manifest=True` explícito. Cada artefacto descargado se verifica por SHA-256 contra `sha256_map` y se elimina inmediatamente del disco si falla. En carga local directa (`ContextIndex.from_dir(...)` o `verify(..., verify_pinned_manifest=False)`), se validan tamaños y `sha256_map` contra el `manifest.json` del directorio sin bloquear fixtures sintéticos.
 
 #### 3.3.2 Los Dos Contextos Celulares Alineados (v0.1)
 
@@ -244,9 +247,10 @@ Cada directorio de contexto (`tahoe_solid`: $M = 2{,}763,\; G = 19{,}720$; `k562
 - **`STAGE2_ZSCORE_CONTRACT`:** todo cálculo de robust Z-score sobre Stage 2 parte de `stage2_lfc.npy` ya persistido en `float16` promovido a `float64` (`source_dtype="float16_persisted_promoted_to_float64"`), con `eps=1e-8` y jerarquía determinista de escala `["1.4826*mad", "1.4826*nz_mad", "nz_iqr/1.349", "nz_std", "mean_abs_dev", "constant_zero"]` (reutilizada idénticamente por `phenocel.scoring` en Fase 3).
 - **Estandarización Szalai anclada en fármacos:** `viability_stress_score` se estandariza exclusivamente sobre la subpoblación `modality == "small_molecule"` (`szalai_ref_modality="small_molecule"`, registrando `szalai_ref_median`, `szalai_ref_mad` y `szalai_ref_scale` en `manifest.json`) para evitar sesgo de composición al mezclar fármacos y CRISPRi en `k562_aligned`.
 
-**Presupuesto real medido en RAM y latencia (`--stage verify`, `mmap_mode="r"` en `stage2_lfc.npy`):**
-- **`tahoe_solid`:** carga fría **`0.280 s`** (`< 2.0 s`), buffers en RAM **`47.37 MiB`** (`rss_delta = 66.99 MiB`, `<= 150 MiB`).
-- **`k562_aligned`:** carga fría **`0.526 s`** (`< 2.0 s`), buffers en RAM **`116.48 MiB`** (`rss_delta = 120.19 MiB`, `<= 150 MiB`).
+**Presupuesto real medido en RAM y latencia (`v0.1`, `mmap_mode="r"` en `stage2_lfc.npy`):**
+- **Carga en `ContextIndex` (`src/phenocel/index/store.py`):** `stage1_ranks.npz` (CSR en disco) se convierte **una sola vez** a `scipy.sparse.csc_matrix` ordenado al cargar y se libera inmediatamente el CSR, optimizando el *slicing* de columnas `stage1_csc[:, S_q]` en tiempo de consulta; `stage1_row(row)` aplica memoización ligera por fila (`dict[int, tuple[cols, vals]]`, solo lectura) para amortizar consultas indexadas repetidas; `null_distributions.npz` carga cada matriz `q_<m>` (~3.7 MiB) bajo demanda abriendo el `.npz` dentro de un *context manager* sin retener *file handles*; `ContextIndex.close()` / `__enter__`/`__exit__` cierra de forma idempotente el `_mmap` subyacente en Windows.
+- **`tahoe_solid` (`2,763 × 19,720`):** carga fría **`0.221 s`** (`< 2.0 s`, S2B verify `0.280 s`), buffers en RAM tras carga **`21.97 MiB`** (`stage1_csc = 20.77 MiB`, `34.72 MiB` tras cargar claves nulas), RAM privada estable delta **`59.03 MiB`** (`<= 150 MiB`), pico transitorio CSR→CSC delta **`78.62 MiB`**, `WorkingSet` tras carga `151.02 MiB` (`264.36 MiB` tras `warmup_stage2` al paginar el archivo `mmap` de `103.92 MiB`).
+- **`k562_aligned` (`3,191 × 18,127`):** carga fría **`0.738 s`** (`< 2.0 s`, S2B verify `0.526 s`), buffers en RAM tras carga **`87.13 MiB`** (`stage1_csc = 85.77 MiB`, `101.88 MiB` tras cargar claves nulas), RAM privada estable delta **`125.89 MiB`** (`<= 150 MiB`), pico transitorio CSR→CSC delta **`210.59 MiB`** (al coexistir brevemente CSR y CSC durante la conversión), `WorkingSet` tras carga `217.50 MiB` (`338.13 MiB` tras `warmup_stage2` al paginar el archivo `mmap` de `110.33 MiB`).
 
 #### 3.3.4 Pipeline Offline de Indexación (`scripts/`)
 
@@ -260,32 +264,44 @@ El pipeline batch se ejecuta en Modal y desacopla cuatro fases idempotentes:
 
 ### 3.4 `phenocel.scoring` — Motor Vectorizado en Espacio Dual
 
-`DualSpaceScorer` opera íntegramente sobre vistas NumPy/SciPy en memoria sin asignaciones dinámicas costosas por candidato, completando una búsqueda sobre $M \approx 2{,}000\text{--}5{,}000$ perturbaciones en **`<10 ms`** en CPU:
+`DualSpaceScorer` (`src/phenocel/scoring/`) opera íntegramente sobre vistas NumPy/SciPy en memoria desacoplado de `phenocel.index` mediante los `Protocol`s estructurales `ScoringIndex` y `CandidateTable` (`types.py`), preservando el DAG estricto y paridad matemática 1:1 con `scripts/build_null_distributions.py`:
 
-1. **Interfaz de Espacio Primario (Stage 1, invariante al ensayo):**
-   - Acepta firmas discretas ordenadas (`up_genes`, `down_genes`) o el vector disperso de una perturbación simulada/indexada.
-   - Construye el vector de consulta con pesos $w_r = \pm 1 / \log_2(r + 1)$ sobre los Top-$N$ genes ($N \approx 100\text{--}150$) y ejecuta una multiplicación dispersa `csr_matrix @ q` para calcular `XSum` y `XCos` en una sola pasada BLAS/SciPy.
-2. **Interfaz de Espacio Secundario (Stage 2, continuo):**
-   - Acepta vectores LFC continuos (procedentes de `NumPyExpressionDecoder` o de archivos externos de RNA-seq/hospital/publicación).
-   - Intersecta el vocabulario HGNC con `manifest.json`, aplica estandarización robusta (mediana/MAD) y evalúa `XSum`, `XCos` y correlación de Spearman $\rho$ de forma vectorizada.
-3. **Calibración $\tau$ Empírica y Promiscuidad:**
-   - Proyecta las puntuaciones crudas sobre las distribuciones preordenadas en `null_distributions.npz` (derivadas del catálogo biológico real *all-vs-all*, nunca ruido gaussiano sintético) mediante `np.searchsorted`, produciendo `tau_score` en `[-100, +100]` y exponiendo el `promiscuity_score` precomputado del candidato.
-4. **Guardrails de Viabilidad y Especificidad:**
-   - Expone `viability_stress_score` para generar automáticamente el bloque `ToxicityAlert` (detectando firmas pan-tóxicas o de muerte celular inespecífica) y `target_specificity_score` (relación señal sobre diana frente a carga off-target $L_2$ en Modo C).
-   - *(Las ecuaciones, umbrales y derivaciones estadísticas se detallan en [`SCIENTIFIC_METHODOLOGY.md`](./SCIENTIFIC_METHODOLOGY.md)).*
+1. **Constructores de consulta y proyección cruzada Stage 1 ↔ Stage 2:**
+   - `signature_query(up_genes, down_genes)` (`origin="external_signature"`): normaliza símbolos HGNC (`.strip().upper()`), conserva la primera aparición, excluye y reporta conflictos entre ambas listas (`conflicting_genes`) y genes fuera de vocabulario (`missing_genes`), y asigna pesos de rango recíproco $w_r = \pm 1 / \log_2(r + 1)$ sobre la lista filtrada al vocabulario. Al evaluar Stage 2, reutiliza estos pesos sobre $S_q = U_q \cup D_q$ frente al $z$ robusto de cada candidato.
+   - `lfc_query(lfc)` (`origin="external_lfc"`): normaliza claves, rechaza valores no finitos (`NaN`/`Inf`/`bool`) y **claves duplicadas tras normalización** con `ValueError`. En **Stage 1**, ordena `lfc > 0` por `(-lfc, col_idx)` y `lfc < 0` por `(lfc, col_idx)` asignando $\pm 1 / \log_2(r + 1)$ (invariante a escala y *outliers* de RNA-seq externo). En **Stage 2**, rellena con `0.0` los genes ausentes del vocabulario del contexto y aplica `robust_zscore` (`STAGE2_ZSCORE_CONTRACT`, `eps = 1e-8` y jerarquía determinista de fallback).
+   - `indexed_query(row)` (`origin="catalog_indexed"`): extrae la fila Stage 1 memoizada y el $z$ robusto de `stage2_lfc[row]` (`float16 -> float64`), fijando `exclude_row = row` para excluir el autopar.
+2. **Scoring en Espacio Primario (Stage 1) y Secundario (Stage 2):**
+   - Selección determinista Top-$N$ por polaridad (`select_top_extreme`) restringida a $N \in \{100, 150\}$ (valores con matriz nula precomputada; cualquier otro $N$ lanza `ValueError`). **Defaults provisionales hasta S3B (Benchmarks 1 y 2):** `top_n = 150` y `rank_metric = "stage1_xsum"` (alineado con `primary_promiscuity_key = "stage1_xsum_n150"` y Gate 2). Si $|U_q| < N$ o $|D_q| < N$, `SearchDiagnostics` marca `undersized_signature = True` advirtiendo que $\tau$ se sesga de forma conservadora hacia `0`.
+   - En Stage 1 ejecuta `stage1_csc[:, S_q]` con `COSINE_EPS = 1e-12` (paridad exacta con S2B). En Stage 2 calcula `Stage2RowStats` (mediana/escala por fila sobre `stage2_lfc` `float16 -> float64`, lazy o vía `warmup_stage2()`). Las métricas del espacio secundario y `stage2_spearman` se computan únicamente sobre los `top_k` ganadores. **Guardia anti-`NaN` en `stage2_spearman`:** devuelve `None` si $|S_q| < 2$ y `0.0` (recortado a `[-1, 1]`, nunca `NaN`) si la varianza de rangos de consulta o candidato sobre $S_q$ es `0.0`.
+3. **Calibración $\tau$ Empírica, Filtros Post-Calibración y Contrato Direccional de Genes:**
+   - **Modos A y B (`tau_calibration_method = "null_quantiles_all_vs_all"`):** `compute_tau_vectorized()` compara en `float32` sobre `q_<metric>` `(M, 301)` con *fallback* exacto `np.searchsorted(q_row_f64, abs_s_f64, side="left")` en toda fila donde `q_rows_f32` toca `float32(|s|)` o hay *overflow*, e interpolación lineal estrictamente en `float64` (paridad `< 1e-12` con `compute_tau_from_quantiles`). `promiscuity_score` se toma siempre de la misma clave `<rank_metric>_n<top_n>`.
+   - **Filtros post-calibración (antes de `top_k`, sin recalibrar el nulo):** `modalities`, `clinical_phases` (comparación case-insensitive tras `.strip()`, excluyendo `None`), `max_promiscuity`, `exclude_high_toxicity` (filtra `severity == "high"`, es decir `viability_stress_score > 3.0`) y `strict_sign = True` ($\tau > 0$ en `mimic`, $\tau < 0$ en `reverse`).
+   - **Convenio unificado de `matched_genes_up` / `matched_genes_down`:** Definido por la **dirección terapéutica deseada en el candidato** $\delta_g \in \{+1, -1\}$ y el valor activo $r_{k,g}$ del espacio de ranking (`w_{k,g}` en Stage 1, `z_{k,g}` en Stage 2, `LFC_{k,g}` en Modo C): `matched_genes_up` = $\{g : \delta_g = +1 \land r_{k,g} > 0\}$ ordenados por `(-r_{k,g}, col_idx)` y `matched_genes_down` = $\{g : \delta_g = -1 \land r_{k,g} < 0\}$ ordenados por `(r_{k,g}, col_idx)`. Así `mimic(U, D)` produce idénticos `matched_genes_up/down` que `reverse(D, U)`. En Modo B (`reverse`), `ScoredCandidate` expone además `aggravated_genes_up` ($g \in U_q$ con $r_{k,g} > 0$) y `aggravated_genes_down` ($g \in D_q$ con $r_{k,g} < 0$).
+4. **Modo C (`target_modulators`) y Guardrails Provisionales:**
+   - `target_specificity_score` opera sobre **LFC Stage 2 crudo** (`float16 -> float64`) usando `stage2_l2_norm` en $O(M \cdot |T|)$ (invariante a escala por fila sin desplazar el cero natural de LFC), con `modalities = ("small_molecule",)` y `strict_sign = True` por defecto.
+   - **Calibración $\tau$ en Modo C (`tau_calibration_method = "same_decoder_catalog_percentile"`):** percentil empírico con signo sobre el catálogo real restringido estrictamente a filas con el **mismo `decoder_used`** (sin cruzar decodificadores en crudo; `0.0` si $s_k = 0$ o $K_{\text{dec}} \le 1$). El ranking prioriza `tau_score` intra-decodificador y desempata por `target_specificity_score` (idéntico al orden por especificidad en consultas mono-decodificador y coherente si el llamador mezcla decodificadores con `modalities=None`). `SearchDiagnostics` reporta el tamaño real del fondo del decodificador activo (`background_n = K_{\text{dec}} - 1` cuando hay un único decodificador, p. ej. `2,762` para fármacos en `k562_aligned`) junto al mapa completo `decoder_background_n`, exponiendo `metadata.promiscuity_score` (`stage1_xsum_n150`) y `TargetDetail` por diana. *(La exposición de expresión basal de la diana desde `controls_sample.json` o vector compacto queda como handoff documentado para S4A).*
+   - **Guardrails provisionales (pendientes de calibración en S3B):** `STRESS_ALERT_Z = 2.0`, `STRESS_HIGH_Z = 3.0` (`<= 2.0` → `severity="none"`, `is_pan_toxic_confounder=False`; `(2.0, 3.0]` → `"moderate"`, `True`; `> 3.0` → `"high"`, `True`, con notas deterministas diferenciadas; nótese que esto sigue el umbral `Z > 2.0` de la metodología y difiere del *sanity check* sintético `severity == "high"` de `--stage verify` en S2B) y `PROMISCUITY_ALERT_THRESHOLD = 0.15`. Todo `MatchResult` emitido por `results.py` lleva `ProvenanceBlock` con `backend_type="null"`, `domain_status="in_distribution"`, `cache_hit=False` y aviso RUO, mientras `SearchDiagnostics` expone `query_origin`, cobertura, `background_policy`, `background_n`, `decoder_background_n`, `mixed_modality_background_diagnostic` y `tau_calibration_method`.
+   - **Latencias medidas en CPU (`benchmarks/s3a_scoring_latency.json`, `top_k=25`, todas `P50 / P95`):**
+     - **Modo B (Stage 1 `stage1_xsum_n150`, núcleo `search_core`):** firma discreta `4.37 / 5.21 ms` (`tahoe_solid`) y `7.57 / 10.15 ms` (`k562_aligned`); mapa LFC `4.34 / 4.79 ms` (`tahoe_solid`) y `7.13 / 7.79 ms` (`k562_aligned`); E2E con `MatchResult` `5.15 / 5.84 ms` y `8.13 / 8.89 ms` (firma), `5.77 / 6.35 ms` y `7.79 / 9.16 ms` (LFC).
+     - **Modo B (Stage 2 `stage2_xsum_n150` sobre todo $M$ vía `mmap`, núcleo `search_core`):** firma discreta `20.36 / 22.53 ms` (`tahoe_solid`) y `28.27 / 30.78 ms` (`k562_aligned`); mapa LFC `20.82 / 22.44 ms` (`tahoe_solid`) y `22.91 / 25.67 ms` (`k562_aligned`); E2E `22.59 / 27.37 ms` y `24.70 / 28.38 ms` (firma), `22.50 / 24.95 ms` y `25.24 / 28.62 ms` (LFC).
+     - **Modo A indexado (caliente, `stage1_row` memoizado):** `stage1_xsum_n100` núcleo `7.60 / 9.60 ms` (`tahoe_solid`) y `9.01 / 10.67 ms` (`k562_aligned`, `modalities=("small_molecule",)`), `stage1_xsum_n150` núcleo `8.79 / 10.04 ms` (`tahoe_solid`) y `11.47 / 14.01 ms` (`k562_aligned`); E2E `stage1_xsum_n150` caliente `9.63 / 10.47 ms` (`tahoe_solid`) y `12.04 / 13.87 ms` (`k562_aligned`); E2E en frío sin caché `stage1_row` `23.02 / 24.77 ms` (`tahoe_solid`) y `28.66 / 31.87 ms` (`k562_aligned`).
+     - **Modo C (`target_modulators`, diana única y multi-diana):** núcleo `2.39–2.66 ms` P50 / `2.75–2.94 ms` P95 (`tahoe_solid`, `EGFR`/`GPNMB`) y `2.76–2.82 ms` P50 / `3.00–3.09 ms` P95 (`k562_aligned`, `MYC`/`HBG2`); E2E `2.88–3.35 ms` P50 / `3.39–4.09 ms` P95. Todos los modos operan holgadamente por debajo del tope DoD de `50 ms`.
+   - *(Las ecuaciones y derivaciones estadísticas se detallan en [`SCIENTIFIC_METHODOLOGY.md`](./SCIENTIFIC_METHODOLOGY.md)).*
 
 ---
 
 ### 3.5 `phenocel.enrichment` — Cliente Fino de Contexto Biológico
 
-`phenocel.enrichment` aporta contexto biológico accionable sin requerir claves API ni duplicar servidores biomédicos generales:
+`phenocel.enrichment` (`client.py`, `cache.py`) aporta contexto biológico accionable sin requerir claves API, sin importar `phenocel.index`/`scoring`/`inference` ni duplicar servidores biomédicos generales:
 
-- **Transporte y caché:** `httpx.AsyncClient` con *timeouts* estrictos (degradación elegante si no hay red) respaldado por `~/.cache/phenocel/enrichment_cache.sqlite` con **TTL de 30 días** por clave de consulta normalizada.
-- **Fuentes integradas:**
-  1. **Enrichr / g:Profiler:** análisis de sobrerrepresentación de rutas sobre `matched_genes_up` y `matched_genes_down` de un match.
-  2. **Europe PMC:** consulta acotada de literatura abierta (PMIDs, título, año) para co-menciones fármaco–diana/enfermedad.
-  3. **Metadatos locales del Broad Drug Repurposing Hub:** lectura directa desde `metadata.parquet` (MoA, fase clínica, dianas conocidas) con latencia cero y disponibilidad offline.
-- **Frontera explícita de no-duplicación:** PhenoCel **no** implementa conectores de ensayos clínicos (ClinicalTrials.gov), variantes oncológicas (ClinVar/cBioPortal/OncoKB), patentes ni ontologías exhaustivas. Esas capacidades se componen de forma nativa a nivel de agente junto a **BioMCP** y **Biomni/ToolUniverse**.
+- **Transporte, degradación elegante y política de red:** `EnrichmentClient` usa `httpx.AsyncClient` con *timeouts* estrictos (`Timeout(10.0, connect=5.0)`), espaciado por host (`min_interval_s = 0.34 s`, $\le 3\text{ req/s}$), `User-Agent` genérico `phenocel/<ver> (research-use-only; python-httpx/<v>)` (sin datos personales) y cero reintentos automáticos. Nunca lanza excepciones de red/HTTP/JSON: degrada de forma determinista al conjunto de estados `EnrichmentStatus = Literal["ok", "cached", "skipped_empty", "offline", "timeout", "rate_limited", "http_error", "invalid_response"]` (rechazando estrictamente `NaN`/`Infinity`). Entradas vacías devuelven `skipped_empty` con 0 llamadas HTTP y sin tocar disco.
+- **Caché SQLite segura en Windows (`EnrichmentCache`):** ubicada en `$PHENOCEL_CACHE_DIR/enrichment_cache.sqlite` (por defecto `~/.cache/phenocel/enrichment_cache.sqlite`) con **TTL de 30 días**, clave SHA-256 canónica independiente del orden y mayúsculas de los genes, inicialización *lazy* (cero archivos creados al importar o inicializar; solo en el primer `set()`), `contextlib.closing(sqlite3.connect(...))` y `PRAGMA journal_mode=DELETE` para liberar *handles* inmediatamente en Windows. **Solo se cachean respuestas con `status == "ok"`** (los hits devuelven `status="cached"`, `from_cache=True`).
+- **Fuentes integradas (endpoints verificados sin API key):**
+  1. **Enrichr:** `POST https://maayanlab.cloud/Enrichr/addList` (multipart; parseado explícito con `json.loads(resp.text)` por devolver `Content-Type: text/html`) + `GET https://maayanlab.cloud/Enrichr/enrich` (librería por defecto `MSigDB_Hallmark_2020`, filas de 9 campos).
+  2. **g:Profiler:** `POST https://biit.cs.ut.ee/gprofiler/api/gost/profile/` (`significance_threshold_method="g_SCS"`, `sources=("GO:BP", "KEGG", "REAC", "WP")`, `domain_scope="annotated"` por defecto o `"custom"` opcional, registrando `meta.version`).
+  3. **Europe PMC:** `GET https://www.ebi.ac.uk/europepmc/webservices/rest/search` (`format=json`, `resultType=lite`, registrando `version` y `hitCount`; `pmid` poblado estrictamente solo cuando `source == "MED"`).
+  4. **Metadatos locales del Broad Drug Repurposing Hub:** provistos al consumidor desde `metadata.parquet` (vía `phenocel.index` en la capa de ensamblado `mcp`/`cli`), con latencia cero y disponibilidad offline.
+- **Aviso de privacidad y frontera de no-duplicación:** Invocar `EnrichmentClient` envía símbolos génicos o términos de búsqueda a servicios públicos de terceros (Enrichr persiste las listas enviadas); nunca ocurre automáticamente en el cribado offline y cada resultado incluye `THIRD_PARTY_PRIVACY_NOTICE`. PhenoCel **no** implementa conectores de ensayos clínicos (ClinicalTrials.gov), variantes oncológicas (ClinVar/cBioPortal/OncoKB), patentes ni ontologías exhaustivas, componiéndose nativamente junto a **BioMCP** y **Biomni/ToolUniverse**.
 
 ---
 
@@ -359,18 +375,20 @@ phenocell/
 │       │       └── local_hf.py     # LocalTransformersBackend (lazy import torch/transformers)
 │       ├── index/
 │       │   ├── __init__.py
-│       │   ├── registry.py         # Descarga lazy desde HF Datasets + verificacion SHA-256
-│       │   ├── store.py            # Carga de Parquet + CSR + float16 + null_distributions
+│       │   ├── registry.py         # Descarga lazy desde HF Datasets + ancla SHA-256
+│       │   ├── store.py            # Carga de Parquet + CSC + mmap float16 + lazy nulls
 │       │   └── alignment.py        # Utilidades de renormalizacion 12142.0 -> 1543.0 UMI
 │       ├── scoring/
 │       │   ├── __init__.py
-│       │   ├── dual_space.py       # XSum, XCos (Stage 1 CSR) + Z-score/Spearman (Stage 2)
-│       │   ├── calibration.py      # Calibracion tau empirica (searchsorted) + promiscuidad
-│       │   └── guardrails.py       # viability_stress_score + target_specificity_score
+│       │   ├── types.py            # Protocols estructurales (ScoringIndex) y dataclasses
+│       │   ├── dual_space.py       # XSum, XCos (Stage 1 CSC) + Z-score/Spearman (Stage 2)
+│       │   ├── calibration.py      # Calibracion tau vectorizada + percentil Modo C
+│       │   ├── guardrails.py       # ToxicityAlert (Szalai), promiscuidad y target_specificity
+│       │   └── results.py          # Constructores ProvenanceBlock y MatchResult (Pydantic v2)
 │       ├── enrichment/
 │       │   ├── __init__.py
 │       │   ├── client.py           # httpx.AsyncClient para Enrichr/g:Profiler + Europe PMC
-│       │   └── cache.py            # Cache SQLite TTL 30d
+│       │   └── cache.py            # Cache SQLite TTL 30d (lazy, Windows-safe)
 │       ├── reports/
 │       │   ├── __init__.py
 │       │   └── html_export.py      # Generador HTML autocontenido + enlaces STRING-db
@@ -381,6 +399,7 @@ phenocell/
 │   ├── smoke_test_modal.py         # Dia 1: validacion de serving Gemma4ForCausalLM y latencia
 │   ├── curate_catalogs.py          # Dia 2: RDKit SMILES (Broad Hub) + interseccion kg_sentences
 │   ├── benchmark_quantization.py   # Dia 3: bf16 vs int8/nf4 (PDS, DES, Jaccard/RBO)
+│   ├── benchmark_scoring_latency.py # S3A: micro-benchmark CPU de latencia y memoria RAM
 │   ├── build_index_modal.py        # Pipeline offline distribuido en Modal -> HF Datasets
 │   ├── build_null_distributions.py # Matriz nula empirica all-vs-all (Q=301) + Szalai
 │   └── serve_modal_endpoint.py     # Despliegue opcional del endpoint HTTP serverless

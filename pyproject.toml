@@ -80,3 +80,7 @@ strict = true
 mypy_path = "src"
 packages = ["phenocel"]
 warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["scipy", "scipy.*", "pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
