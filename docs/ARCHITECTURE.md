@@ -228,19 +228,25 @@ Para impedir comparaciones cruzadas biológicamente inválidas, `phenocel.index`
 
 *(La justificación bioinformática detallada y los controles positivos del piloto están especificados en [`SCIENTIFIC_METHODOLOGY.md`](./SCIENTIFIC_METHODOLOGY.md)).*
 
-#### 3.3.3 Formato Exacto de Artefactos en Disco y Presupuesto de Memoria
+#### 3.3.3 Formato Exacto de Artefactos en Disco y Presupuesto de Memoria (`v0.1` Verificado)
 
-Cada directorio de contexto contiene cinco artefactos inmutables alineados por el índice de fila contiguo `row_index` ($0 \dots M-1$) y el vector de vocabulario `gene_vocab` ($0 \dots G-1$):
+Cada directorio de contexto (`tahoe_solid`: $M = 2{,}763,\; G = 19{,}720$; `k562_aligned`: $M = 3{,}191,\; G = 18{,}127$) contiene cinco artefactos inmutables alineados por el índice de fila contiguo `row_index` ($0 \dots M-1$) y el vector de vocabulario `gene_vocab` ($0 \dots G-1$):
 
-| Archivo | Formato y estructura | Tamaño típico ($M \approx 2{,}000$) | Rol en tiempo de consulta |
+| Archivo | Formato, contrato y estructura exacta (`v0.1`) | Tamaño real en disco (`tahoe_solid` / `k562_aligned`) | Rol en tiempo de consulta |
 | :--- | :--- | :---: | :--- |
-| `manifest.json` | JSON UTF-8 (`version`, `context_id`, `model_id`, `gene_vocab`, `n_perturbations`, `concentration_um`, `n_repeats`, `sha256_map`) | ~350 KB | Validación de integridad y mapeo `gene -> col_idx` |
-| `metadata.parquet` | Apache Parquet (compresión ZSTD): `row_index`, `perturbation_id`, `name`, `modality`, `smiles_canonical`, `concentration_um`, `gene_target`, `moa`, `clinical_phase`, `promiscuity_score`, `viability_stress_score`, `l2_offtarget_norm`, `decoder_used` | ~1–3 MB | Filtrado rápido y enriquecimiento de resultados sin red |
-| `stage1_ranks.npz` | `scipy.sparse.csr_matrix` de forma `(M, G)` en `float32` con pesos firmados de rango recíproco precomputados ($w_r = \pm 1 / \log_2(r + 1)$) agregados sobre `n_repeats` | ~5–15 MB | Scoring primario invariante al ensayo (`XSum`, `XCos`) |
-| `stage2_lfc.npy` | `np.ndarray` denso de forma `(M, G)` en `float16` (soporta carga en RAM o `mmap_mode="r"`) con el LFC medio de Stage 2 | ~75–80 MB | Scoring secundario continuo (`XSum`, `XCos`, Spearman $\rho$) y firmas RNA-seq externas |
-| `null_distributions.npz` | Arrays `float16`/`float32` ordenados con la distribución empírica *all-vs-all* (`drug × drug` / perturbación × perturbación) del catálogo real | ~15–30 MB | Calibración $\tau$ en tiempo $O(\log M)$ vía `np.searchsorted` |
+| `manifest.json` | JSON UTF-8 (**29 claves**: `index_version`, `context_id`, `cell_lineage`, `model_id`, `model_revision`, `serving_engine`, `quantization`, `sampling_params`, `max_model_len`, `max_new_tokens`, `concentration_um`, `n_repeats`, `control_cell_strategy`, `control_cell_indices`, `umi_scale`, `decoders_used`, `gene_vocab`, `n_perturbations`, `n_drugs`, `n_crispr`, `n_genes`, `stage1_dtype`, `stage2_dtype`, `stage2_zscore_contract`, `szalai_panel`, `null_config`, `file_sizes_bytes`, `sha256_map`, `created_at_utc`) | `0.26 MiB` / `0.24 MiB` | Validación SHA-256, mapeo `gene -> col_idx` y contratos de reproducibilidad |
+| `metadata.parquet` | Apache Parquet (ZSTD), **25 columnas exactas**: `row_index`, `perturbation_id`, `name`, `benchmark_alias`, `modality`, `smiles_canonical`, `inchikey`, `concentration_um`, `gene_target`, `moa`, `moa_list`, `clinical_phase`, `inclusion_tier`, `known_targets`, `merged_synonyms`, `decoder_used`, `n_valid_repeats`, `stage1_nnz`, `stage1_mean_directional_stability`, `promiscuity_score`, `viability_stress_score`, `viability_stress_raw_cosine`, `stress_genes_triggered`, `l2_offtarget_norm`, `stage2_l2_norm` | `0.27 MiB` / `0.31 MiB` | Filtrado rápido, guardrails precomputados y metadatos Broad Hub sin red |
+| `stage1_ranks.npz` | `scipy.sparse.csr_matrix` `(M, G)` en `float32` con pesos firmados de rango recíproco ($w_r = \pm 1 / \log_2(r + 1)$) agregados sobre `n_repeats=5` tras desduplicación **`first_occurrence_wins_across_signs`** (el primer token válido por gen fija el signo y descarta repeticiones/conflictos de cola antes de Stage 1 y Stage 2) | `12.61 MiB` (`2.71M` nnz) / `49.23 MiB` (`11.23M` nnz) | Scoring primario invariante al ensayo (`XSum`, `XCos`) |
+| `stage2_lfc.npy` | `np.ndarray` denso `(M, G)` en `float16` con el LFC medio de `NumPyExpressionDecoder` (reconstruido sobre vocabulario nativo con clamp defensivo `>= 0.0` antes de proyectar `k562_aligned` a `shared_18127`); **carga estándar vía `np.load(..., mmap_mode="r")`** | `103.92 MiB` / `110.33 MiB` | Scoring secundario continuo (`XSum`, `XCos`, Spearman $\rho$) y firmas RNA-seq externas sin consumir RAM fija |
+| `null_distributions.npz` | Comprimido con **27 arrays** (25 `float32` + `background_n`/`row_count` en `int32`) cubriendo las **8 claves métricas** (`stage1_xsum_n100`, `stage1_xsum_n150`, `stage1_xcos_n100`, `stage1_xcos_n150`, `stage2_xsum_n100`, `stage2_xsum_n150`, `stage2_xcos_n100`, `stage2_xcos_n150` → `q_<m>` de forma **`(M, Q)`** [`(2763, 301)` / `(3191, 301)`], `theta95_<m>` y `promiscuity_<m>` más `quantile_grid`, `background_n`, `row_count`) sobre la **rejilla refinada en cola `Q=301`** (`90` nodos `[0.00, 0.90)` paso `0.01` + `50` nodos `[0.90, 0.95)` paso `0.001` + `161` nodos `[0.95, 1.00]` paso `0.0003125`, `method="hazen"`) | `21.85 MiB` / `25.47 MiB` | Calibración $\tau$ empírica $O(\log Q)$ (`|Δtau| < 0.05` en cola $\ge 95\%$) |
 
-**Presupuesto total en RAM:** `<150 MB` por contexto completamente cargado (con opción de *memory-mapping* para `stage2_lfc.npy` en entornos con memoria muy restringida).
+**Contratos estadísticos embebidos en `manifest.json` (`v0.1`):**
+- **`STAGE2_ZSCORE_CONTRACT`:** todo cálculo de robust Z-score sobre Stage 2 parte de `stage2_lfc.npy` ya persistido en `float16` promovido a `float64` (`source_dtype="float16_persisted_promoted_to_float64"`), con `eps=1e-8` y jerarquía determinista de escala `["1.4826*mad", "1.4826*nz_mad", "nz_iqr/1.349", "nz_std", "mean_abs_dev", "constant_zero"]` (reutilizada idénticamente por `phenocel.scoring` en Fase 3).
+- **Estandarización Szalai anclada en fármacos:** `viability_stress_score` se estandariza exclusivamente sobre la subpoblación `modality == "small_molecule"` (`szalai_ref_modality="small_molecule"`, registrando `szalai_ref_median`, `szalai_ref_mad` y `szalai_ref_scale` en `manifest.json`) para evitar sesgo de composición al mezclar fármacos y CRISPRi en `k562_aligned`.
+
+**Presupuesto real medido en RAM y latencia (`--stage verify`, `mmap_mode="r"` en `stage2_lfc.npy`):**
+- **`tahoe_solid`:** carga fría **`0.280 s`** (`< 2.0 s`), buffers en RAM **`47.37 MiB`** (`rss_delta = 66.99 MiB`, `<= 150 MiB`).
+- **`k562_aligned`:** carga fría **`0.526 s`** (`< 2.0 s`), buffers en RAM **`116.48 MiB`** (`rss_delta = 120.19 MiB`, `<= 150 MiB`).
 
 #### 3.3.4 Pipeline Offline de Indexación (`scripts/`)
 
@@ -376,6 +382,7 @@ phenocell/
 │   ├── curate_catalogs.py          # Dia 2: RDKit SMILES (Broad Hub) + interseccion kg_sentences
 │   ├── benchmark_quantization.py   # Dia 3: bf16 vs int8/nf4 (PDS, DES, Jaccard/RBO)
 │   ├── build_index_modal.py        # Pipeline offline distribuido en Modal -> HF Datasets
+│   ├── build_null_distributions.py # Matriz nula empirica all-vs-all (Q=301) + Szalai
 │   └── serve_modal_endpoint.py     # Despliegue opcional del endpoint HTTP serverless
 ├── app/
 │   └── streamlit_app.py            # Demo interactivo opcional (extra [ui], desacoplado del core)
