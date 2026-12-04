@@ -146,6 +146,14 @@ Capa de contratos inmutables y serializables a JSON Schema (consumidos directame
 | **`MatchResult`** | Candidato devuelto por búsqueda inversa (Modos A, B o C) | `perturbation_id`, `name`, `modality`, `context_id`, `concentration_um` (`> 0`), puntuaciones de espacio primario (`stage1_xsum`, `stage1_xcos`) y secundario (`stage2_xsum`, `stage2_xcos`, `stage2_spearman` $\in [-1, 1]$), `tau_score` ($\in [-100, +100]$), `promiscuity_score` ($\in [0, 1]$), `viability_stress_score`, `target_specificity_score`, `toxicity_alert: ToxicityAlert`, metadatos curados (`moa`, `clinical_phase`, `known_targets`), `matched_genes_up`, `matched_genes_down`, `provenance: ProvenanceBlock`. |
 | **`ProvenanceBlock`** | Auditoría, guardrails de precisión/dominio y reproducibilidad completa de cada resultado | `model_id` (`google/cellgemma-e4b`), `model_revision`, `context_id` (`tahoe_solid` \| `k562_aligned`), `cell_lineage` (autocompletado desde `CONTEXT_LINEAGE_MAP` si se omite), `decoder_name`, `backend_type` (`null` \| `remote_http` \| `local_transformers`), `quantization` (`bf16` \| `int8` \| `nf4` \| `n/a`), `precision_warning` (autocompletado obligatorio cuando `quantization` es `int8`/`nf4`, rechaza blanco), `domain_status` (`in_distribution` \| `zero_shot_OOD`, obligatorio sin valor por defecto), `prompt_sha256` (hex SHA-256 de 64 caracteres), `index_version`, `concentration_um` (`> 0`), `n_repeats` ($\ge 1$), `cache_hit: bool`, `timestamp_utc`, `research_use_only_notice` (aviso RUO por defecto, rechaza blanco). |
 | **`ToxicityAlert`** | Señal estructurada de posible confusión por citotoxicidad/estrés | `viability_stress_score: float`, `severity` (`none` \| `moderate` \| `high`), `is_pan_toxic_confounder: bool`, `stress_genes_triggered: list[str]`, `advisory_note: str` (no vacío). |
+| **`TargetDetailModel`** | Evidencia por diana en Modo C | `gene` (HGNC mayúsculas), `desired_sign` (`1` \| `-1`), `stage2_lfc`, `stage1_weight`. |
+| **`TargetBasalSummary`** | Diagnóstico basal y rango LFC en catálogo por diana (Modo C, Zero-GPU) | `gene`, `desired_direction` (`up` \| `down`), `basal_mean_expr`, `basal_expressed_frac`, `basal_expr_source` (`injected` \| `controls_sample` \| `unavailable_in_v0.1_index`), `n_catalog_rows_checked`, `n_negative_lfc_rows`, `n_positive_lfc_rows`, `lfc_min`, `lfc_median`, `lfc_max`, `warning` (alerta explícita ante `n_negative_lfc_rows == 0` / soft-clamp basal `0.0` o `basal_mean_expr < 0.10`). |
+| **`CandidateDiagnostic`** | Diagnósticos por candidato e identificadores químicos canónicos | `perturbation_id`, `promiscuity_alert`, `smiles_canonical`, `inchikey` (cargados lazy desde `metadata.parquet` en `PhenoCelService`), `aggravated_genes_up`, `aggravated_genes_down`, `target_details: list[TargetDetailModel]`. |
+| **`SearchDiagnosticsModel`** | Espejo serializable 1:1 de `phenocel.scoring.types.SearchDiagnostics` | `context_id`, `index_version`, `mode`, `query_origin`, `direction`, `rank_metric`, `top_n`, `tau_calibration_method`, `strict_sign`, filtros aplicados, conteos totales/elegibles/devueltos, cobertura génica, `missing_genes`, `conflicting_genes`, `undersized_signature`, `undersized_warning`, `background_policy`, `background_n`, `mixed_modality_background_diagnostic`, `decoder_background_n`, `targets_missing`. |
+| **`ScreeningResponse`** | Sobre canónico para Modos A, B y C (CLI JSON y MCP) | `mode` (`mode_a_phenocopy` \| `mode_b_reversal` \| `mode_c_target_modulation`), `query_summary`, `results: list[MatchResult]`, `candidate_diagnostics: list[CandidateDiagnostic]` (misma longitud que `results`), `diagnostics: SearchDiagnosticsModel`, `target_basal_summaries: list[TargetBasalSummary]`, `warnings`, `provenance: ProvenanceBlock` (garantizado incluso si `results == []`), `research_use_only_notice`. |
+| **`SimulationResponse`** | Sobre canónico para simulación directa (*forward*) + búsqueda opcional | `prediction: PerturbationPrediction`, `search_results: ScreeningResponse \| None`, `cache_hits`, `cache_misses`, `warnings`, `research_use_only_notice`. |
+| **`ExplainMatchResponse`** | Sobre de explicación biológica profunda de un par consulta–candidato | `context_id`, `query_label`, `candidate: MatchResult`, `candidate_diagnostic: CandidateDiagnostic`, `leading_edge_up`, `leading_edge_down`, `aggravated_genes_up`, `aggravated_genes_down`, `broad_hub_metadata` (incluyendo `smiles_canonical` e `inchikey`), `enrichment`, `literature`, `toxicity_alert`, `provenance`, `third_party_privacy_notice`, `research_use_only_notice`. |
+| **`ExportReportResponse`** | Sobre devuelto tras exportar un reporte HTML autocontenido | `output_path`, `title`, `n_results`, `context_id`, `provenance_summary`, `warnings`, `research_use_only_notice`. |
 
 ---
 
@@ -187,25 +195,29 @@ Reconstruye los vectores continuos `(predicted_expr, predicted_lfc)` a partir de
   4. Reconstrucción final: `predicted_expr = baseline + residual_vec` y `predicted_lfc = predicted_expr - ctrl_expr`.
 - **Paridad numérica:** verificada en tests unitarios contra la implementación de referencia en PyTorch con tolerancia `< 1e-5`.
 
-#### 3.2.3 Protocolo `InferenceBackend` y Adaptadores
+#### 3.2.3 Protocolo `InferenceBackend`, Adaptadores y `ForwardSimulator`
 
-Todos los motores Stage 1 implementan una interfaz mínima asíncrona (`generate_stage1(prompt: str, params: SamplingParams) -> list[str]`):
+Todos los motores Stage 1 implementan una interfaz mínima asíncrona (`generate_stage1(prompt: str, params: SamplingParams) -> list[str]`, más soporte opcional por lote `generate_stage1_batch`), ensamblados por `create_backend_from_env()` (`src/phenocel/inference/backends/`):
 
 1. **`NullBackend` (por defecto en modo Zero-GPU):** no ejecuta generación. Permite operar el 100% de las búsquedas sobre índices precomputados; si el usuario invoca `simulate_perturbation`, lanza `BackendUnavailableError` con instrucciones accionables para configurar `PHENOCEL_REMOTE_URL` o instalar `phenocel[inference-local]`.
-2. **`RemoteHTTPBackend`:** cliente `httpx.AsyncClient` con reintentos exponenciales y *timeouts* conscientes de *cold-start* contra el endpoint serverless en Modal. Transmite únicamente el prompt ya construido por `PromptBuilder` (y parámetros `temperature=0.7`, `max_new_tokens`, `n_repeats`) y recibe cadenas crudas `+GENE`/`-GENE`; Stage 2 se ejecuta siempre localmente con `NumPyExpressionDecoder`, manteniendo ligero el payload de red.
-3. **`LocalTransformersBackend`:** ejecuta `lazy import` de `torch`, `transformers` (y opcionalmente `bitsandbytes`) dentro del constructor/método de carga. Carga `google/cellgemma-e4b` (`Gemma4ForCausalLM`, `bfloat16` de referencia o cuantización validada en Gate 5: `nf4` por defecto en GPU local de 12–16 GB para moléculas pequeñas / `int8` para máxima fidelidad local en CRISPRi, excluyendo obligatoriamente `lm_head`, `embed_tokens`, `embed_tokens_per_layer` y las 85 proyecciones PLE en `torch.bfloat16`) y aplica la configuración oficial de muestreo (`do_sample=True`, `temperature=0.7`, `top_p=0.95`, `top_k=64`, `max_new_tokens=4096`, `eos_token_id=[eos_id, eot_id]`).
+2. **`RemoteHTTPBackend` (`remote_http.py`):** cliente `httpx.AsyncClient` con reintentos exponenciales (429/502/503/504, respetando `Retry-After`), autenticación *Bearer* redactada en errores y *timeouts* conscientes de *cold-start* (`connect=30 s`, `read=300 s`) contra `GET /health` y `POST /v1/generate_stage1`. Transmite únicamente los prompts ya construidos por `PromptBuilder` (y parámetros de muestreo Gate 3) y recibe cadenas crudas `+GENE`/`-GENE`; Stage 2 se ejecuta siempre localmente con `NumPyExpressionDecoder`.
+3. **`LocalTransformersBackend` (`local_hf.py`):** ejecuta `importlib.import_module(...)` diferido de `torch`, `transformers` (y opcionalmente `bitsandbytes`) exclusivamente dentro de `_load_model()`. Carga `google/cellgemma-e4b` en `device_map={"": 0}` (`bfloat16` de referencia o cuantización validada en Gate 5: `nf4` por defecto en GPU local de 12–16 GB para moléculas pequeñas / `int8` para máxima fidelidad local en CRISPRi), aplicando obligatoriamente `llm_int8_skip_modules=list(BNB_SKIP_MODULES)` con **`"lm_head"` explícito** junto a `"embed_tokens"`, `"embed_tokens_per_layer"`, `"per_layer_model_projection"`, `"per_layer_input_gate"` y `"per_layer_projection"` en `torch.bfloat16` (evitando la regresión de `transformers==5.25.0` donde sobrescribir `llm_int8_skip_modules` desactiva la protección implícita de `lm_head`), auditado post-carga por `audit_quantized_model()` y con `precision_warning` diferenciado por modalidad.
+4. **`ForwardSimulator` (`simulator.py`):** orquesta Stage 1 (vía `InferenceCache` + `InferenceBackend`), desduplicación `first_occurrence_wins_across_signs`, reconstrucción Stage 2 nativa con `NumPyExpressionDecoder` (con clamp defensivo `>= 0.0` antes de proyectar a `output_genes`), agregación multi-réplica `w_bar` y cálculo del guardrail Szalai (`compute_szalai_toxicity`) exactamente sobre el coseno de `stage1_weights` (`w_bar`) frente a la plantilla de 10 genes con prefijos `+`/`-` en `stress_genes_triggered`.
+   - **Contrato `ProvenanceBlock.prompt_sha256` multi-réplica:** se fija determinísticamente como `prompt_sha256_0` cuando `n_repeats == 1`, y como `SHA-256("\n".join(prompt_sha256_by_repeat))` cuando `n_repeats > 1` (`aggregate_repeat_prompt_sha256`).
 
-#### 3.2.4 Caché SQLite Determinista (SHA-256)
+#### 3.2.4 Caché SQLite Determinista (SHA-256, Segura en Windows)
 
-Ubicada en `~/.cache/phenocel/inference_cache.sqlite` (modo WAL). Cada invocación de Stage 1 se indexa por clave primaria:
+Ubicada en `$PHENOCEL_CACHE_DIR/inference_cache.sqlite` (por defecto `~/.cache/phenocel/inference_cache.sqlite`), inicializada de forma estrictamente *lazy* en el primer `set()` (cero archivos creados al importar o leer en vacío) y operando con `contextlib.closing(sqlite3.connect(...))` + **`PRAGMA journal_mode=DELETE`** para liberar *handles* de forma determinista en Windows sin ficheros auxiliares `-wal`/`-shm`. Cada invocación de Stage 1 se indexa por una clave SHA-256 libre de ambigüedad sobre JSON UTF-8 canónico (`InferenceCache.make_key`):
 
 ```text
-cache_key = SHA-256(
-    model_id | model_revision | quantization | prompt_utf8 | temperature | max_new_tokens | repeat_index
-)
+cache_key = SHA-256(json([
+    model_id, model_revision, quantization, prompt_utf8,
+    temperature_norm, max_new_tokens, repeat_index
+    [, {"seed": ..., "top_k": ..., "top_p": ...}]   # solo si difieren de Gate 3 defaults
+]))
 ```
 
-Almacena los tokens Stage 1 crudos, latencia, `backend_type` y metadatos de procedencia. Evita re-incurrir en costes de GPU o latencia de red ante consultas repetidas en sesiones CLI o agentes MCP.
+Almacena los tokens Stage 1 crudos, motivo de parada, conteo de tokens, latencia, `backend_type`, `precision_warning` y marca temporal UTC. Evita re-incurrir en costes de GPU o latencia de red ante consultas repetidas en sesiones CLI o agentes MCP.
 
 ---
 
@@ -307,29 +319,34 @@ El pipeline batch se ejecuta en Modal y desacopla cuatro fases idempotentes:
 
 ### 3.6 `phenocel.mcp`, CLI y Reportes (`phenocel.reports`)
 
-#### 3.6.1 Servidor `phenocel-mcp` (FastMCP)
+#### 3.6.1 Servidor `phenocel-mcp` (FastMCP), Servicio Compartido y CLI (`Typer`)
 
-Expone las capacidades de PhenoCel mediante **FastMCP** con dos modos de transporte configurables:
+La lógica de ensamblado reside en `PhenoCelService` (`src/phenocel/mcp/service.py`, **cero import de `fastmcp`**) y es compartida por `phenocel.mcp.server` (FastMCP con importación estrictamente *lazy* de `fastmcp`) y `phenocel.cli` (`Typer`, 6 comandos raíz canónicos `search`, `reverse`, `target`, `simulate`, `serve-mcp`, `export-report` + subgrupo ligero `index status|pull`).
+
+El servidor `phenocel-mcp` soporta dos transportes configurables (`show_banner=False` por defecto para preservar `stdout` limpio):
 - **`stdio`** (predeterminado): integración directa sin puertos abiertos para Claude Desktop, Cursor y agentes locales.
-- **`streamable-http`**: despliegue remoto o compartido para pipelines multi-agente y entornos notebook/cloud.
+- **`streamable-http`**: aplicación ASGI Starlette (`create_http_app(..., path="/mcp")`) para pipelines multi-agente y entornos notebook/cloud.
 
-##### Herramientas MCP (6 Tools)
+##### Herramientas MCP (6 Tools Exactas)
 
-| Herramienta MCP | Modo / Propósito | Requisito GPU | Entradas principales | Salida estructurada |
+| Herramienta MCP | Modo / Propósito | Requisito GPU | Entradas principales | Salida estructurada (Pydantic v2) |
 | :--- | :--- | :---: | :--- | :--- |
-| `search_phenocopies` | **Modo A:** miméticos y antagonistas cross-modalidad (p.ej. CRISPR → fármaco) | Zero-GPU | `gene_symbol` o `perturbation_id`, `context_id` (`k562_aligned` por defecto), `direction` (`mimic`\|`reverse`), `top_k` | `list[MatchResult]` + `ProvenanceBlock` |
-| `reverse_disease_signature` | **Modo B:** reversión de firma transcriptómica de enfermedad (listas Up/Down o mapa `{gene: lfc}`) | Zero-GPU | `up_genes`, `down_genes` o `lfc_map`, `context_id` (`tahoe_solid` por defecto), `top_k`, filtros clínicos | `list[MatchResult]` + `ToxicityAlert` |
-| `find_target_modulators` | **Modo C:** compuestos que suban o bajen uno o varios genes diana con control de especificidad | Zero-GPU | `target_genes`, `direction` (`up`\|`down`), `context_id`, `min_specificity`, `exclude_high_toxicity`, `top_k` | `list[MatchResult]` ordenados por señal y especificidad |
-| `simulate_perturbation` | Simulación *in silico* on-demand (SMILES nuevo, CRISPR knockdown o combinación) con búsqueda opcional contra índice | Live (`RemoteHTTP` o `LocalGPU`) | `PerturbationSpec`, `n_repeats`, `search_index: bool` | `PerturbationPrediction` + `list[MatchResult]` opcional |
-| `explain_match` | Explicación biológica profunda de un par consulta–candidato | Zero-GPU (+ red opcional) | `query_signature` / `perturbation_id`, `candidate_id`, `context_id`, `include_literature: bool` | Genes concordantes, rutas Enrichr/g:Profiler, citas Europe PMC, metadatos Broad Hub, `ToxicityAlert` |
-| `export_report` | Exportación de informe HTML autocontenido portable | Zero-GPU | Lista de `MatchResult` / sesión, `output_path`, título | Ruta del `.html` generado + resumen de provenance |
+| `search_phenocopies` | **Modo A:** miméticos y antagonistas cross-modalidad (CRISPR → fármaco o fármaco → fármaco) | Zero-GPU | `gene_symbol` o `perturbation_id`, `context_id` (`k562_aligned` por defecto), `direction` (`mimic`\|`reverse`), `top_k`, filtros clínicos/toxicidad | `ScreeningResponse` (`results`, `candidate_diagnostics` con `smiles_canonical`/`inchikey`, `diagnostics`, `provenance`, aviso RUO) |
+| `reverse_disease_signature` | **Modo B:** reversión de firma transcriptómica de enfermedad (listas Up/Down o mapa `{gene: lfc}`) | Zero-GPU | `up_genes`, `down_genes` o `lfc_map`, `context_id` (`tahoe_solid` por defecto), `top_k`, filtros clínicos/toxicidad | `ScreeningResponse` (incluye cobertura, `aggravated_genes_*`, `ToxicityAlert`, `provenance` incluso si `results == []`) |
+| `find_target_modulators` | **Modo C:** compuestos que suban o bajen uno o varios genes diana con control de especificidad | Zero-GPU | `target_genes`, `direction` (`up`\|`down`), `context_id`, `min_specificity`, `exclude_high_toxicity`, `top_k` | `ScreeningResponse` con `target_basal_summaries` (rango LFC Zero-GPU + alerta basal/soft-clamp `n_negative_lfc_rows == 0`) y `target_details` |
+| `simulate_perturbation` | Simulación *in silico* on-demand (SMILES nuevo, CRISPR knockdown o combinación) + búsqueda opcional contra índice con paridad 1:1 frente a `DualSpaceScorer.indexed_query` (pesos continuos `w_bar` + `float16 -> float64` `robust_zscore`) | Live (`RemoteHTTP` o `LocalGPU`) | `spec: PerturbationSpec`, `n_repeats`, `search_index: bool`, `search_direction`, `top_k` | `SimulationResponse` (`prediction: PerturbationPrediction`, `search_results: ScreeningResponse \| None`, `cache_hits`/`cache_misses`, `warnings`, aviso RUO) |
+| `explain_match` | Explicación biológica profunda de un par consulta–candidato (con guarda de autopar y modo offline determinista sin HTTP) | Zero-GPU (+ red opcional) | `candidate_id`, `context_id`, exactamente una fuente entre `gene_symbol` / `perturbation_id` / `up_genes`+`down_genes` / `lfc_map`, `enrichment_provider`, `include_literature` | `ExplainMatchResponse` (genes *leading-edge*, `broad_hub_metadata` con `smiles_canonical`/`inchikey`, rutas Enrichr/g:Profiler, citas Europe PMC, `ToxicityAlert`, `third_party_privacy_notice`, `provenance`) |
+| `export_report` | Exportación de informe HTML autocontenido portable (frontera `ReportRenderer` hacia `phenocel.reports.html_export` en S4B) | Zero-GPU | `payload` (`ScreeningResponse`/`SimulationResponse`/`list[MatchResult]`), `output_path`, `title`, `explanation` opcional | `ExportReportResponse` (`output_path`, `title`, `n_results`, `context_id`, `provenance_summary`, `warnings`, aviso RUO) |
 
-##### Recursos MCP (2 Resources)
+##### Recursos MCP (`list_resources` vs `list_resource_templates`)
 
-| URI del Resource | Contenido expuesto |
-| :--- | :--- |
-| `phenocel://indices/catalog` | Inventario de índices disponibles (locales en caché y remotos en HF Datasets), versiones, contextos (`tahoe_solid`, `k562_aligned`), conteos de perturbaciones y estado de integridad. |
-| `phenocel://contexts/{context_id}/metadata` | Metadatos técnicos del contexto celular: linaje base, suma UMI de normalización (`1543.0` / `12142.0`), tamaño del vocabulario HGNC, concentración estándar y estadísticas globales de calibración. |
+| Tipo MCP | URI / Plantilla | MIME | Contenido expuesto |
+| :--- | :--- | :---: | :--- |
+| **Static Resource** | `phenocel://indices/catalog` | `application/json` | Inventario de índices (`tahoe_solid`, `k562_aligned`), completitud local, anclas SHA-256 fijadas y estado de integridad. |
+| **Resource Template** | `phenocel://contexts/{context_id}/metadata` | `application/json` | Metadatos técnicos compactos del contexto (linaje, escala UMI, contratos Stage 1/2, panel Szalai, umbrales de guardrails; omite la lista completa de ~19,720 genes para no inflar la ventana de contexto del agente). |
+| **Static Doc Resource** | `phenocel://docs/contexts` | `text/markdown` | Guía de contextos alineados (`tahoe_solid` vs `k562_aligned`, `12,142 -> 1,543` UMIs sobre `shared_18127`, ablación `17.2x` y verificación multi-línea). |
+| **Static Doc Resource** | `phenocel://docs/interpretation-guardrails` | `text/markdown` | Techo `~49%`, `in_distribution` vs `zero_shot_OOD`, $\tau$ empírico, Szalai `Z=2.0/3.0`, promiscuidad `0.15`, asimetría `XSum`/`XCos` en firmas cortas, soft-clamp basal `0.0`, política Gate 5 (`nf4`/`int8`/`bf16`) y dominio biológico validado en S3C (`mean_expr >= 0.10`, MoAs intracelulares vs GPCR/anti-infecciosos, `stage2_l2_norm` y divulgación simétrica frente a `SigCom LINCS`). |
+| **Static Doc Resource** | `phenocel://docs/biomcp-recipes` | `text/markdown` | Recetas composables para encadenar `phenocel-mcp` con **BioMCP** y **Biomni / ToolUniverse** sin duplicar gateways clínicos. |
 
 #### 3.6.2 Composición con BioMCP y ToolUniverse
 
@@ -362,18 +379,20 @@ phenocell/
 │   └── SESSION_LOG.md              # Bitacora viva de sesiones y Decision Gates cerrados
 ├── src/
 │   └── phenocel/
-│       ├── __init__.py             # API publica minima (cero imports de torch)
-│       ├── schemas.py              # Modelos Pydantic v2 (PerturbationSpec, MatchResult, ...)
-│       ├── cli.py                  # Entrypoint CLI (search, reverse, target, simulate, serve-mcp, export-report)
+│       ├── __init__.py             # API publica minima (re-exports lazy; cero torch/fastmcp)
+│       ├── schemas.py              # Modelos Pydantic v2 (5 core S1A + 8 sobres S4A)
+│       ├── cli.py                  # Entrypoint CLI (6 comandos raiz + subgrupo index)
 │       ├── inference/
 │       │   ├── __init__.py
 │       │   ├── prompt_builder.py   # Plantilla estricta Gemma 4 + kg_sentences + top-1000
 │       │   ├── decoder_numpy.py    # NumPyExpressionDecoder (~25 lineas, safetensors.numpy)
-│       │   ├── cache.py            # Cache SQLite determinista por SHA-256
+│       │   ├── cache.py            # Cache SQLite determinista SHA-256 (Windows-safe DELETE)
+│       │   ├── simulator.py        # ForwardSimulator (Stage 1 + Stage 2 + Szalai + prompt_sha256)
 │       │   └── backends/
-│       │       ├── base.py         # Protocolo InferenceBackend + NullBackend
-│       │       ├── remote_http.py  # RemoteHTTPBackend (httpx -> Modal)
-│       │       └── local_hf.py     # LocalTransformersBackend (lazy import torch/transformers)
+│       │       ├── __init__.py     # Exports de protocolo, factory y constantes Gate 5
+│       │       ├── base.py         # Protocolo InferenceBackend, NullBackend, create_backend_from_env
+│       │       ├── remote_http.py  # RemoteHTTPBackend (httpx -> Modal /health y /v1/generate_stage1)
+│       │       └── local_hf.py     # LocalTransformersBackend (lazy torch/transformers + BNB_SKIP_MODULES)
 │       ├── index/
 │       │   ├── __init__.py
 │       │   ├── registry.py         # Descarga lazy desde HF Datasets + ancla SHA-256
@@ -394,8 +413,10 @@ phenocell/
 │       │   ├── __init__.py
 │       │   └── html_export.py      # Generador HTML autocontenido + enlaces STRING-db
 │       └── mcp/
-│           ├── __init__.py
-│           └── server.py           # FastMCP (6 tools + 2 resources; stdio / streamable-http)
+│           ├── __init__.py         # Exports sin import top-level de fastmcp
+│           ├── service.py          # PhenoCelService compartido por MCP y CLI (cero fastmcp)
+│           ├── resources.py        # Documentacion Markdown verificada (phenocel://docs/*)
+│           └── server.py           # FastMCP lazy (6 tools + 4 static + 1 template; stdio/http)
 ├── scripts/
 │   ├── smoke_test_modal.py         # Dia 1: validacion de serving Gemma4ForCausalLM y latencia
 │   ├── curate_catalogs.py          # Dia 2: RDKit SMILES (Broad Hub) + interseccion kg_sentences
@@ -442,8 +463,10 @@ phenocell/
    - Los pesos de `google/cellgemma-e4b` se descargan una única vez en un **Modal Volume** persistente para evitar descargas de 15.46 GB por contenedor.
    - El trabajo se reparte vía `Function.map()` en shards de perturbaciones; cada worker persiste resultados parciales (Stage 1 crudo por `prompt_sha256`) en el volumen antes de la fase de consolidación en CPU y publicación en Hugging Face Datasets.
 2. **Live Inference Endpoint (`scripts/serve_modal_endpoint.py`, opcional):**
-   - Expone un endpoint HTTPS autenticado por *bearer token* para `RemoteHTTPBackend`.
-   - Utiliza `@modal.enter()` para cargar los pesos desde el Modal Volume al arrancar el contenedor, con ventana de enfriamiento (`scaledown_window`) ajustable para equilibrar latencia y coste cero en reposo.
+   - Expone una aplicación ASGI Starlette (`@modal.asgi_app()` y factory CPU-testeable `build_asgi_app()`) con dos rutas exactas para `RemoteHTTPBackend`:
+     - `GET /health`: metadatos de servicio (`model_id`, `model_revision`, `quantization="bf16"`, `serving_engine="vllm==0.34.0"`, estado de autenticación y GPU).
+     - `POST /v1/generate_stage1`: generación Stage 1 `+GENE`/`-GENE` protegida por autenticación *Bearer* fail-closed en tiempo constante (`hmac.compare_digest` contra `PHENOCEL_REMOTE_TOKEN`), validación estricta de plantilla Gemma 4 (sin `<|think|>` ni doble `<bos>`), límites de cuota por petición (`MAX_PROMPTS_PER_REQUEST=32`, `MAX_TOTAL_GENERATIONS_PER_REQUEST=64`) y sanitización JSON estricta.
+   - Utiliza `@modal.enter()` sobre `NVIDIA L40S` (`vllm==0.34.0`, `transformers==5.22.2`) cargando pesos desde el Modal Volume `phenocel-hf-cache` (`/cache/hf/cellgemma-e4b`), con `scaledown_window=60` para coste cero en reposo. Stage 2 (`NumPyExpressionDecoder`) se ejecuta siempre en la máquina CPU cliente.
 
 ---
 
@@ -457,5 +480,5 @@ Los siguientes parámetros arquitectónicos y de despliegue se mantienen **expl�
 | **2** | **Capping de `max_new_tokens` y `n_repeats`** | `max_new_tokens` `< 8192` (p.ej. 1024–4096) y `n_repeats` (3 vs 5 vs 10) | **`CLOSED (S1B)`** (`benchmarks/s1b_gates_1_2_3.json`): **`max_new_tokens=4096`** (`Top-50 RBO_0.9=0.9945`, `Top-150 Jaccard=0.9911`, recortando el `56.7%` de bucles tardíos de cola) y **`n_repeats=5`** (`w_bar Pearson=0.960` inc / `0.846` disjunto `5v5`). |
 | **3** | **Concentración estándar y estrategia de `k562_aligned`** | `0.5 uM` vs `1.0 uM`; `k562` renormalizado + `tahoe` vs `sciplex` | **`CLOSED (S1B)`** (`benchmarks/s1b_gates_1_2_3.json`): **`tahoe_renorm @ 0.5 uM`** (`12142.0 -> 1543.0` UMIs sobre `18,127` genes compartidos, `99.87%` masa UMI, `MRR_4_queries=0.3958`, `distractor_mean_z=0.909`). |
 | **4** | **Recuento exacto de perturbaciones v0.1** | Tamaño final del catálogo de fármacos y genes CRISPR | **`CLOSED (S2A)`** (`benchmarks/s2a_gate4_catalog_summary.json`): **`2,763` fármacos** (`2,759 core_clinical` + `4 benchmark_anchor`) y **`428` genes CRISPRi** (`5,954` perturbaciones × `5` réplicas = `29,770` generaciones, `100%` controles positivos). |
-| **5** | **Configuración segura de cuantización local** | `bf16` vs `8-bit` vs `4-bit NF4` (siempre manteniendo `lm_head`, embeddings y las 85 proyecciones PLE en `bfloat16`) | **`CLOSED (S3B)`** (`benchmarks/s3b_gate5_quantization.json`, `benchmarks/results_v0.1.json`): en `temperature=0.7, n=2`, el techo `bf16` vs `bf16` marca `RBO_0.9=0.4778` (`< 0.75` literal), pero por retención relativa (`>=90%` del techo `bf16` en PDS, RBO y $\Delta$-Spearman) aprueban `int8` y `nf4`. Política cerrada: **`nf4`** (`9.02 GB` VRAM, `1.15×` más rápido que `bf16`) como cuantización local por defecto para moléculas pequeñas en GPU 12–16 GB con `BNB_SKIP_MODULES` obligatorio y `precision_warning` (advertencia explícita en cabeza ordinal CRISPRi); **`int8`** (`10.78 GB`, `2.88×` más lento) para máxima fidelidad local en CRISPRi (`greedy ABL1 RBO=0.848` vs `0.254` en `nf4`); **`bf16`** (`14.40 GB`) en GPU $\ge 24\text{ GB}$ o Modal Remote HTTP para publicaciones y `<12 GB`. `bitsandbytes>=0.45` añadido a `[inference-local]`. |
+| **5** | **Configuración segura de cuantización local** | `bf16` vs `8-bit` vs `4-bit NF4` (siempre manteniendo `lm_head`, embeddings y las 85 proyecciones PLE en `bfloat16`) | **`CLOSED (S3B)`** (`benchmarks/s3b_gate5_quantization.json`, `benchmarks/results_v0.1.json`): en `temperature=0.7, n=2`, el techo `bf16` vs `bf16` marca `RBO_0.9=0.4778` (`< 0.75` literal), pero por retención relativa (`>=90%` del techo `bf16` en PDS, RBO y $\Delta$-Spearman) aprueban `int8` y `nf4`. Política cerrada: **`nf4`** (`9.02 GB` VRAM, `1.15×` más rápido que `bf16` en sonda decode de 32 pasos; `175` vs `216–233 tok/s` en corrida completa de 4,096 tok) como cuantización local por defecto para moléculas pequeñas en GPU 12–16 GB con `BNB_SKIP_MODULES` obligatorio y `precision_warning` (advertencia explícita en cabeza ordinal CRISPRi); **`int8`** (`10.78 GB`, `2.88×` más lento) para máxima fidelidad local en CRISPRi (`greedy ABL1 RBO=0.848` vs `0.254` en `nf4`); **`bf16`** (`14.40 GB`) en GPU $\ge 24\text{ GB}$ o Modal Remote HTTP para publicaciones y `<12 GB`. `bitsandbytes>=0.45` añadido a `[inference-local]`. |
 | **6** | **Nombre definitivo en PyPI y plantilla HTML/UI** | `phenocel` vs `phenocell`; motor de plantilla HTML autocontenido | **Pre-publicación:** confirmar disponibilidad en PyPI antes de fijar `[project].name` en `pyproject.toml` y cerrar la librería mínima de renderizado HTML/Streamlit. |

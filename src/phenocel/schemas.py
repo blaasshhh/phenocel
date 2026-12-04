@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
@@ -40,6 +40,16 @@ BackendType = Literal["null", "remote_http", "local_transformers"]
 QuantizationType = Literal["bf16", "int8", "nf4", "n/a"]
 DomainStatus = Literal["in_distribution", "zero_shot_OOD"]
 ToxicitySeverity = Literal["none", "moderate", "high"]
+ScreeningMode = Literal[
+    "mode_a_phenocopy",
+    "mode_b_reversal",
+    "mode_c_target_modulation",
+]
+BasalExprSource = Literal[
+    "injected",
+    "controls_sample",
+    "unavailable_in_v0.1_index",
+]
 
 CONTEXT_LINEAGE_MAP: dict[ContextId, str] = {
     "tahoe_solid": "solid_tumor_epithelial (tahoe)",
@@ -290,12 +300,245 @@ class MatchResult(BaseModel):
         return _require_non_blank_optional(value, info.field_name or "field")
 
 
+class TargetDetailModel(BaseModel):
+    """Per-target Stage 2 LFC and Stage 1 consensus weight evidence for Mode C."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    gene: str
+    desired_sign: Literal[1, -1]
+    stage2_lfc: float
+    stage1_weight: float
+
+    @field_validator("gene", mode="after")
+    @classmethod
+    def _normalize_gene(cls, value: str) -> str:
+        return _require_non_blank(value, "gene").upper()
+
+
+class TargetBasalSummary(BaseModel):
+    """Basal-expression and catalog Stage 2 LFC distribution summary for a Mode C target."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    gene: str
+    desired_direction: Literal["up", "down"]
+    basal_mean_expr: float | None = Field(default=None, ge=0.0)
+    basal_expressed_frac: float | None = Field(default=None, ge=0.0, le=1.0)
+    basal_expr_source: BasalExprSource
+    n_catalog_rows_checked: int = Field(ge=0)
+    n_negative_lfc_rows: int = Field(ge=0)
+    n_positive_lfc_rows: int = Field(ge=0)
+    lfc_min: float
+    lfc_median: float
+    lfc_max: float
+    warning: str | None = None
+
+    @field_validator("gene", mode="after")
+    @classmethod
+    def _normalize_gene(cls, value: str) -> str:
+        return _require_non_blank(value, "gene").upper()
+
+    @field_validator("warning", mode="after")
+    @classmethod
+    def _validate_warning(cls, value: str | None) -> str | None:
+        return _require_non_blank_optional(value, "warning")
+
+
+class CandidateDiagnostic(BaseModel):
+    """Per-candidate supplemental diagnostics and canonical chemical identifiers."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    perturbation_id: str
+    promiscuity_alert: bool
+    smiles_canonical: str | None = None
+    inchikey: str | None = None
+    aggravated_genes_up: list[str] = Field(default_factory=list)
+    aggravated_genes_down: list[str] = Field(default_factory=list)
+    target_details: list[TargetDetailModel] = Field(default_factory=list)
+
+    @field_validator("perturbation_id", mode="after")
+    @classmethod
+    def _validate_perturbation_id(cls, value: str) -> str:
+        return _require_non_blank(value, "perturbation_id")
+
+    @field_validator("smiles_canonical", "inchikey", mode="after")
+    @classmethod
+    def _validate_optional_chem(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return _require_non_blank_optional(value, info.field_name or "field")
+
+
+class SearchDiagnosticsModel(BaseModel):
+    """Serializable 1:1 mirror of ``phenocel.scoring.types.SearchDiagnostics``."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    context_id: ContextId
+    index_version: str
+    mode: Literal["search", "target_modulators"]
+    query_origin: Literal[
+        "catalog_indexed",
+        "external_signature",
+        "external_lfc",
+        "target_modulation",
+    ]
+    direction: Literal["mimic", "reverse"] | None = None
+    rank_metric: Literal[
+        "stage1_xsum",
+        "stage1_xcos",
+        "stage2_xsum",
+        "stage2_xcos",
+        "target_specificity",
+    ]
+    top_n: int | None = None
+    tau_calibration_method: Literal[
+        "null_quantiles_all_vs_all",
+        "same_decoder_catalog_percentile",
+    ]
+    strict_sign: bool
+    max_promiscuity_filter: float | None = Field(default=None, ge=0.0, le=1.0)
+    clinical_phases_filter: list[str] | None = None
+    modalities_filter: list[Modality] | None = None
+    exclude_high_toxicity: bool
+    n_candidates_total: int = Field(ge=0)
+    n_candidates_eligible: int = Field(ge=0)
+    n_returned: int = Field(ge=0)
+    n_query_genes_input: int = Field(ge=0)
+    n_query_genes_matched: int = Field(ge=0)
+    query_coverage: float = Field(ge=0.0, le=1.0)
+    n_up_selected: int = Field(ge=0)
+    n_down_selected: int = Field(ge=0)
+    missing_genes: list[str] = Field(default_factory=list)
+    conflicting_genes: list[str] = Field(default_factory=list)
+    undersized_signature: bool
+    undersized_warning: str | None = None
+    background_policy: str
+    background_n: int = Field(ge=0)
+    mixed_modality_background_diagnostic: dict[str, Any] | None = None
+    decoder_background_n: dict[str, int] | None = None
+    targets_missing: list[str] = Field(default_factory=list)
+
+    @field_validator("index_version", "background_policy", mode="after")
+    @classmethod
+    def _validate_required_text(cls, value: str, info: ValidationInfo) -> str:
+        return _require_non_blank(value, info.field_name or "field")
+
+    @field_validator("undersized_warning", mode="after")
+    @classmethod
+    def _validate_undersized_warning(cls, value: str | None) -> str | None:
+        return _require_non_blank_optional(value, "undersized_warning")
+
+
+class ScreeningResponse(BaseModel):
+    """Canonical envelope for Modes A, B, and C with mandatory provenance and RUO notice."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    mode: ScreeningMode
+    query_summary: str
+    results: list[MatchResult]
+    candidate_diagnostics: list[CandidateDiagnostic]
+    diagnostics: SearchDiagnosticsModel
+    target_basal_summaries: list[TargetBasalSummary] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    provenance: ProvenanceBlock
+    research_use_only_notice: str = Field(default=RESEARCH_USE_ONLY_NOTICE)
+
+    @field_validator("query_summary", "research_use_only_notice", mode="after")
+    @classmethod
+    def _validate_required_text(cls, value: str, info: ValidationInfo) -> str:
+        return _require_non_blank(value, info.field_name or "field")
+
+    @model_validator(mode="after")
+    def _validate_diagnostics_alignment(self) -> ScreeningResponse:
+        if len(self.candidate_diagnostics) != len(self.results):
+            raise ValueError(
+                "candidate_diagnostics and results must have identical lengths "
+                f"(got {len(self.candidate_diagnostics)} vs {len(self.results)})"
+            )
+        return self
+
+
+class SimulationResponse(BaseModel):
+    """Canonical envelope for forward perturbation simulation with optional index search."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    prediction: PerturbationPrediction
+    search_results: ScreeningResponse | None = None
+    cache_hits: int = Field(ge=0)
+    cache_misses: int = Field(ge=0)
+    warnings: list[str] = Field(default_factory=list)
+    research_use_only_notice: str = Field(default=RESEARCH_USE_ONLY_NOTICE)
+
+    @field_validator("research_use_only_notice", mode="after")
+    @classmethod
+    def _validate_ruo(cls, value: str) -> str:
+        return _require_non_blank(value, "research_use_only_notice")
+
+
+class ExplainMatchResponse(BaseModel):
+    """Canonical biological explanation envelope for a query-candidate pair."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    context_id: ContextId
+    query_label: str
+    candidate: MatchResult
+    candidate_diagnostic: CandidateDiagnostic
+    leading_edge_up: list[str]
+    leading_edge_down: list[str]
+    aggravated_genes_up: list[str] = Field(default_factory=list)
+    aggravated_genes_down: list[str] = Field(default_factory=list)
+    broad_hub_metadata: dict[str, Any]
+    enrichment: dict[str, Any] | None = None
+    literature: dict[str, Any] | None = None
+    toxicity_alert: ToxicityAlert
+    provenance: ProvenanceBlock
+    third_party_privacy_notice: str | None = None
+    research_use_only_notice: str = Field(default=RESEARCH_USE_ONLY_NOTICE)
+
+    @field_validator("query_label", "research_use_only_notice", mode="after")
+    @classmethod
+    def _validate_required_text(cls, value: str, info: ValidationInfo) -> str:
+        return _require_non_blank(value, info.field_name or "field")
+
+    @field_validator("third_party_privacy_notice", mode="after")
+    @classmethod
+    def _validate_privacy_notice(cls, value: str | None) -> str | None:
+        return _require_non_blank_optional(value, "third_party_privacy_notice")
+
+
+class ExportReportResponse(BaseModel):
+    """Canonical envelope returned after exporting a self-contained HTML report."""
+
+    model_config = _STRICT_FROZEN_CONFIG
+
+    output_path: str
+    title: str
+    n_results: int = Field(ge=0)
+    context_id: ContextId | None = None
+    provenance_summary: dict[str, Any]
+    warnings: list[str] = Field(default_factory=list)
+    research_use_only_notice: str = Field(default=RESEARCH_USE_ONLY_NOTICE)
+
+    @field_validator("output_path", "title", "research_use_only_notice", mode="after")
+    @classmethod
+    def _validate_required_text(cls, value: str, info: ValidationInfo) -> str:
+        return _require_non_blank(value, info.field_name or "field")
+
+
 __all__ = [
     "BackendType",
+    "BasalExprSource",
     "CONTEXT_LINEAGE_MAP",
+    "CandidateDiagnostic",
     "ContextId",
     "DecoderName",
     "DomainStatus",
+    "ExplainMatchResponse",
+    "ExportReportResponse",
     "MatchResult",
     "Modality",
     "PerturbationPrediction",
@@ -304,6 +547,12 @@ __all__ = [
     "QUANTIZED_PRECISION_WARNING_TEMPLATE",
     "QuantizationType",
     "RESEARCH_USE_ONLY_NOTICE",
+    "ScreeningMode",
+    "ScreeningResponse",
+    "SearchDiagnosticsModel",
+    "SimulationResponse",
+    "TargetBasalSummary",
+    "TargetDetailModel",
     "ToxicityAlert",
     "ToxicitySeverity",
 ]

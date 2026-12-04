@@ -53,8 +53,9 @@ dev = [
     "respx>=0.21",
 ]
 
-# Entrypoints (`phenocel`, `phenocel-mcp`) are registered in S4A when
-# `src/phenocel/cli.py` and `src/phenocel/mcp/server.py` are created.
+[project.scripts]
+phenocel = "phenocel.cli:main"
+phenocel-mcp = "phenocel.mcp.server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/phenocel"]
