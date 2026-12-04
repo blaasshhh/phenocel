@@ -3406,6 +3406,9 @@ def build_provenance_block(
     controls_path: Path | None,
     latency_path: Path | None,
     quant_summary_path: Path | None,
+    *,
+    s3c_summary_path: Path | None = None,
+    s3c_fixture_path: Path | None = None,
 ) -> dict[str, Any]:
     """Assemble full reproducible provenance block for benchmark JSON outputs."""
     contexts_prov: dict[str, Any] = {}
@@ -3465,6 +3468,16 @@ def build_provenance_block(
         "gate5_quantization_summary_path": (
             _portable_path_str(quant_summary_path)
             if quant_summary_path is not None and quant_summary_path.is_file()
+            else None
+        ),
+        "s3c_external_summary_path": (
+            _portable_path_str(s3c_summary_path)
+            if s3c_summary_path is not None and s3c_summary_path.is_file()
+            else None
+        ),
+        "s3c_mode_b_cohorts_fixture_path": (
+            _portable_path_str(s3c_fixture_path)
+            if s3c_fixture_path is not None and s3c_fixture_path.is_file()
             else None
         ),
         "python_version": platform.python_version(),
@@ -3528,10 +3541,18 @@ def consolidate_benchmark_results(
     *,
     cpu_payload: Mapping[str, Any],
     quant_summary: Mapping[str, Any] | None,
+    s3c_summary: Mapping[str, Any] | None = None,
     provenance_override: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Consolidate CPU benchmarks (B1, B2, calibration) and optional Gate 5 quantization JSON."""
+    """Consolidate CPU benchmarks (B1, B2, calibration), Gate 5 JSON, and optional S3C summary."""
     prov = dict(provenance_override or cpu_payload.get("provenance", {}))
+    if s3c_summary is not None:
+        s3c_prov = s3c_summary.get("provenance")
+        if isinstance(s3c_prov, Mapping):
+            fixture_ref = s3c_prov.get("mode_b_cohorts_fixture_path")
+            if isinstance(fixture_ref, str) and not prov.get("s3c_mode_b_cohorts_fixture_path"):
+                prov["s3c_mode_b_cohorts_fixture_path"] = fixture_ref
+
     out: dict[str, Any] = {
         "schema_version": "phenocel_benchmarks_v0.1",
         "generated_at_utc": datetime.now(UTC).isoformat(),
@@ -3540,9 +3561,19 @@ def consolidate_benchmark_results(
         "limitations": build_limitations_block(),
     }
     if "benchmark1_moa_self_retrieval" in cpu_payload:
-        out["benchmark1_moa_self_retrieval"] = cpu_payload["benchmark1_moa_self_retrieval"]
+        b1_block = dict(cpu_payload["benchmark1_moa_self_retrieval"])
+        if s3c_summary is not None and "block1_apriori_biological_stratification" in s3c_summary:
+            b1_block["apriori_biological_stratification"] = s3c_summary[
+                "block1_apriori_biological_stratification"
+            ]
+        out["benchmark1_moa_self_retrieval"] = b1_block
     if "benchmark2_positive_controls" in cpu_payload:
-        out["benchmark2_positive_controls"] = cpu_payload["benchmark2_positive_controls"]
+        b2_block = dict(cpu_payload["benchmark2_positive_controls"])
+        if s3c_summary is not None and "block2_mode_a_sigcom_lincs" in s3c_summary:
+            b2_block["external_comparison_sigcom_lincs"] = s3c_summary[
+                "block2_mode_a_sigcom_lincs"
+            ]
+        out["benchmark2_positive_controls"] = b2_block
     if "calibration_s3a_defaults_and_guardrails" in cpu_payload:
         out["calibration_s3a_defaults_and_guardrails"] = cpu_payload[
             "calibration_s3a_defaults_and_guardrails"
@@ -3559,6 +3590,12 @@ def consolidate_benchmark_results(
                 "--quant-summary benchmarks/s3b_gate5_quantization.json to consolidate."
             ),
         }
+    if s3c_summary is not None and "block3_mode_b_disease_reversal" in s3c_summary:
+        out["benchmark4_mode_b_disease_reversal"] = s3c_summary["block3_mode_b_disease_reversal"]
+    elif "benchmark4_mode_b_disease_reversal" in cpu_payload:
+        out["benchmark4_mode_b_disease_reversal"] = cpu_payload[
+            "benchmark4_mode_b_disease_reversal"
+        ]
     if "runtime_seconds" in cpu_payload:
         out["runtime_seconds"] = cpu_payload["runtime_seconds"]
     return out
@@ -3625,6 +3662,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Optional path to Gate 5 quantization summary JSON for consolidation.",
     )
     parser.add_argument(
+        "--s3c-summary",
+        type=Path,
+        default=None,
+        help="Optional path to S3C external benchmarks summary JSON for consolidation.",
+    )
+    parser.add_argument(
         "--cpu-partial",
         type=Path,
         default=None,
@@ -3687,6 +3730,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.quant_summary is not None and not args.quant_summary.is_file():
         raise FileNotFoundError(f"--quant-summary file not found: {args.quant_summary}")
 
+    if args.s3c_summary is not None and not args.s3c_summary.is_file():
+        raise FileNotFoundError(f"--s3c-summary file not found: {args.s3c_summary}")
+    s3c_data: dict[str, Any] | None = (
+        json.loads(args.s3c_summary.read_text(encoding="utf-8"))
+        if args.s3c_summary is not None
+        else None
+    )
+    s3c_fixture_path: Path | None = None
+    if s3c_data is not None:
+        raw_fixture = s3c_data.get("provenance", {}).get("mode_b_cohorts_fixture_path")
+        if isinstance(raw_fixture, str) and raw_fixture.strip():
+            cand_fixture = Path(raw_fixture)
+            if cand_fixture.is_file():
+                s3c_fixture_path = cand_fixture
+
     # Pure consolidation from existing CPU partial JSON without re-running CPU benchmarks.
     if sections == {"consolidate"}:
         partial_path = (
@@ -3714,16 +3772,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                     controls_path,
                     latency_path,
                     args.quant_summary,
+                    s3c_summary_path=args.s3c_summary,
+                    s3c_fixture_path=s3c_fixture_path,
                 )
-        elif args.quant_summary is not None:
+        elif args.quant_summary is not None or args.s3c_summary is not None:
             prov_override = dict(cpu_partial.get("provenance", {}))
-            prov_override["gate5_quantization_summary_path"] = _portable_path_str(
-                args.quant_summary
-            )
+            if args.quant_summary is not None:
+                prov_override["gate5_quantization_summary_path"] = _portable_path_str(
+                    args.quant_summary
+                )
+            if args.s3c_summary is not None:
+                prov_override["s3c_external_summary_path"] = _portable_path_str(args.s3c_summary)
+            if s3c_fixture_path is not None:
+                prov_override["s3c_mode_b_cohorts_fixture_path"] = _portable_path_str(
+                    s3c_fixture_path
+                )
 
         consolidated = consolidate_benchmark_results(
             cpu_payload=cpu_partial,
             quant_summary=quant_data,
+            s3c_summary=s3c_data,
             provenance_override=prov_override,
         )
         write_json_strict(output_path, consolidated)
@@ -3744,6 +3812,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             controls_path,
             latency_path,
             args.quant_summary,
+            s3c_summary_path=args.s3c_summary,
+            s3c_fixture_path=s3c_fixture_path,
         )
 
         payload: dict[str, Any] = {
@@ -3782,10 +3852,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         runtimes["total_s"] = _safe_float(time.perf_counter() - t_total)
         payload["runtime_seconds"] = runtimes
 
-        if is_consolidate_run or quant_data is not None:
+        if is_consolidate_run or quant_data is not None or s3c_data is not None:
             payload = consolidate_benchmark_results(
                 cpu_payload=payload,
                 quant_summary=quant_data,
+                s3c_summary=s3c_data,
                 provenance_override=prov,
             )
 

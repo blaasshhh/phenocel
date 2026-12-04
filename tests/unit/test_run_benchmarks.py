@@ -609,3 +609,119 @@ def test_cli_partial_and_consolidate_zero_nan_lf(
         rb.assert_all_finite_json({"bad": float("nan")})
     with pytest.raises(ValueError, match="Non-finite"):
         rb.assert_all_finite_json({"bad": float("inf")})
+
+
+def test_consolidate_with_s3c_summary_preserves_s3b_and_embeds_s3c(
+    synthetic_indices_root: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Consolidation with --s3c-summary keeps all S3B keys intact and embeds S3C blocks."""
+    monkeypatch.setattr(rb, "DEFAULT_CONTROLS_SNAPSHOT", tmp_path / "no_controls.json")
+    partial_path = tmp_path / "benchmarks_cpu_partial.json"
+    rc1 = rb.main(
+        [
+            "--indices-root",
+            str(synthetic_indices_root),
+            "--index-version",
+            "v0.1",
+            "--only",
+            "benchmark1,benchmark2,calibration",
+            "--output",
+            str(partial_path),
+        ]
+    )
+    assert rc1 == 0
+    partial_before = json.loads(partial_path.read_text(encoding="utf-8"))
+    b1_keys_before = set(partial_before["benchmark1_moa_self_retrieval"].keys())
+    b2_keys_before = set(partial_before["benchmark2_positive_controls"].keys())
+
+    mock_quant_path = tmp_path / "mock_gate5.json"
+    rb.write_json_strict(
+        mock_quant_path,
+        {"gate": "gate5_quantization", "recommendation": "nf4_drugs_int8_crispr"},
+    )
+    mock_fixture_path = tmp_path / "s3c_mode_b_cohorts_v0.1.json"
+    rb.write_json_strict(mock_fixture_path, {"n_cohorts": 7, "cohorts": []})
+    mock_s3c_path = tmp_path / "s3c_stratification_modeb_lincs.json"
+    mock_s3c_payload = {
+        "schema_version": "phenocel_s3c_external_benchmarks_v0.1",
+        "provenance": {"mode_b_cohorts_fixture_path": str(mock_fixture_path)},
+        "block1_apriori_biological_stratification": {"block": "b1_strata", "ok": True},
+        "block2_mode_a_sigcom_lincs": {"block": "mode_a_lincs", "k_shared": 1864},
+        "block3_mode_b_disease_reversal": {"block": "mode_b_reversal", "n_cohorts": 7},
+    }
+    rb.write_json_strict(mock_s3c_path, mock_s3c_payload)
+
+    # Verify non-mutating Python API call first.
+    cons_py = rb.consolidate_benchmark_results(
+        cpu_payload=partial_before,
+        quant_summary={"gate": "gate5_quantization"},
+        s3c_summary=mock_s3c_payload,
+    )
+    assert (
+        "apriori_biological_stratification" not in partial_before["benchmark1_moa_self_retrieval"]
+    )
+    assert "external_comparison_sigcom_lincs" not in partial_before["benchmark2_positive_controls"]
+    assert (
+        cons_py["benchmark1_moa_self_retrieval"]["apriori_biological_stratification"]["ok"] is True
+    )
+    assert (
+        cons_py["benchmark2_positive_controls"]["external_comparison_sigcom_lincs"]["k_shared"]
+        == 1864
+    )
+    assert cons_py["benchmark4_mode_b_disease_reversal"]["n_cohorts"] == 7
+
+    # Verify CLI --only consolidate --s3c-summary path.
+    consolidated_path = tmp_path / "results_v0.1.json"
+    rc2 = rb.main(
+        [
+            "--indices-root",
+            str(synthetic_indices_root),
+            "--index-version",
+            "v0.1",
+            "--only",
+            "consolidate",
+            "--cpu-partial",
+            str(partial_path),
+            "--quant-summary",
+            str(mock_quant_path),
+            "--s3c-summary",
+            str(mock_s3c_path),
+            "--output",
+            str(consolidated_path),
+        ]
+    )
+    assert rc2 == 0
+    raw = consolidated_path.read_bytes()
+    assert b"\r\n" not in raw
+    cons = json.loads(raw.decode("utf-8"))
+    rb.assert_all_finite_json(cons)
+
+    # All original S3B keys stay intact.
+    assert b1_keys_before.issubset(cons["benchmark1_moa_self_retrieval"].keys())
+    assert b2_keys_before.issubset(cons["benchmark2_positive_controls"].keys())
+    assert cons["benchmark3_quantization"]["gate"] == "gate5_quantization"
+    assert "calibration_s3a_defaults_and_guardrails" in cons
+
+    # All S3C keys cleanly embedded + provenance recorded.
+    assert cons["benchmark1_moa_self_retrieval"]["apriori_biological_stratification"]["ok"] is True
+    assert (
+        cons["benchmark2_positive_controls"]["external_comparison_sigcom_lincs"]["k_shared"]
+        == 1864
+    )
+    assert cons["benchmark4_mode_b_disease_reversal"]["n_cohorts"] == 7
+    assert cons["provenance"]["s3c_external_summary_path"] is not None
+    assert cons["provenance"]["s3c_mode_b_cohorts_fixture_path"] is not None
+
+    with pytest.raises(FileNotFoundError, match="--s3c-summary"):
+        rb.main(
+            [
+                "--only",
+                "consolidate",
+                "--cpu-partial",
+                str(partial_path),
+                "--s3c-summary",
+                str(tmp_path / "does_not_exist.json"),
+            ]
+        )

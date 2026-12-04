@@ -100,7 +100,7 @@ Ninguna fase consume cómputo masivo ni bloquea un compromiso público sin antes
 
 ## 3. Mapa de Sesiones Atómicas (S1A–S5) y Plan por Fases
 
-Para evitar pérdida de contexto, mezcla de logs de GPU con código determinista y deriva respecto a los invariantes, las 5 fases del proyecto se ejecutan en **9 sesiones atómicas** (una conversación limpia por sesión, 30–90 min cada una). Regla central: **separar siempre las sesiones de código determinista en CPU local de las sesiones de ejecución empírica/GPU en Modal**.
+Para evitar pérdida de contexto, mezcla de logs de GPU con código determinista y deriva respecto a los invariantes, las 5 fases del proyecto se ejecutan en **10 sesiones atómicas** (`S1A`–`S5`, incluyendo la validación externa CPU `S3C`; una conversación limpia por sesión, 30–90 min cada una). Regla central: **separar siempre las sesiones de código determinista en CPU local de las sesiones de ejecución empírica/GPU en Modal**.
 
 ### 3.1 Mapa de Sesiones y Enrutamiento de Agentes
 
@@ -112,6 +112,7 @@ Para evitar pérdida de contexto, mezcla de logs de GPU con código determinista
 | **F2** | **S2B** | Batch distribuido en Modal (`build_index_modal.py`, checkpointing cada 100), matriz nula real `drug × drug` y subida a HF Datasets | Modal GPU | `phenocel-inference-gpu` + `phenocel-bio-math` | Índices `tahoe_solid` + `k562_aligned` en HF (`<150 MB`, 0 `NaN`) |
 | **F3** | **S3A** | `index/registry.py`, `store.py`, `scoring/` (`XSum`, `XCos`, $\tau$, Szalai, especificidad) y `enrichment/` (Enrichr + Europe PMC + SQLite) | CPU local | `phenocel-bio-math` + `phenocel-mcp-platform` → `phenocel-scientific-reviewer` | Scoring `<10 ms` + suite unitaria en verde |
 | **F3** | **S3B** | `scripts/run_benchmarks.py` (MoA Self-Retrieval + controles positivos) y `scripts/benchmark_quantization.py` (`PDS`/`DES`/Top-50 RBO) | CPU + Modal GPU | `phenocel-bio-math` + `phenocel-inference-gpu` → `phenocel-scientific-reviewer` | **Gate 5 cerrado** + `benchmarks/results_v0.1.json` congelado |
+| **F3** | **S3C** | `scripts/run_s3c_external_benchmarks.py` (estratificación biológica a-priori de B1, cara a cara Modo A vs `SigCom LINCS` y nuevo Benchmark 4 Modo B sobre 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09`) | CPU local (`$0` GPU) | `phenocel-bio-math` → `phenocel-scientific-reviewer` | `benchmarks/results_v0.1.json` re-consolidado con B1 estratificado, B2 externo y Benchmark 4 Modo B |
 | **F4** | **S4A** | Servidor `FastMCP` (6 tools + 2 resources), CLI `Typer` (6 subcomandos), `remote_http.py`, `local_hf.py` y tests de integración | CPU local | `phenocel-mcp-platform` + `phenocel-inference-gpu` | Suite integración MCP + CLI 100% en verde |
 | **F4** | **S4B** | `reports/html_export.py` (HTML autocontenido + badges + STRING-db) + prueba E2E real en cliente MCP + receta **BioMCP** | CPU local | `phenocel-viz-docs` + `phenocel-mcp-platform` → `phenocel-scientific-reviewer` | Reporte HTML offline + receta BioMCP validada |
 | **F5** | **S5** | Mini-app Zero-GPU en HF Spaces (`app/`), `README.md` con tablas verbatim de `results_v0.1.json`, auditoría anti-hype y release PyPI | CPU local | `phenocel-viz-docs` + `phenocel-mcp-platform` → `phenocel-scientific-reviewer` | **Gate 6 cerrado** + release `v0.1.0` publicada |
@@ -135,9 +136,9 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
   5. `scripts/smoke_test_modal.py`: ejecuta las pruebas de **Gate 1** (serving), **Gate 2** (piloto de 15 fármacos en `k562_aligned`) y **Gate 3** (longitud de tokens y varianza entre réplicas).
 
 - **Definition of Done (DoD — Fase 1):**
-  - [ ] `uv run pytest tests/unit/test_prompt_contract.py tests/unit/test_decoder_parity.py` pasa al 100% en CPU sin PyTorch instalado en el entorno base (el test de paridad puede usar el entorno `[dev]`/`[inference-local]` con PyTorch solo como oráculo de referencia).
-  - [ ] `scripts/smoke_test_modal.py` completado en Modal con logs guardados.
-  - [ ] **Gates 1, 2 y 3 cerrados por escrito**: motor de serving seleccionado, configuración de `k562_aligned` y concentración (`0.5 uM` vs `1.0 uM`) confirmadas, y valores de `max_new_tokens` y `n_repeats` fijados para Fase 2.
+  - [x] `uv run pytest tests/unit/test_prompt_contract.py tests/unit/test_decoder_parity.py` pasa al 100% en CPU sin PyTorch instalado en el entorno base (el test de paridad puede usar el entorno `[dev]`/`[inference-local]` con PyTorch solo como oráculo de referencia).
+  - [x] `scripts/smoke_test_modal.py` completado en Modal con logs guardados.
+  - [x] **Gates 1, 2 y 3 cerrados por escrito**: motor de serving seleccionado, configuración de `k562_aligned` y concentración (`0.5 uM` vs `1.0 uM`) confirmadas, y valores de `max_new_tokens` y `n_repeats` fijados para Fase 2.
 
 ---
 
@@ -157,10 +158,10 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
   4. Publicación de los artefactos versionados (`v0.1`: `metadata.parquet`, `stage1_ranks.npz`, `stage2_lfc.npy`, `null_distributions.npz` y manifiesto con SHA-256) en **Hugging Face Datasets**.
 
 - **Definition of Done (DoD — Fase 2):**
-  - [ ] **Gate 4 cerrado** con conteos exactos de compuestos y genes documentados y 100% de controles positivos presentes.
-  - [ ] Índices `tahoe_solid` y `k562_aligned` generados al 100% sin fallos silenciosos (tasa de error de inferencia <1% y cada fallo auditado en log).
-  - [ ] Verificación de integridad: carga completa en memoria local (CPU) en <2 segundos, huella RAM ≤150 MB por índice y ausencia de `NaN`/`Inf` en `stage1_ranks.npz`, `stage2_lfc.npy` y `null_distributions.npz`.
-  - [ ] Artefactos accesibles públicamente (o en repo staging listo para hacer público) en Hugging Face Datasets con descarga verificada desde máquina limpia.
+  - [x] **Gate 4 cerrado** con conteos exactos de compuestos y genes documentados y 100% de controles positivos presentes.
+  - [x] Índices `tahoe_solid` y `k562_aligned` generados al 100% sin fallos silenciosos (tasa de error de inferencia <1% y cada fallo auditado en log).
+  - [x] Verificación de integridad: carga completa en memoria local (CPU) en <2 segundos, huella RAM ≤150 MB por índice y ausencia de `NaN`/`Inf` en `stage1_ranks.npz`, `stage2_lfc.npy` y `null_distributions.npz`.
+  - [ ] Artefactos accesibles públicamente (o en repo staging listo para hacer público) en Hugging Face Datasets con descarga verificada desde máquina limpia *(índices `v0.1` verificados localmente con anclas SHA-256; `--stage publish` diferido hasta `hf auth login` en Fase 5)*.
 
 ---
 
@@ -174,12 +175,16 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
      - **Benchmark 1 — MoA Self-Retrieval:** AUROC y Recall@10 sobre Broad Hub (`Launched + Phase 3`) comparando Stage 1 `XSum`/`XCos` calibrado vs baseline de coseno en transcriptoma completo.
      - **Benchmark 2 — Controles Biológicos Positivos Alineados por Linaje:** recuperación CRISPR ↔ fármaco en `k562_aligned` (`ABL1/BCR`↔`Imatinib`, `HDAC1`↔`Vorinostat`, `MTOR`↔`Everolimus`, etc.) + validación smoke de modulación en tumor sólido (`GPNMB`/`EGFR` en `tahoe_solid`).
      - **Benchmark 3 — Cuantización Local (`Gate 5`):** comparación `bf16` vs `8-bit` vs `4-bit NF4` (embeddings en `bf16`) mediante `PDS`, `DES`/delta-Pearson y Top-50 Jaccard/RBO.
+  4. `scripts/run_s3c_external_benchmarks.py` *(Mini-Sesión S3C, 100% CPU / `$0` GPU)*: extiende la validación de Fase 3 con:
+     - **Estratificación biológica a-priori de Benchmark 1:** expresión basal de diana (`controls_sample.json`, `>= 0.10`), actividad transcripcional intrínseca (`stage2_l2_norm` Q1..Q4, análogo `TAS`) y familias terapéuticas intracelulares vs neuro/cardiovasculares vs anti-infecciosas.
+     - **Comparativa externa Modo A vs `SigCom LINCS` (`L1000 Consensus 2021`):** evaluación simétrica en universo compartido 1:1 (`K = 1,870` fármacos) y catálogo nativo (`2,763` vs `33,608`), con latencia operativa CPU offline vs HTTP.
+     - **Benchmark 4 — Validación Cuantitativa de Modo B (`CREEDS / GEO` + `Open Targets 26.09`):** reversión de 7 cohortes humanas reales de cáncer (`5` tumores sólidos en `tahoe_solid` + `2` leucemias mieloides en `k562_aligned`) comparando PhenoCel (sin filtro y con guardrails Szalai), coseno ingenuo invertido y `SigCom LINCS`, más auditoría diferencial de confusión por citotoxicidad en Top-25.
 
 - **Definition of Done (DoD — Fase 3):**
-  - [ ] Latencia de consulta inversa (Modos A, B y C) medida en CPU local <50 ms (objetivo <10 ms en scoring NumPy puro).
-  - [ ] Tests unitarios de scoring (simetría/signo de reversión, rango acotado `[-100, +100]` de $\tau$, detección determinista de confusor citotóxico y degradación elegante si Enrichr/Europe PMC están offline) en verde.
-  - [ ] `scripts/run_benchmarks.py` ejecutado por completo con tablas reproducibles guardadas en `benchmarks/results_v0.1.json`.
-  - [ ] **Gate 5 cerrado** con decisión documentada sobre política de cuantización local.
+  - [x] Latencia de consulta inversa (Modos A, B y C) medida en CPU local <50 ms (objetivo <10 ms en scoring NumPy puro).
+  - [x] Tests unitarios de scoring (simetría/signo de reversión, rango acotado `[-100, +100]` de $\tau$, detección determinista de confusor citotóxico y degradación elegante si Enrichr/Europe PMC están offline) en verde.
+  - [x] `scripts/run_benchmarks.py` y `scripts/run_s3c_external_benchmarks.py` ejecutados por completo con tablas reproducibles offline guardadas en `benchmarks/results_v0.1.json` y `benchmarks/s3c_mode_b_cohorts_v0.1.json`.
+  - [x] **Gate 5 cerrado** con decisión documentada sobre política de cuantización local.
 
 ---
 
@@ -207,7 +212,7 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
   2. `README.md` orientado a adopción técnica y científica:
      - Propuesta de valor clara y diagrama resumido (enlazando a `docs/`).
      - Quickstart en 3 comandos (`uvx` / `pip`, configuración MCP en 5 líneas).
-     - Tablas con los **resultados reales** de Fase 3 (MoA Self-Retrieval, controles positivos, benchmark de cuantización).
+     - Tablas con los **resultados reales** de Fase 3 (`MoA Self-Retrieval` global y estratificado, controles positivos y cara a cara con `SigCom LINCS`, benchmark de cuantización Gate 5 y reversión Modo B en 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09`).
      - GIF/vídeo corto (<45 s) mostrando una sesión real en cliente MCP y un reporte HTML generado.
      - Declaración transparente de alcance y limitaciones de v0.1 (líneas celulares cubiertas, concentración única, naturaleza *in silico*).
   3. Verificación de **Gate 6**: comprobación de nombre (`phenocel` vs `phenocell`), build de `sdist` + `wheel` (`uv build`), auditoría de dependencias del core (cero PyTorch, cero binarios pesados), publicación en TestPyPI y lanzamiento `v0.1.0` en PyPI + GitHub Release.

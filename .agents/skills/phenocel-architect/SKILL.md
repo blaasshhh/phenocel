@@ -14,7 +14,7 @@ Esta habilidad es una guía viva, no un formulario rígido. Lo único innegociab
 ## 1. Fuentes de Verdad (leer del disco, nunca de memoria)
 
 - `AGENTS.md` — Invariantes, fronteras DAG, flujo Plan-First y enrutamiento de especialistas.
-- `docs/DEVELOPMENT_PLAN.md` — Mapa de las 9 sesiones atómicas (`S1A`–`S5`), DoD por fase y las 6 Puertas de Decisión Empírica (Gates 1–6).
+- `docs/DEVELOPMENT_PLAN.md` — Mapa de las 10 sesiones atómicas (`S1A`–`S5`, incl. `S3C`), DoD por fase y las 6 Puertas de Decisión Empírica (Gates 1–6).
 - `docs/ARCHITECTURE.md` — Topología de capas, esquemas Pydantic v2, formatos de índice (`Parquet`, `CSR .npz`, `float16 .npy`) y herramientas MCP.
 - `docs/SCIENTIFIC_METHODOLOGY.md` — Contrato verbatim de `google/cellgemma-e4b`, alineamiento `k562_aligned`/`tahoe_solid`, matemática `XSum`/`XCos`/$\tau$/Szalai y protocolo de benchmarks 2026.
 - `docs/FUNCTIONAL_SPEC.md` — Modos A/B/C, contratos UX de CLI/MCP/HTML y guardrails obligatorios.
@@ -26,7 +26,7 @@ Nada importante se queda solo en el chat: cambios de contrato van a `ARCHITECTUR
 
 ## 2. Antes de la Sesión (Preparar el Prompt para el Hilo Ejecutor)
 
-1. Lee `docs/SESSION_LOG.md` y confirma qué sesión atómica toca (`S1A`, `S1B`, `S2A`, `S2B`, `S3A`, `S3B`, `S4A`, `S4B` o `S5`) según `docs/DEVELOPMENT_PLAN.md`. Si parte ya existe o conviene reordenar, dilo y explica por qué.
+1. Lee `docs/SESSION_LOG.md` y confirma qué sesión atómica toca (`S1A`, `S1B`, `S2A`, `S2B`, `S3A`, `S3B`, `S3C`, `S4A`, `S4B` o `S5`) según `docs/DEVELOPMENT_PLAN.md`. Si parte ya existe o conviene reordenar, dilo y explica por qué.
 2. Escribe a Alejandro un resumen de **3–5 líneas** en lenguaje claro: qué se construye en esta sesión y para qué sirve.
 3. Revisa los **pendientes de `SESSION_LOG.md`** y las **Puertas Empíricas** que apliquen a la sesión e inclúyelos explícitamente.
 4. Redacta el prompt del Ejecutor en **un único bloque listo para copiar/pegar**, incluyendo:
@@ -43,7 +43,7 @@ Nada importante se queda solo en el chat: cambios de contrato van a `ARCHITECTUR
 - **Zero-PyTorch Core:** ¿Toca `src/phenocel/`? Exigir verificación de cero `import torch` / `transformers` en nivel superior.
 - **Contrato CellGemma:** ¿Toca prompts, Stage 2 o renormalización? Exigir activar `cellgemma-contract-check`.
 - **Modal GPU:** ¿Toca `S1B`, `S2B` o `S3B`? Exigir activar `modal-batch-ops` y presupuesto acotado antes de lanzar batch.
-- **Rigor estadístico:** ¿Toca scoring o benchmarks? Recordar: $\tau$ sobre matriz real `drug × drug`, guardrail de Szalai, prohibido Pearson global absoluto.
+- **Rigor estadístico:** ¿Toca scoring o benchmarks? Recordar: $\tau$ sobre matriz real `drug × drug`, guardrail de Szalai, prohibido Pearson global absoluto, equidad de permutación completa en dos escalones al aplicar filtros de seguridad (nunca recortar el denominador) y sondeo previo de APIs externas en vivo antes de congelar contratos.
 - **Guardrails de producto:** ¿Toca CLI, MCP, HTML o demo? Exigir `ProvenanceBlock`, `ToxicityAlert`, `domain_status` y aviso Research-Use-Only.
 - **Windows / PowerShell:** Todos los comandos de verificación deben funcionar en PowerShell sobre Windows.
 
@@ -86,7 +86,7 @@ Verifica punto por punto:
    - Contrato `google/cellgemma-e4b`, `transformers 5.x`, Stage 2, alineamiento o cuantización → `.agents/skills/cellgemma-contract-check/SKILL.md`
    - Contenedores, throughput, costes o resiliencia en Modal → `.agents/skills/modal-batch-ops/SKILL.md`
    - Empaquetado PyPI, HF Spaces/Datasets, clientes MCP o BioMCP → `.agents/skills/scientific-release-gate/SKILL.md`
-   *(Los cambios de contrato/arquitectura van a `docs/ARCHITECTURE.md` y los números de Gates/estado a `docs/SESSION_LOG.md`.)*
+   *(Los cambios de contrato/arquitectura van a `docs/ARCHITECTURE.md`, los números de Gates/estado a `docs/SESSION_LOG.md`, y los puentes finos de `.claude/skills/` nunca se duplican ni editan salvo que cambie el frontmatter.)*
 5. Anuncia la siguiente sesión con su resumen de 3 líneas (hilo nuevo de Arquitecto + Ejecutor).
 
 ---
@@ -104,4 +104,5 @@ Verifica punto por punto:
 - **S1A (Orquestación T3 Code):** Cuando el Ejecutor entrega el *Implementation Plan* desde un hilo delegado (`delegate_task`), enviar la aprobación y ajustes al **mismo hilo hijo** mediante `t3_thread_send` para conservar el contexto y las verificaciones ya realizadas (reservar un nuevo `delegate_task` para revisiones/auditorías independientes).
 - **S2B (Forks de hilos en T3 Code):** Al hacer *fork* de un hilo Arquitecto con un `delegate_task` previo, ese hijo conserva el `parentThreadId` del hilo original pre-fork; para que el *wakeup* automático al terminar vuelva al hilo forkeado sin despertar el hilo antiguo, lanzar un nuevo `delegate_task` desde el propio fork.
 - **S3A (Relevo de proveedor e hijos con subagentes en T3 Code):** Si un proveedor se bloquea por falsos positivos de *safeguards* en bioinformática o se cambia el modelo del Ejecutor tras aprobar el plan, lanzar un nuevo `delegate_task` pasándole el `threadId` + `itemId` del plan para lectura literal completa (`textOffset` hasta `null`) y autorizar explícitamente `invoke_subagent` en el prompt del hijo (por defecto T3 Code inhibe subagentes en tareas delegadas salvo instrucción expresa).
-- **S3B (Continuidad nocturna ante límites de cuota en T3 Code):** En sesiones largas expuestas a cortes de cuota (*usage limit*) o reinicios ACP, persistir un manifiesto gitignored (`.cache/<sesion>/RECOVERY_HANDOFF.md`) con el plan aprobado y checkpoints en disco/Modal Volume, y registrar un `schedule_task` (`type: "interval"`, `bindToCurrentThread: true`, `freshSession: false`) que reanude el mismo hilo Ejecutor vía `t3_thread_send` al restablecerse la cuota (solo con `0` tareas GPU activas en Modal) y se auto-elimine con `delete_scheduled_task` tras superar la auditoría de cierre.
+- **S3B (Continuidad nocturna ante límites de cuota en T3 Code e higiene post-GPU):** En sesiones largas expuestas a cortes de cuota (*usage limit*) o reinicios ACP, persistir un manifiesto gitignored (`.cache/<sesion>/RECOVERY_HANDOFF.md`) con el plan aprobado y checkpoints en disco/Modal Volume, y registrar un `schedule_task` (`type: "interval"`, `bindToCurrentThread: true`, `freshSession: false`) que reanude el mismo hilo Ejecutor vía `t3_thread_send` al restablecerse la cuota (solo con `0` tareas GPU activas en Modal) y se auto-elimine con `delete_scheduled_task` tras superar la auditoría de cierre (verificando siempre `list_scheduled_tasks = []` y `modal app list = 0`; acumulado real S1B+S2B+S3B = `$29.49 < $30.00` Modal Starter).
+- **S3C (Sondeo previo de APIs externas, comparativas simétricas contra el estado del arte y entregables auxiliares limpios):** Antes de delegar benchmarks contra servicios externos (`SigCom LINCS`, `Open Targets`, `CREEDS`), sondear en vivo desde el hilo Arquitecto códigos HTTP reales (`307` redirect), esquemas GraphQL vigentes y colisiones de identificadores para entregar contratos cerrados sin iteraciones fallidas. Al comparar PhenoCel frente a plataformas húmedas (`SigCom LINCS`), exigir universo compartido biyectivo 1:1 (`InChIKey-27`), separar métricas de lista corta accionable (`Hit@25/50`, `Recall@50` con `strict_sign=True`) de métricas de permutación completa (`AUROC` relegando tóxicos a un segundo escalón sin recortar el denominador) y reportar con igual visibilidad dónde lidera el experimento húmedo. Para entregables auxiliares de usuario (p. ej. informes PDF ejecutivos con `fpdf2`), generarlos con `uv run --no-sync --with ...` bajo `.cache/reports/` (gitignored) para mantener `.venv` Zero-PyTorch y `git status` intactos.

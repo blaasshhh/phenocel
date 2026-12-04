@@ -223,7 +223,7 @@ Para entregar una `v0.1` científicamente rigurosa, rápida y mantenible, el alc
 | Los 3 Modos core (A: Fenocopias, B: Reversión, C: Modulación de diana) + simulación *on-demand* (GPU local o serverless en Modal). | Plataforma web SaaS multiusuario, cuentas/autenticación, colas persistentes complejas o gestión de proyectos de laboratorio. |
 | Guardrails científicos obligatorios en toda salida (`Provenance`, $\tau$ calibrado, `promiscuity_score`, `viability_stress_score`, aviso RUO y techo de señal). | Predicción clínica, dosificación terapéutica, modelado farmacocinético/ADMET completo o *fine-tuning* de pesos de CellGemma. |
 | Enriquecimiento ligero sin API keys (`Enrichr`/`g:Profiler`, `Europe PMC`, Broad Repurposing Hub local) + Reporte HTML autocontenido + Mini-demo HF Space. | Visualizaciones bioinformáticas pesadas personalizadas (e.g., navegadores genómicos completos o visores 3D de *docking* molecular). |
-| Suite de validación científica v0.1 (MoA *self-retrieval*, controles positivos en linaje alineado y benchmark de cuantización). | Publicación de *benchmarks* clínicos prospectivos o validación experimental húmeda automatizada. |
+| Suite de validación científica v0.1 (`MoA self-retrieval` global y estratificado, controles positivos en linaje alineado, cuantización Gate 5, reversión Modo B en 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09` y cara a cara frente a `SigCom LINCS`). | Publicación de *benchmarks* clínicos prospectivos o validación experimental húmeda automatizada. |
 
 ---
 

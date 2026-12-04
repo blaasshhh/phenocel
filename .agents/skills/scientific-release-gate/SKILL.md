@@ -5,13 +5,14 @@ description: Pre-release scientific and engineering audit checklist before publi
 
 # Runbook: Auditoría Pre-Publicación Científica (`Release Gate`)
 
-Activa esta skill al cierre de `S3B`, `S4B` y `S5` (Gate 6) antes de publicar artefactos públicos en Hugging Face Datasets, Hugging Face Spaces, GitHub Releases o PyPI.
+Activa esta skill al cierre de `S3B`, `S3C`, `S4B` y `S5` (Gate 6) antes de publicar artefactos públicos en Hugging Face Datasets, Hugging Face Spaces, GitHub Releases o PyPI.
 
 ## 1. Trazabilidad 1:1 de Evidencia (Anti-Hype)
 - [ ] `benchmarks/results_v0.1.json` existe, es reproducible y contiene parámetros exactos (`model_id`, `n_repeats`, `concentration_um`, contextos, fecha).
 - [ ] **Cada número** citado en `README.md`, tablas de rendimiento, reportes o posts coincide **exactamente** con `benchmarks/results_v0.1.json`. Cero placeholders, cero métricas redondeadas engañosamente.
 - [ ] Ninguna tabla reporta Pearson global sobre expresión absoluta como métrica principal (solo PDS, DES / $\Delta$-Pearson y $\Delta$-Spearman sobre LFC, Top-50 Jaccard/RBO, AUROC y Recall@10).
 - [ ] Las limitaciones intrínsecas aparecen de forma clara y visible (~49% de señal biológica recuperada por CellGemma, monocultivo *in vitro*, sin ADMET/PK, necesidad de validación experimental).
+- [ ] En comparativas externas contra `SigCom LINCS` (`S3C`), reportar de forma simétrica tanto dónde lidera PhenoCel (`Hit@25/50` clínico en Modo B, `3.0×` `R@50` en catálogo nativo, `AUROC` en leucemias mieloides, menor confusión Szalai a `0.5 uM`, `~62×` menor latencia offline, cobertura K562/`BCR` y *zero-shot* SMILES) como dónde lidera el L1000 experimental (`MRR_best` en Modo A y `AUROC` global en tumores sólidos), aclarando la escala intrínseca compartida `0.5 uM` de Szalai junto a `frac_cytotoxic_moa` externo.
 
 ## 2. Guardrails Obligatorios en Todas las Superficies
 Comprueba que **CLI**, **Python API**, **MCP (`phenocel-mcp`)**, **Reporte HTML** y **HF Space** incluyen siempre:
@@ -32,7 +33,7 @@ Comprueba que **CLI**, **Python API**, **MCP (`phenocel-mcp`)**, **Reporte HTML*
 3. Verifica que `phenocel --help` y una consulta de humo Zero-GPU funcionan con `< 150 MB` RAM y `< 50 ms` de scoring.
 
 ## 4. Higiene de Repositorio Público y Windows
-- [ ] `LICENSE` es `Apache-2.0` y todos los datasets/referencias (Broad Drug Repurposing Hub, `google/cellgemma-e4b`) tienen atribución y licencia compatible.
+- [ ] `LICENSE` es `Apache-2.0` y todos los datasets/referencias (`google/cellgemma-e4b`, Broad Drug Repurposing Hub, `CREEDS` CC-BY 4.0, `Open Targets 26.09` y `SigCom LINCS` / `LINCS2020`) tienen atribución explícita y licencia compatible.
 - [ ] Cero credenciales, tokens (`HF_TOKEN`, `MODAL_TOKEN_*`), archivos `.env` o artefactos binarios pesados fuera de `tests/fixtures/`.
 - [ ] Revisión CRLF en Windows: `git diff --stat` coincide con `git diff --stat --ignore-cr-at-eol`.
 - [ ] Sign-off final con veredicto `APPROVE` (sin `BLOCK`) de **`phenocel-scientific-reviewer`**.
@@ -44,4 +45,5 @@ Comprueba que **CLI**, **Python API**, **MCP (`phenocel-mcp`)**, **Reporte HTML*
 > **Regla de mantenimiento:** Registrar aquí hallazgos reales de empaquetado PyPI/`uv build`, despliegue en Hugging Face Datasets/Spaces, comportamiento de clientes MCP reales (T3 Code, Claude Desktop, Cursor) y composición con BioMCP a partir de S4A–S5.
 
 - **S3B (Sanitización de rutas portables y trazabilidad en `benchmarks/results_v0.1.json`):** En Windows, normalizar siempre las rutas en bloques `provenance` de artefactos JSON versionados a formato POSIX relativo o `~/` (`_portable_path_str`) para no exponer `C:\Users\<usuario>` en el repositorio público Apache 2.0, y propagar al JSON versionado todo contador citado en `docs/SESSION_LOG.md` (como `n_params_checked` y `smoke_estimated_gross_usd`).
+- **S3C (Divulgación simétrica anti-hype frente a `SigCom LINCS` y atribución CC-BY 4.0):** En `README.md`, reportes HTML y HF Space (`S4B`/`S5`), presentar siempre las victorias empíricas de PhenoCel en Modo B (`Hit@25=57.1%`, `Hit@50=71.4%` aprobados / `100.0%` aprobados + Fase 3, `3.0×` `R@50` nativo, `AUROC=0.6593` mieloide y reducción de alertas Szalai `20.6%–21.1% -> 8.0% / 4.0% / 0.0%`) junto a las métricas donde el L1000 húmedo supera al modelo virtual (`MRR_best` `0.2700` vs `0.1430` en Modo A y `AUROC` global `0.5549` vs `0.5053` en tumores sólidos), especificando que la auditoría Szalai `Z > 2.0` se evalúa sobre la escala intrínseca compartida `0.5 uM` complementada con `frac_cytotoxic_moa` externo y manteniendo la atribución CC-BY 4.0 (`CREEDS` Wang et al. 2016), `Open Targets 26.09` y `SigCom LINCS`.
 

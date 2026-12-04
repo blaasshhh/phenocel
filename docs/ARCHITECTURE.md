@@ -358,7 +358,8 @@ phenocell/
 │   ├── ARCHITECTURE.md             # Este documento (HOW)
 │   ├── FUNCTIONAL_SPEC.md          # Personas, modos A/B/C, UX (WHAT/WHO)
 │   ├── SCIENTIFIC_METHODOLOGY.md   # Fundamento bioinformatico y validacion (WHY)
-│   └── DEVELOPMENT_PLAN.md         # Roadmap y compuertas por dia (WHEN)
+│   ├── DEVELOPMENT_PLAN.md         # Roadmap y compuertas por dia (WHEN)
+│   └── SESSION_LOG.md              # Bitacora viva de sesiones y Decision Gates cerrados
 ├── src/
 │   └── phenocel/
 │       ├── __init__.py             # API publica minima (cero imports de torch)
@@ -399,14 +400,21 @@ phenocell/
 │   ├── smoke_test_modal.py         # Dia 1: validacion de serving Gemma4ForCausalLM y latencia
 │   ├── curate_catalogs.py          # Dia 2: RDKit SMILES (Broad Hub) + interseccion kg_sentences
 │   ├── run_benchmarks.py           # S3B: Benchmarks 1 & 2 (CPU), calibracion S3A y consolidacion
+│   ├── run_s3c_external_benchmarks.py # S3C: estratificacion B1, cara a cara SigCom LINCS y Benchmark 4 Modo B
 │   ├── benchmark_quantization.py   # S3B / Gate 5: bf16 vs int8/nf4 (PDS, DES, RBO, PLE bf16)
 │   ├── benchmark_scoring_latency.py # S3A: micro-benchmark CPU de latencia y memoria RAM
 │   ├── build_index_modal.py        # Pipeline offline distribuido en Modal -> HF Datasets
 │   ├── build_null_distributions.py # Matriz nula empirica all-vs-all (Q=301) + Szalai
 │   └── serve_modal_endpoint.py     # Despliegue opcional del endpoint HTTP serverless
 ├── benchmarks/
-│   ├── results_v0.1.json           # Evidencia cientifica canonica consolidada (B1, B2, calibracion, Gate 5)
-│   └── s3b_gate5_quantization.json # Resumen auditable Gate 5 (bf16 vs int8 vs nf4 en Modal L40S)
+│   ├── results_v0.1.json           # Evidencia cientifica canonica consolidada (B1+estratos, B2+LINCS, calibracion, Gate 5, B4 Modo B)
+│   ├── s1b_gates_1_2_3.json        # Resumen auditable Gates 1, 2 y 3 (serving Modal, k562_aligned, n_repeats/tokens)
+│   ├── s2a_gate4_catalog_summary.json # Resumen auditable Gate 4 (curacion RDKit Broad Hub + CRISPRi K562)
+│   ├── s2b_index_build_summary.json # Resumen auditable S2B (telemetria batch Modal e integridad de indices v0.1)
+│   ├── s3a_scoring_latency.json    # Micro-benchmark CPU S3A (latencia P50/P95 y huella RAM)
+│   ├── s3b_gate5_quantization.json # Resumen auditable Gate 5 (bf16 vs int8 vs nf4 en Modal L40S)
+│   ├── s3c_mode_b_cohorts_v0.1.json # Fixture versionado: 7 cohortes humanas CREEDS/GEO + Open Targets 26.09 (CC-BY 4.0)
+│   └── s3c_stratification_modeb_lincs.json # Resumen auditable S3C (estratificacion B1, Modo A/B vs SigCom LINCS)
 ├── app/
 │   └── streamlit_app.py            # Demo interactivo opcional (extra [ui], desacoplado del core)
 └── tests/
@@ -445,9 +453,9 @@ Los siguientes parámetros arquitectónicos y de despliegue se mantienen **expl�
 
 | # | Decisión abierta | Opciones candidatas | Compuerta empírica y criterio de cierre |
 | :-: | :--- | :--- | :--- |
-| **1** | **Motor de serving en Modal** | `vLLM` vs `SGLang` vs `transformers` *batched* | **Día 1 (Smoke Test):** verificar compatibilidad real de ruedas actuales con `Gemma4ForCausalLM` (`hidden_size_per_layer_input=256`, `vocab_size=282240`, `num_kv_shared_layers=18`, `transformers 5.x`) sin degradación numérica ni errores de atención híbrida, midiendo *throughput* tokens/s. |
-| **2** | **Capping de `max_new_tokens` y `n_repeats`** | `max_new_tokens` `< 8192` (p.ej. 1024–4096) y `n_repeats` (3 vs 5 vs 10) | **Día 1:** medir distribución empírica de longitudes generadas (`+GENE`/`-GENE`) y varianza intra-perturbación a `temperature=0.7` para fijar el equilibrio coste/estabilidad sin truncar señal útil. |
-| **3** | **Concentración estándar y estrategia de `k562_aligned`** | `0.5 uM` vs `1.0 uM`; `k562` renormalizado + `tahoe` vs `sciplex` | **Día 1–2 (Piloto 15 compuestos):** evaluar recuperación de controles positivos biológicos en K562 (p.ej. Imatinib, Vorinostat, Everolimus) evitando toxicidad inespecífica de dosis altas (`10 uM`). |
-| **4** | **Recuento exacto de perturbaciones v0.1** | Tamaño final del catálogo de fármacos y genes CRISPR | **Día 2:** determinado tras canonicalización SMILES con RDKit del Broad Repurposing Hub (`Launched + Phase 3` y subconjunto curado) e intersección exacta de COSMIC/OpenTargets con las claves de `kg_sentences.json`. |
+| **1** | **Motor de serving en Modal** | `vLLM` vs `SGLang` vs `transformers` *batched* | **`CLOSED (S1B)`** (`benchmarks/s1b_gates_1_2_3.json`): **`vllm==0.34.0`** (`transformers==5.22.2`, `torch==2.14.0+cu130`) en `NVIDIA L40S` (`99.995%` sintaxis / `99.990%` vocabulario válidos, `837 tok/s` en batch 32 y **`1,679 tok/s`** en S2B con `max_num_seqs=128` + prefix caching). `sglang==1.0.0` falló por `AmbiguousGlobalPerLayerAttributeError: 'head_dim'`. |
+| **2** | **Capping de `max_new_tokens` y `n_repeats`** | `max_new_tokens` `< 8192` (p.ej. 1024–4096) y `n_repeats` (3 vs 5 vs 10) | **`CLOSED (S1B)`** (`benchmarks/s1b_gates_1_2_3.json`): **`max_new_tokens=4096`** (`Top-50 RBO_0.9=0.9945`, `Top-150 Jaccard=0.9911`, recortando el `56.7%` de bucles tardíos de cola) y **`n_repeats=5`** (`w_bar Pearson=0.960` inc / `0.846` disjunto `5v5`). |
+| **3** | **Concentración estándar y estrategia de `k562_aligned`** | `0.5 uM` vs `1.0 uM`; `k562` renormalizado + `tahoe` vs `sciplex` | **`CLOSED (S1B)`** (`benchmarks/s1b_gates_1_2_3.json`): **`tahoe_renorm @ 0.5 uM`** (`12142.0 -> 1543.0` UMIs sobre `18,127` genes compartidos, `99.87%` masa UMI, `MRR_4_queries=0.3958`, `distractor_mean_z=0.909`). |
+| **4** | **Recuento exacto de perturbaciones v0.1** | Tamaño final del catálogo de fármacos y genes CRISPR | **`CLOSED (S2A)`** (`benchmarks/s2a_gate4_catalog_summary.json`): **`2,763` fármacos** (`2,759 core_clinical` + `4 benchmark_anchor`) y **`428` genes CRISPRi** (`5,954` perturbaciones × `5` réplicas = `29,770` generaciones, `100%` controles positivos). |
 | **5** | **Configuración segura de cuantización local** | `bf16` vs `8-bit` vs `4-bit NF4` (siempre manteniendo `lm_head`, embeddings y las 85 proyecciones PLE en `bfloat16`) | **`CLOSED (S3B)`** (`benchmarks/s3b_gate5_quantization.json`, `benchmarks/results_v0.1.json`): en `temperature=0.7, n=2`, el techo `bf16` vs `bf16` marca `RBO_0.9=0.4778` (`< 0.75` literal), pero por retención relativa (`>=90%` del techo `bf16` en PDS, RBO y $\Delta$-Spearman) aprueban `int8` y `nf4`. Política cerrada: **`nf4`** (`9.02 GB` VRAM, `1.15×` más rápido que `bf16`) como cuantización local por defecto para moléculas pequeñas en GPU 12–16 GB con `BNB_SKIP_MODULES` obligatorio y `precision_warning` (advertencia explícita en cabeza ordinal CRISPRi); **`int8`** (`10.78 GB`, `2.88×` más lento) para máxima fidelidad local en CRISPRi (`greedy ABL1 RBO=0.848` vs `0.254` en `nf4`); **`bf16`** (`14.40 GB`) en GPU $\ge 24\text{ GB}$ o Modal Remote HTTP para publicaciones y `<12 GB`. `bitsandbytes>=0.45` añadido a `[inference-local]`. |
 | **6** | **Nombre definitivo en PyPI y plantilla HTML/UI** | `phenocel` vs `phenocell`; motor de plantilla HTML autocontenido | **Pre-publicación:** confirmar disponibilidad en PyPI antes de fijar `[project].name` en `pyproject.toml` y cerrar la librería mínima de renderizado HTML/Streamlit. |
