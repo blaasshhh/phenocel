@@ -27,11 +27,12 @@ mcp = [
     "uvicorn>=0.30",
     "starlette>=0.37",
 ]
-# bitsandbytes intentionally omitted until Gate 5 quantization benchmark in S3B.
+# bitsandbytes validated in S3B Gate 5 (nf4 default small-molecule / int8 high-fidelity CRISPRi; PLE & embeddings kept in bf16).
 inference-local = [
     "torch>=2.4",
     "transformers>=5.18",
     "accelerate>=1.0",
+    "bitsandbytes>=0.45",
 ]
 batch = [
     "modal>=0.64",

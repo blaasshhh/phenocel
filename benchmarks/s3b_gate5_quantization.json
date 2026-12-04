@@ -1,0 +1,1517 @@
+{
+  "bf16_ref_quality": {
+    "n_errors": 0,
+    "n_perturbations_complete": 50,
+    "n_records_loaded": 100,
+    "syntax_valid_rate": 0.9994109443082494,
+    "total_generated_tokens": 230902,
+    "total_parsed_tokens": 115439,
+    "vocab_valid_rate": 0.997903654744064
+  },
+  "collapsed_zero_residual_chance_verification": {
+    "primary_intra_stratum_residual_delta_pds_cosine": 0.5,
+    "primary_intra_stratum_residual_delta_pds_l1": 0.5000000000000001,
+    "stratum_centered_lfc_pds_cosine": 0.5,
+    "stratum_centered_lfc_pds_l1": 0.5000000000000001,
+    "uncentered_pooled_shared_lfc_pds_cosine_biased": 0.6726530612244898,
+    "uncentered_pooled_shared_lfc_pds_l1_biased": 0.6730612244897959
+  },
+  "configs_vs_bf16_ref": {
+    "bf16_ceiling": {
+      "delta_and_des": {
+        "des_predicted_lfc_directional_recovery_mean": 0.8202760277644399,
+        "des_predicted_lfc_directional_recovery_median": 0.8278261793455164,
+        "des_predicted_lfc_directional_recovery_std": 0.05641095871812667,
+        "des_residual_delta_directional_recovery_mean": 0.6051085034687487,
+        "des_residual_delta_directional_recovery_median": 0.6160712582730932,
+        "des_residual_delta_directional_recovery_std": 0.15366086518689653,
+        "des_stage1_directional_recovery_mean": 0.7545973824722887,
+        "des_stage1_directional_recovery_median": 0.7740659141954396,
+        "des_stage1_directional_recovery_std": 0.17326403497442164,
+        "des_stage1_signed_deg_jaccard_mean": 0.5963264007432963,
+        "des_stage1_signed_deg_jaccard_median": 0.6154424024191555,
+        "des_stage1_signed_deg_jaccard_std": 0.20789016561967305,
+        "des_top150_directional_recovery_mean": 0.7496677006515369,
+        "des_top150_directional_recovery_median": 0.7716666666666667,
+        "des_top150_directional_recovery_std": 0.1352772486337043,
+        "des_top150_signed_deg_jaccard_mean": 0.6157763356955903,
+        "des_top150_signed_deg_jaccard_median": 0.620406946122626,
+        "des_top150_signed_deg_jaccard_std": 0.16465256244473636,
+        "per_stratum": {
+          "k562_crispr": {
+            "des_predicted_lfc_directional_recovery_mean": 0.8243256670526191,
+            "des_residual_delta_directional_recovery_mean": 0.5005254014130149,
+            "des_stage1_directional_recovery_mean": 0.6896207457200153,
+            "des_stage1_signed_deg_jaccard_mean": 0.4686096571029438,
+            "des_top150_directional_recovery_mean": 0.647,
+            "des_top150_signed_deg_jaccard_mean": 0.4877143368801793,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.7984355345745104,
+            "predicted_lfc_pearson_full_mean": 0.7786388718837943,
+            "predicted_lfc_pearson_top150_mean": 0.9067533960528429,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.6859543276599691,
+            "predicted_lfc_spearman_full_mean": 0.8830934812218976,
+            "predicted_lfc_spearman_top150_mean": 0.9014661721710697,
+            "residual_delta_pearson_emitted_degs_mean": 0.6722626464711371,
+            "residual_delta_pearson_full_mean": 0.6189384792529518,
+            "residual_delta_pearson_top150_mean": 0.8430378891253396,
+            "residual_delta_spearman_emitted_degs_mean": 0.5025001347334618,
+            "residual_delta_spearman_full_mean": 0.2860678049670464,
+            "residual_delta_spearman_top150_mean": 0.8306058197799354
+          },
+          "k562_drugs": {
+            "des_predicted_lfc_directional_recovery_mean": 0.7604394587134401,
+            "des_residual_delta_directional_recovery_mean": 0.4766088568774931,
+            "des_stage1_directional_recovery_mean": 0.591259281008877,
+            "des_stage1_signed_deg_jaccard_mean": 0.42070030275738707,
+            "des_top150_directional_recovery_mean": 0.686888888888889,
+            "des_top150_signed_deg_jaccard_mean": 0.539569086437625,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.8592397430313479,
+            "predicted_lfc_pearson_full_mean": 0.8460805678697517,
+            "predicted_lfc_pearson_top150_mean": 0.9284599982542304,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.6590274544930578,
+            "predicted_lfc_spearman_full_mean": 0.8559036584611078,
+            "predicted_lfc_spearman_top150_mean": 0.912290290218442,
+            "residual_delta_pearson_emitted_degs_mean": 0.8382662106184708,
+            "residual_delta_pearson_full_mean": 0.8139773862474051,
+            "residual_delta_pearson_top150_mean": 0.9171141188862285,
+            "residual_delta_spearman_emitted_degs_mean": 0.5939137182109149,
+            "residual_delta_spearman_full_mean": 0.3563516094670375,
+            "residual_delta_spearman_top150_mean": 0.9064038474839603
+          },
+          "tahoe_solid": {
+            "des_predicted_lfc_directional_recovery_mean": 0.8545581134797677,
+            "des_residual_delta_directional_recovery_mean": 0.7240415322457955,
+            "des_stage1_directional_recovery_mean": 0.8785908980512448,
+            "des_stage1_signed_deg_jaccard_mean": 0.7527887569909829,
+            "des_top150_directional_recovery_mean": 0.8284020679697403,
+            "des_top150_signed_deg_jaccard_mean": 0.7127254847765339,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.9245698090023157,
+            "predicted_lfc_pearson_full_mean": 0.9288349293471393,
+            "predicted_lfc_pearson_top150_mean": 0.9486025255069408,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.8739879138839144,
+            "predicted_lfc_spearman_full_mean": 0.9661328880196497,
+            "predicted_lfc_spearman_top150_mean": 0.9414909770779067,
+            "residual_delta_pearson_emitted_degs_mean": 0.8863009223973104,
+            "residual_delta_pearson_full_mean": 0.8765916544615263,
+            "residual_delta_pearson_top150_mean": 0.9218827080306816,
+            "residual_delta_spearman_emitted_degs_mean": 0.7948927875179091,
+            "residual_delta_spearman_full_mean": 0.5628293547213176,
+            "residual_delta_spearman_top150_mean": 0.908963100540039
+          }
+        },
+        "predicted_lfc_pearson_emitted_degs_mean": 0.8797439343254642,
+        "predicted_lfc_pearson_emitted_degs_median": 0.8975893894263605,
+        "predicted_lfc_pearson_emitted_degs_std": 0.07468363209569918,
+        "predicted_lfc_pearson_full_mean": 0.8739694094112541,
+        "predicted_lfc_pearson_full_median": 0.8920478391772027,
+        "predicted_lfc_pearson_full_std": 0.08076868929913433,
+        "predicted_lfc_pearson_top150_mean": 0.9341899414403081,
+        "predicted_lfc_pearson_top150_median": 0.9469294408877464,
+        "predicted_lfc_pearson_top150_std": 0.039453694220389135,
+        "predicted_lfc_spearman_emitted_degs_mean": 0.7718930588218683,
+        "predicted_lfc_spearman_emitted_degs_median": 0.7954291993453018,
+        "predicted_lfc_spearman_emitted_degs_std": 0.13083935512627126,
+        "predicted_lfc_spearman_full_mean": 0.9164562377925367,
+        "predicted_lfc_spearman_full_median": 0.9257322881594324,
+        "predicted_lfc_spearman_full_std": 0.05987476312433845,
+        "predicted_lfc_spearman_top150_mean": 0.9247258100386999,
+        "predicted_lfc_spearman_top150_median": 0.9291139439371766,
+        "predicted_lfc_spearman_top150_std": 0.04277649963015481,
+        "residual_delta_pearson_emitted_degs_mean": 0.8290828536784238,
+        "residual_delta_pearson_emitted_degs_median": 0.8533845806609304,
+        "residual_delta_pearson_emitted_degs_std": 0.10857946834095553,
+        "residual_delta_pearson_full_mean": 0.8062767389555751,
+        "residual_delta_pearson_full_median": 0.8391801625959281,
+        "residual_delta_pearson_full_std": 0.12355298954771912,
+        "residual_delta_pearson_top150_mean": 0.9046831675062775,
+        "residual_delta_pearson_top150_median": 0.9280013877383164,
+        "residual_delta_pearson_top150_std": 0.06210439275349371,
+        "residual_delta_spearman_emitted_degs_mean": 0.6761205361689214,
+        "residual_delta_spearman_emitted_degs_median": 0.731671475616632,
+        "residual_delta_spearman_emitted_degs_std": 0.16260852837564024,
+        "residual_delta_spearman_full_mean": 0.4455337211941793,
+        "residual_delta_spearman_full_median": 0.4786409444144776,
+        "residual_delta_spearman_full_std": 0.15912105390430364,
+        "residual_delta_spearman_top150_mean": 0.8925238684711946,
+        "residual_delta_spearman_top150_median": 0.9004739925067838,
+        "residual_delta_spearman_top150_std": 0.06636503031518597
+      },
+      "downstream_dual_space_scorer": {
+        "k562_crispr_mode_a_drugs_only": {
+          "n_queries": 10,
+          "tau_spearman_mean": 0.876478208379984,
+          "top25_jaccard_mean": 0.38274152882108786
+        },
+        "per_stratum": {
+          "k562_crispr": {
+            "tau_spearman_mean": 0.8949574839485122,
+            "top25_jaccard_mean": 0.4378689092550728
+          },
+          "k562_drugs": {
+            "tau_spearman_mean": 0.9268968039168652,
+            "top25_jaccard_mean": 0.5520862162100368
+          },
+          "tahoe_solid": {
+            "tau_spearman_mean": 0.9792362949095894,
+            "top25_jaccard_mean": 0.730635747391947
+          }
+        },
+        "tau_pearson_mean": 0.9519474077756821,
+        "tau_spearman_mean": 0.9466786854195567,
+        "top10_overlap_mean": 0.676,
+        "top25_jaccard_mean": 0.6185175204099991,
+        "top25_rbo_09_mean": 0.6522526294156932
+      },
+      "generation_quality": {
+        "n_errors": 0,
+        "n_perturbations_complete": 50,
+        "n_records_loaded": 100,
+        "syntax_valid_rate": 0.9904842274462528,
+        "total_generated_tokens": 247755,
+        "total_parsed_tokens": 124425,
+        "vocab_valid_rate": 0.9887723528229857
+      },
+      "primary_pds_residual_delta": {
+        "center_stratum_mean": false,
+        "n_perturbations_total": 50,
+        "per_stratum": {
+          "k562_crispr": {
+            "n_perturbations": 10,
+            "pds_cosine": 0.9777777777777779,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.9,
+            "pds_l1": 0.9222222222222222,
+            "pds_l1_median": 0.9444444444444444,
+            "pds_l1_top1_accuracy": 0.5
+          },
+          "k562_drugs": {
+            "n_perturbations": 15,
+            "pds_cosine": 0.9952380952380953,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.9333333333333333,
+            "pds_l1": 0.9666666666666667,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.8666666666666667
+          },
+          "tahoe_solid": {
+            "n_perturbations": 25,
+            "pds_cosine": 0.9983333333333334,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.96,
+            "pds_l1": 0.9983333333333334,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.96
+          }
+        },
+        "weighted_mean_pds_cosine": 0.993293650793651,
+        "weighted_mean_pds_l1": 0.9736111111111111,
+        "weighted_top1_accuracy_cosine": 0.94,
+        "weighted_top1_accuracy_l1": 0.84
+      },
+      "secondary_diagnostic_pooled_lfc_with_mean_delta_bias": {
+        "collapsed_zero_residual_model_pds_cosine": 0.6726530612244898,
+        "collapsed_zero_residual_model_pds_l1": 0.6730612244897959,
+        "pooled_lfc_pds_cosine": 0.9987755102040816,
+        "pooled_lfc_pds_l1": 0.9836734693877551,
+        "warning": "BIASED DIAGNOSTIC ONLY (NOT A GATE 5 METRIC): pooling uncentered predicted_lfc = (baseline - ctrl) + residual_delta across the 3 strata on shared_18127 leaks stratum-specific mean_delta_global shifts (b - c), giving a collapsed zero-residual model PDS_L1=0.6731 / PDS_cos=0.6727 instead of 0.500 chance."
+      },
+      "secondary_pds_stratum_centered_lfc": {
+        "center_stratum_mean": true,
+        "n_perturbations_total": 50,
+        "per_stratum": {
+          "k562_crispr": {
+            "n_perturbations": 10,
+            "pds_cosine": 0.9555555555555555,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.9,
+            "pds_l1": 0.9555555555555555,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.6
+          },
+          "k562_drugs": {
+            "n_perturbations": 15,
+            "pds_cosine": 0.9952380952380953,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.9333333333333333,
+            "pds_l1": 0.9714285714285714,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.8666666666666667
+          },
+          "tahoe_solid": {
+            "n_perturbations": 25,
+            "pds_cosine": 0.9983333333333334,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.96,
+            "pds_l1": 0.9983333333333334,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.96
+          }
+        },
+        "weighted_mean_pds_cosine": 0.9888492063492064,
+        "weighted_mean_pds_l1": 0.9817063492063492,
+        "weighted_top1_accuracy_cosine": 0.94,
+        "weighted_top1_accuracy_l1": 0.86
+      },
+      "stage1_ordinal": {
+        "per_repeat_diagnostic": {
+          "n_repeat_pairs": 100,
+          "per_repeat_top50_rbo_09_norm_mean": 0.424867858389527,
+          "per_repeat_top50_rbo_09_raw_mean": 0.42267818495457193,
+          "per_repeat_top50_signed_jaccard_mean": 0.3900623062030475
+        },
+        "per_stratum": {
+          "k562_crispr": {
+            "top150_signed_jaccard_mean": 0.4598385841140814,
+            "top50_rbo_09_norm_mean": 0.37087558437864987,
+            "top50_rbo_09_raw_mean": 0.36896417498687895,
+            "top50_signed_jaccard_mean": 0.3221346542239129,
+            "w_bar_pearson_mean": 0.7527047758452985,
+            "w_bar_spearman_mean": 0.7071931546923309
+          },
+          "k562_drugs": {
+            "top150_signed_jaccard_mean": 0.5208021999787921,
+            "top50_rbo_09_norm_mean": 0.5009565186456584,
+            "top50_rbo_09_raw_mean": 0.49837470135991707,
+            "top50_signed_jaccard_mean": 0.42883214422906446,
+            "w_bar_pearson_mean": 0.7519927612473349,
+            "w_bar_spearman_mean": 0.6485234524438572
+          },
+          "tahoe_solid": {
+            "top150_signed_jaccard_mean": 0.6336073986699581,
+            "top50_rbo_09_norm_mean": 0.5067603976308628,
+            "top50_rbo_09_raw_mean": 0.5041486684575013,
+            "top50_signed_jaccard_mean": 0.5198233405672991,
+            "w_bar_pearson_mean": 0.9173269151983839,
+            "w_bar_spearman_mean": 0.9210180915602326
+          }
+        },
+        "top150_signed_jaccard_mean": 0.5650120761514329,
+        "top150_signed_jaccard_median": 0.542426645519429,
+        "top150_signed_jaccard_std": 0.14568252642664534,
+        "top50_rbo_09_norm_mean": 0.47784227128485895,
+        "top50_rbo_09_norm_median": 0.5173314838103058,
+        "top50_rbo_09_norm_std": 0.17385140327977813,
+        "top50_rbo_09_raw_mean": 0.4753795796341015,
+        "top50_rbo_09_raw_median": 0.5146652736350783,
+        "top50_rbo_09_raw_std": 0.17295541222779703,
+        "top50_signed_jaccard_mean": 0.4529882443971514,
+        "top50_signed_jaccard_median": 0.4492753623188406,
+        "top50_signed_jaccard_std": 0.12941012608370733,
+        "w_bar_pearson_mean": 0.8348022411424522,
+        "w_bar_pearson_median": 0.8524560552355217,
+        "w_bar_pearson_std": 0.11342779152896738,
+        "w_bar_spearman_mean": 0.7965047124517396,
+        "w_bar_spearman_median": 0.8661322486720648,
+        "w_bar_spearman_std": 0.17310556161698507
+      }
+    },
+    "int8": {
+      "delta_and_des": {
+        "des_predicted_lfc_directional_recovery_mean": 0.815521011285076,
+        "des_predicted_lfc_directional_recovery_median": 0.818691055113469,
+        "des_predicted_lfc_directional_recovery_std": 0.05418058583592382,
+        "des_residual_delta_directional_recovery_mean": 0.5981602984589859,
+        "des_residual_delta_directional_recovery_median": 0.6121261217064885,
+        "des_residual_delta_directional_recovery_std": 0.1611211589745268,
+        "des_stage1_directional_recovery_mean": 0.7458802406112087,
+        "des_stage1_directional_recovery_median": 0.7861214739807378,
+        "des_stage1_directional_recovery_std": 0.1806452566745829,
+        "des_stage1_signed_deg_jaccard_mean": 0.5993803275780792,
+        "des_stage1_signed_deg_jaccard_median": 0.586890019165561,
+        "des_stage1_signed_deg_jaccard_std": 0.21360857305522163,
+        "des_top150_directional_recovery_mean": 0.7586201050608575,
+        "des_top150_directional_recovery_median": 0.7733333333333333,
+        "des_top150_directional_recovery_std": 0.1222569824643814,
+        "des_top150_signed_deg_jaccard_mean": 0.6261630125518319,
+        "des_top150_signed_deg_jaccard_median": 0.6304468221793935,
+        "des_top150_signed_deg_jaccard_std": 0.15574110154948628,
+        "per_stratum": {
+          "k562_crispr": {
+            "des_predicted_lfc_directional_recovery_mean": 0.8131063962457908,
+            "des_residual_delta_directional_recovery_mean": 0.46956573681930963,
+            "des_stage1_directional_recovery_mean": 0.6583024510358764,
+            "des_stage1_signed_deg_jaccard_mean": 0.45917847514308613,
+            "des_top150_directional_recovery_mean": 0.6426666666666667,
+            "des_top150_signed_deg_jaccard_mean": 0.4815475804201211,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.7780387427033869,
+            "predicted_lfc_pearson_full_mean": 0.7635617409936458,
+            "predicted_lfc_pearson_top150_mean": 0.8909935992144806,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.6614990107697569,
+            "predicted_lfc_spearman_full_mean": 0.8821969151955461,
+            "predicted_lfc_spearman_top150_mean": 0.8941259232571357,
+            "residual_delta_pearson_emitted_degs_mean": 0.6396017131064589,
+            "residual_delta_pearson_full_mean": 0.5911413058349118,
+            "residual_delta_pearson_top150_mean": 0.8122086223771777,
+            "residual_delta_spearman_emitted_degs_mean": 0.45948400587757676,
+            "residual_delta_spearman_full_mean": 0.26417719152457064,
+            "residual_delta_spearman_top150_mean": 0.808144197972325
+          },
+          "k562_drugs": {
+            "des_predicted_lfc_directional_recovery_mean": 0.7607510753326596,
+            "des_residual_delta_directional_recovery_mean": 0.47990829426911813,
+            "des_stage1_directional_recovery_mean": 0.5956545422166857,
+            "des_stage1_signed_deg_jaccard_mean": 0.4220540680991134,
+            "des_top150_directional_recovery_mean": 0.711111111111111,
+            "des_top150_signed_deg_jaccard_mean": 0.5634797830943598,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.8639301820123186,
+            "predicted_lfc_pearson_full_mean": 0.8534040055796958,
+            "predicted_lfc_pearson_top150_mean": 0.9326609201121356,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.6644705889402209,
+            "predicted_lfc_spearman_full_mean": 0.858980515596168,
+            "predicted_lfc_spearman_top150_mean": 0.9139688733928732,
+            "residual_delta_pearson_emitted_degs_mean": 0.8458165524298628,
+            "residual_delta_pearson_full_mean": 0.8243815175097581,
+            "residual_delta_pearson_top150_mean": 0.9250499720431317,
+            "residual_delta_spearman_emitted_degs_mean": 0.604608178664146,
+            "residual_delta_spearman_full_mean": 0.3610711627408312,
+            "residual_delta_spearman_top150_mean": 0.9113316152212437
+          },
+          "tahoe_solid": {
+            "des_predicted_lfc_directional_recovery_mean": 0.8493488188722402,
+            "des_residual_delta_directional_recovery_mean": 0.720549325628777,
+            "des_stage1_directional_recovery_mean": 0.8710467754780558,
+            "des_stage1_signed_deg_jaccard_mean": 0.7618568242394562,
+            "des_top150_directional_recovery_mean": 0.8335068767883815,
+            "des_top150_signed_deg_jaccard_mean": 0.7216191230789996,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.9256756733753174,
+            "predicted_lfc_pearson_full_mean": 0.9307087153220125,
+            "predicted_lfc_pearson_top150_mean": 0.9498093084812278,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.8710690192896012,
+            "predicted_lfc_spearman_full_mean": 0.9665682800345059,
+            "predicted_lfc_spearman_top150_mean": 0.9444309904236386,
+            "residual_delta_pearson_emitted_degs_mean": 0.8880720692398447,
+            "residual_delta_pearson_full_mean": 0.8800380651208749,
+            "residual_delta_pearson_top150_mean": 0.9244624738284015,
+            "residual_delta_spearman_emitted_degs_mean": 0.7957236284714542,
+            "residual_delta_spearman_full_mean": 0.5724480012935005,
+            "residual_delta_spearman_top150_mean": 0.9158011985940112
+          }
+        },
+        "predicted_lfc_pearson_emitted_degs_mean": 0.8776246398320318,
+        "predicted_lfc_pearson_emitted_degs_median": 0.9036317598121006,
+        "predicted_lfc_pearson_emitted_degs_std": 0.07768779481480094,
+        "predicted_lfc_pearson_full_mean": 0.8740879075336443,
+        "predicted_lfc_pearson_full_median": 0.8993815303299448,
+        "predicted_lfc_pearson_full_std": 0.08304054065247636,
+        "predicted_lfc_pearson_top150_mean": 0.9329016501171508,
+        "predicted_lfc_pearson_top150_median": 0.9483022867258905,
+        "predicted_lfc_pearson_top150_std": 0.04089907995853452,
+        "predicted_lfc_spearman_emitted_degs_mean": 0.7671754884808183,
+        "predicted_lfc_spearman_emitted_degs_median": 0.792453339444879,
+        "predicted_lfc_spearman_emitted_degs_std": 0.13009380924048092,
+        "predicted_lfc_spearman_full_mean": 0.9174176777352127,
+        "predicted_lfc_spearman_full_median": 0.9228734960645997,
+        "predicted_lfc_spearman_full_std": 0.058119428622523395,
+        "predicted_lfc_spearman_top150_mean": 0.9252313418811084,
+        "predicted_lfc_spearman_top150_median": 0.9397017744641607,
+        "predicted_lfc_spearman_top150_std": 0.04290430170609073,
+        "residual_delta_pearson_emitted_degs_mean": 0.825701342970173,
+        "residual_delta_pearson_emitted_degs_median": 0.8625640930586682,
+        "residual_delta_pearson_emitted_degs_std": 0.11516455472600796,
+        "residual_delta_pearson_full_mean": 0.8055617489803473,
+        "residual_delta_pearson_full_median": 0.844451112482835,
+        "residual_delta_pearson_full_std": 0.1309914353295757,
+        "residual_delta_pearson_top150_mean": 0.9021879530025757,
+        "residual_delta_pearson_top150_median": 0.9265735324218267,
+        "residual_delta_pearson_top150_std": 0.06506768209139731,
+        "residual_delta_spearman_emitted_degs_mean": 0.6711410690104863,
+        "residual_delta_spearman_emitted_degs_median": 0.7275769866989934,
+        "residual_delta_spearman_emitted_degs_std": 0.16881390132192575,
+        "residual_delta_spearman_full_mean": 0.4473807877739137,
+        "residual_delta_spearman_full_median": 0.44389358359839026,
+        "residual_delta_spearman_full_std": 0.1687118087756431,
+        "residual_delta_spearman_top150_mean": 0.8929289234578437,
+        "residual_delta_spearman_top150_median": 0.9090344661772107,
+        "residual_delta_spearman_top150_std": 0.06673157929381994
+      },
+      "downstream_dual_space_scorer": {
+        "k562_crispr_mode_a_drugs_only": {
+          "n_queries": 10,
+          "tau_spearman_mean": 0.9224839165379528,
+          "top25_jaccard_mean": 0.40170615281751293
+        },
+        "per_stratum": {
+          "k562_crispr": {
+            "tau_spearman_mean": 0.9343032700805267,
+            "top25_jaccard_mean": 0.45695921097866243
+          },
+          "k562_drugs": {
+            "tau_spearman_mean": 0.9638847153754853,
+            "top25_jaccard_mean": 0.6332875966261456
+          },
+          "tahoe_solid": {
+            "tau_spearman_mean": 0.9779724982543844,
+            "top25_jaccard_mean": 0.7210846046404648
+          }
+        },
+        "tau_pearson_mean": 0.9683951507567032,
+        "tau_spearman_mean": 0.9650123177559432,
+        "top10_overlap_mean": 0.6920000000000001,
+        "top25_jaccard_mean": 0.6419204235038086,
+        "top25_rbo_09_mean": 0.6680301814744822
+      },
+      "generation_quality": {
+        "n_errors": 0,
+        "n_perturbations_complete": 50,
+        "n_records_loaded": 100,
+        "syntax_valid_rate": 0.9905743984760012,
+        "total_generated_tokens": 240483,
+        "total_parsed_tokens": 120735,
+        "vocab_valid_rate": 0.9890835300451402
+      },
+      "primary_pds_residual_delta": {
+        "center_stratum_mean": false,
+        "n_perturbations_total": 50,
+        "per_stratum": {
+          "k562_crispr": {
+            "n_perturbations": 10,
+            "pds_cosine": 0.9555555555555555,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.8,
+            "pds_l1": 0.8666666666666666,
+            "pds_l1_median": 0.9444444444444444,
+            "pds_l1_top1_accuracy": 0.5
+          },
+          "k562_drugs": {
+            "n_perturbations": 15,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9904761904761905,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.9333333333333333
+          },
+          "tahoe_solid": {
+            "n_perturbations": 25,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9966666666666666,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.96
+          }
+        },
+        "weighted_mean_pds_cosine": 0.9911111111111112,
+        "weighted_mean_pds_l1": 0.9688095238095238,
+        "weighted_top1_accuracy_cosine": 0.96,
+        "weighted_top1_accuracy_l1": 0.86
+      },
+      "secondary_diagnostic_pooled_lfc_with_mean_delta_bias": {
+        "collapsed_zero_residual_model_pds_cosine": 0.6726530612244898,
+        "collapsed_zero_residual_model_pds_l1": 0.6730612244897959,
+        "pooled_lfc_pds_cosine": 0.9987755102040816,
+        "pooled_lfc_pds_l1": 0.9869387755102043,
+        "warning": "BIASED DIAGNOSTIC ONLY (NOT A GATE 5 METRIC): pooling uncentered predicted_lfc = (baseline - ctrl) + residual_delta across the 3 strata on shared_18127 leaks stratum-specific mean_delta_global shifts (b - c), giving a collapsed zero-residual model PDS_L1=0.6731 / PDS_cos=0.6727 instead of 0.500 chance."
+      },
+      "secondary_pds_stratum_centered_lfc": {
+        "center_stratum_mean": true,
+        "n_perturbations_total": 50,
+        "per_stratum": {
+          "k562_crispr": {
+            "n_perturbations": 10,
+            "pds_cosine": 0.9111111111111111,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.7,
+            "pds_l1": 0.888888888888889,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.7
+          },
+          "k562_drugs": {
+            "n_perturbations": 15,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9904761904761905,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.9333333333333333
+          },
+          "tahoe_solid": {
+            "n_perturbations": 25,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9966666666666666,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.96
+          }
+        },
+        "weighted_mean_pds_cosine": 0.9822222222222223,
+        "weighted_mean_pds_l1": 0.9732539682539683,
+        "weighted_top1_accuracy_cosine": 0.94,
+        "weighted_top1_accuracy_l1": 0.9
+      },
+      "stage1_ordinal": {
+        "per_repeat_diagnostic": {
+          "n_repeat_pairs": 100,
+          "per_repeat_top50_rbo_09_norm_mean": 0.4504209911128501,
+          "per_repeat_top50_rbo_09_raw_mean": 0.4480996225759963,
+          "per_repeat_top50_signed_jaccard_mean": 0.40327189172502537
+        },
+        "per_stratum": {
+          "k562_crispr": {
+            "top150_signed_jaccard_mean": 0.4366364634304423,
+            "top50_rbo_09_norm_mean": 0.3026415584434512,
+            "top50_rbo_09_raw_mean": 0.3010818118828407,
+            "top50_signed_jaccard_mean": 0.2996135778287659,
+            "w_bar_pearson_mean": 0.7365206704352865,
+            "w_bar_spearman_mean": 0.6962836664383347
+          },
+          "k562_drugs": {
+            "top150_signed_jaccard_mean": 0.5361622306491932,
+            "top50_rbo_09_norm_mean": 0.5308708095151193,
+            "top50_rbo_09_raw_mean": 0.5281348206987504,
+            "top50_signed_jaccard_mean": 0.43324061050641227,
+            "w_bar_pearson_mean": 0.7635511379717872,
+            "w_bar_spearman_mean": 0.656977365456812
+          },
+          "tahoe_solid": {
+            "top150_signed_jaccard_mean": 0.6406159040643334,
+            "top50_rbo_09_norm_mean": 0.5140823588790706,
+            "top50_rbo_09_raw_mean": 0.5114328939633591,
+            "top50_signed_jaccard_mean": 0.5404299609087974,
+            "w_bar_pearson_mean": 0.9204336964062899,
+            "w_bar_spearman_mean": 0.9194217228148254
+          }
+        },
+        "top150_signed_jaccard_mean": 0.5684839139130131,
+        "top150_signed_jaccard_median": 0.542426645519429,
+        "top150_signed_jaccard_std": 0.13640515718422327,
+        "top50_rbo_09_norm_mean": 0.47683073398276143,
+        "top50_rbo_09_norm_median": 0.478415939445542,
+        "top50_rbo_09_norm_std": 0.17093037745358688,
+        "top50_rbo_09_raw_mean": 0.4743732555678728,
+        "top50_rbo_09_raw_median": 0.4759502912380409,
+        "top50_rbo_09_raw_std": 0.17004944071208875,
+        "top50_signed_jaccard_mean": 0.4601098791720755,
+        "top50_signed_jaccard_median": 0.47058823529411764,
+        "top50_signed_jaccard_std": 0.1396798703047892,
+        "w_bar_pearson_mean": 0.8365863236817386,
+        "w_bar_pearson_median": 0.8571216020240763,
+        "w_bar_pearson_std": 0.11311417911227553,
+        "w_bar_spearman_mean": 0.796060804332123,
+        "w_bar_spearman_median": 0.8732708107963223,
+        "w_bar_spearman_std": 0.17228328619131406
+      }
+    },
+    "nf4": {
+      "delta_and_des": {
+        "des_predicted_lfc_directional_recovery_mean": 0.819153961685399,
+        "des_predicted_lfc_directional_recovery_median": 0.8268723035732066,
+        "des_predicted_lfc_directional_recovery_std": 0.056439047505361786,
+        "des_residual_delta_directional_recovery_mean": 0.6015359789477572,
+        "des_residual_delta_directional_recovery_median": 0.634843830922422,
+        "des_residual_delta_directional_recovery_std": 0.16478553220314843,
+        "des_stage1_directional_recovery_mean": 0.745319202372461,
+        "des_stage1_directional_recovery_median": 0.7987294306101645,
+        "des_stage1_directional_recovery_std": 0.18901749735580647,
+        "des_stage1_signed_deg_jaccard_mean": 0.5779447866060776,
+        "des_stage1_signed_deg_jaccard_median": 0.5836874372011787,
+        "des_stage1_signed_deg_jaccard_std": 0.20720236068526504,
+        "des_top150_directional_recovery_mean": 0.731769753902287,
+        "des_top150_directional_recovery_median": 0.7466666666666667,
+        "des_top150_directional_recovery_std": 0.13328404354115322,
+        "des_top150_signed_deg_jaccard_mean": 0.5943493776461855,
+        "des_top150_signed_deg_jaccard_median": 0.600011377858687,
+        "des_top150_signed_deg_jaccard_std": 0.15912368951626574,
+        "per_stratum": {
+          "k562_crispr": {
+            "des_predicted_lfc_directional_recovery_mean": 0.8212365214141079,
+            "des_residual_delta_directional_recovery_mean": 0.48503289555053897,
+            "des_stage1_directional_recovery_mean": 0.6584691324572829,
+            "des_stage1_signed_deg_jaccard_mean": 0.4539240282817806,
+            "des_top150_directional_recovery_mean": 0.617,
+            "des_top150_signed_deg_jaccard_mean": 0.457502001231277,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.7874367399108045,
+            "predicted_lfc_pearson_full_mean": 0.7724549027665861,
+            "predicted_lfc_pearson_top150_mean": 0.8982190868646491,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.6752926741080689,
+            "predicted_lfc_spearman_full_mean": 0.8846187189307146,
+            "predicted_lfc_spearman_top150_mean": 0.8949268394747026,
+            "residual_delta_pearson_emitted_degs_mean": 0.657597445470096,
+            "residual_delta_pearson_full_mean": 0.6059564526639666,
+            "residual_delta_pearson_top150_mean": 0.8272108534584962,
+            "residual_delta_spearman_emitted_degs_mean": 0.4888309023262078,
+            "residual_delta_spearman_full_mean": 0.28822629805983163,
+            "residual_delta_spearman_top150_mean": 0.8183434594382865
+          },
+          "k562_drugs": {
+            "des_predicted_lfc_directional_recovery_mean": 0.7574723872909769,
+            "des_residual_delta_directional_recovery_mean": 0.46724278461782875,
+            "des_stage1_directional_recovery_mean": 0.5723869691775664,
+            "des_stage1_signed_deg_jaccard_mean": 0.4046736950644058,
+            "des_top150_directional_recovery_mean": 0.6771111111111112,
+            "des_top150_signed_deg_jaccard_mean": 0.52531202547465,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.8638643861556664,
+            "predicted_lfc_pearson_full_mean": 0.8485698222533993,
+            "predicted_lfc_pearson_top150_mean": 0.9344010796912746,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.6559331256894428,
+            "predicted_lfc_spearman_full_mean": 0.854398235377193,
+            "predicted_lfc_spearman_top150_mean": 0.9107271306056208,
+            "residual_delta_pearson_emitted_degs_mean": 0.8458687259907786,
+            "residual_delta_pearson_full_mean": 0.8185203136733492,
+            "residual_delta_pearson_top150_mean": 0.9264469662816814,
+            "residual_delta_spearman_emitted_degs_mean": 0.5950179270527222,
+            "residual_delta_spearman_full_mean": 0.3519125904470849,
+            "residual_delta_spearman_top150_mean": 0.9088512039263019
+          },
+          "tahoe_solid": {
+            "des_predicted_lfc_directional_recovery_mean": 0.8553298824305687,
+            "des_residual_delta_directional_recovery_mean": 0.7287131289046016,
+            "des_stage1_directional_recovery_mean": 0.8838185702554691,
+            "des_stage1_signed_deg_jaccard_mean": 0.7315157448607995,
+            "des_top150_directional_recovery_mean": 0.8104728411379074,
+            "des_top150_signed_deg_jaccard_mean": 0.69051073951507,
+            "predicted_lfc_pearson_emitted_degs_mean": 0.9243647770636525,
+            "predicted_lfc_pearson_full_mean": 0.9269377367369593,
+            "predicted_lfc_pearson_top150_mean": 0.949580649121758,
+            "predicted_lfc_spearman_emitted_degs_mean": 0.8777536275505474,
+            "predicted_lfc_spearman_full_mean": 0.9634771314296375,
+            "predicted_lfc_spearman_top150_mean": 0.9441213098791574,
+            "residual_delta_pearson_emitted_degs_mean": 0.8857906596652378,
+            "residual_delta_pearson_full_mean": 0.8729486882043241,
+            "residual_delta_pearson_top150_mean": 0.9237501266391118,
+            "residual_delta_spearman_emitted_degs_mean": 0.7967632165566427,
+            "residual_delta_spearman_full_mean": 0.5524651564423542,
+            "residual_delta_spearman_top150_mean": 0.9138130945327919
+          }
+        },
+        "predicted_lfc_pearson_emitted_degs_mean": 0.878829052360687,
+        "predicted_lfc_pearson_emitted_degs_median": 0.8991028914305212,
+        "predicted_lfc_pearson_emitted_degs_std": 0.07351059933313331,
+        "predicted_lfc_pearson_full_mean": 0.8725307955978165,
+        "predicted_lfc_pearson_full_median": 0.901282897171393,
+        "predicted_lfc_pearson_full_std": 0.07891775100514721,
+        "predicted_lfc_pearson_top150_mean": 0.9347544658411913,
+        "predicted_lfc_pearson_top150_median": 0.9481893725748244,
+        "predicted_lfc_pearson_top150_std": 0.037128246160258935,
+        "predicted_lfc_spearman_emitted_degs_mean": 0.7707152863037203,
+        "predicted_lfc_spearman_emitted_degs_median": 0.7862497842391881,
+        "predicted_lfc_spearman_emitted_degs_std": 0.13441257843850268,
+        "predicted_lfc_spearman_full_mean": 0.9149817801141196,
+        "predicted_lfc_spearman_full_median": 0.92122522147936,
+        "predicted_lfc_spearman_full_std": 0.059029936811248296,
+        "predicted_lfc_spearman_top150_mean": 0.9242641620162054,
+        "predicted_lfc_spearman_top150_median": 0.9335606395929412,
+        "predicted_lfc_spearman_top150_std": 0.04545170634093246,
+        "residual_delta_pearson_emitted_degs_mean": 0.8281754367238717,
+        "residual_delta_pearson_emitted_degs_median": 0.8611367637087589,
+        "residual_delta_pearson_emitted_degs_std": 0.10571724695076921,
+        "residual_delta_pearson_full_mean": 0.8032217287369602,
+        "residual_delta_pearson_full_median": 0.8478011804520676,
+        "residual_delta_pearson_full_std": 0.1219450555843687,
+        "residual_delta_pearson_top150_mean": 0.9052513238957596,
+        "residual_delta_pearson_top150_median": 0.9203864116316747,
+        "residual_delta_pearson_top150_std": 0.05801240674438715,
+        "residual_delta_spearman_emitted_degs_mean": 0.6746531668593795,
+        "residual_delta_spearman_emitted_degs_median": 0.7299880994980035,
+        "residual_delta_spearman_emitted_degs_std": 0.1660418442786274,
+        "residual_delta_spearman_full_mean": 0.4394516149672688,
+        "residual_delta_spearman_full_median": 0.46051040202280974,
+        "residual_delta_spearman_full_std": 0.16077648418827564,
+        "residual_delta_spearman_top150_mean": 0.8932306003319439,
+        "residual_delta_spearman_top150_median": 0.9019246001550154,
+        "residual_delta_spearman_top150_std": 0.06584126491124924
+      },
+      "downstream_dual_space_scorer": {
+        "k562_crispr_mode_a_drugs_only": {
+          "n_queries": 10,
+          "tau_spearman_mean": 0.8338638791671868,
+          "top25_jaccard_mean": 0.34549600844572553
+        },
+        "per_stratum": {
+          "k562_crispr": {
+            "tau_spearman_mean": 0.8598808939729727,
+            "top25_jaccard_mean": 0.42444206733535284
+          },
+          "k562_drugs": {
+            "tau_spearman_mean": 0.9289225659763769,
+            "top25_jaccard_mean": 0.5582073711940231
+          },
+          "tahoe_solid": {
+            "tau_spearman_mean": 0.9803623318202284,
+            "top25_jaccard_mean": 0.7388253470892162
+          }
+        },
+        "tau_pearson_mean": 0.9472273580120679,
+        "tau_spearman_mean": 0.9408341144976217,
+        "top10_overlap_mean": 0.6580000000000001,
+        "top25_jaccard_mean": 0.6217632983698855,
+        "top25_rbo_09_mean": 0.6389651427594147
+      },
+      "generation_quality": {
+        "n_errors": 0,
+        "n_perturbations_complete": 50,
+        "n_records_loaded": 100,
+        "syntax_valid_rate": 0.9965772179627601,
+        "total_generated_tokens": 248347,
+        "total_parsed_tokens": 124168,
+        "vocab_valid_rate": 0.9950228722376135
+      },
+      "primary_pds_residual_delta": {
+        "center_stratum_mean": false,
+        "n_perturbations_total": 50,
+        "per_stratum": {
+          "k562_crispr": {
+            "n_perturbations": 10,
+            "pds_cosine": 0.9888888888888889,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.9,
+            "pds_l1": 0.8555555555555555,
+            "pds_l1_median": 0.9444444444444444,
+            "pds_l1_top1_accuracy": 0.5
+          },
+          "k562_drugs": {
+            "n_perturbations": 15,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9904761904761905,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.9333333333333333
+          },
+          "tahoe_solid": {
+            "n_perturbations": 25,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9983333333333333,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.96
+          }
+        },
+        "weighted_mean_pds_cosine": 0.9977777777777778,
+        "weighted_mean_pds_l1": 0.9674206349206349,
+        "weighted_top1_accuracy_cosine": 0.98,
+        "weighted_top1_accuracy_l1": 0.86
+      },
+      "secondary_diagnostic_pooled_lfc_with_mean_delta_bias": {
+        "collapsed_zero_residual_model_pds_cosine": 0.6726530612244898,
+        "collapsed_zero_residual_model_pds_l1": 0.6730612244897959,
+        "pooled_lfc_pds_cosine": 0.999591836734694,
+        "pooled_lfc_pds_l1": 0.9877551020408163,
+        "warning": "BIASED DIAGNOSTIC ONLY (NOT A GATE 5 METRIC): pooling uncentered predicted_lfc = (baseline - ctrl) + residual_delta across the 3 strata on shared_18127 leaks stratum-specific mean_delta_global shifts (b - c), giving a collapsed zero-residual model PDS_L1=0.6731 / PDS_cos=0.6727 instead of 0.500 chance."
+      },
+      "secondary_pds_stratum_centered_lfc": {
+        "center_stratum_mean": true,
+        "n_perturbations_total": 50,
+        "per_stratum": {
+          "k562_crispr": {
+            "n_perturbations": 10,
+            "pds_cosine": 0.9777777777777779,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 0.8,
+            "pds_l1": 0.888888888888889,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.6
+          },
+          "k562_drugs": {
+            "n_perturbations": 15,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9904761904761905,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.9333333333333333
+          },
+          "tahoe_solid": {
+            "n_perturbations": 25,
+            "pds_cosine": 1.0,
+            "pds_cosine_median": 1.0,
+            "pds_cosine_top1_accuracy": 1.0,
+            "pds_l1": 0.9983333333333333,
+            "pds_l1_median": 1.0,
+            "pds_l1_top1_accuracy": 0.96
+          }
+        },
+        "weighted_mean_pds_cosine": 0.9955555555555555,
+        "weighted_mean_pds_l1": 0.9740873015873015,
+        "weighted_top1_accuracy_cosine": 0.96,
+        "weighted_top1_accuracy_l1": 0.88
+      },
+      "stage1_ordinal": {
+        "per_repeat_diagnostic": {
+          "n_repeat_pairs": 100,
+          "per_repeat_top50_rbo_09_norm_mean": 0.4211058998044589,
+          "per_repeat_top50_rbo_09_raw_mean": 0.41893561465839063,
+          "per_repeat_top50_signed_jaccard_mean": 0.37930135421515715
+        },
+        "per_stratum": {
+          "k562_crispr": {
+            "top150_signed_jaccard_mean": 0.4010212034000732,
+            "top50_rbo_09_norm_mean": 0.26390423203380403,
+            "top50_rbo_09_raw_mean": 0.26254412894564144,
+            "top50_signed_jaccard_mean": 0.2936466753122621,
+            "w_bar_pearson_mean": 0.723930065078146,
+            "w_bar_spearman_mean": 0.6939692140949208
+          },
+          "k562_drugs": {
+            "top150_signed_jaccard_mean": 0.5001967421707473,
+            "top50_rbo_09_norm_mean": 0.45839880270135347,
+            "top50_rbo_09_raw_mean": 0.45603631831692604,
+            "top50_signed_jaccard_mean": 0.40312271229711566,
+            "w_bar_pearson_mean": 0.7416103371799033,
+            "w_bar_spearman_mean": 0.6377202862378032
+          },
+          "tahoe_solid": {
+            "top150_signed_jaccard_mean": 0.6240681693197633,
+            "top50_rbo_09_norm_mean": 0.5151720875328237,
+            "top50_rbo_09_raw_mean": 0.5125170064005937,
+            "top50_signed_jaccard_mean": 0.49493971533877534,
+            "w_bar_pearson_mean": 0.9157743971584468,
+            "w_bar_spearman_mean": 0.9137911846975517
+          }
+        },
+        "top150_signed_jaccard_mean": 0.5422973479911204,
+        "top150_signed_jaccard_median": 0.5464328417696294,
+        "top150_signed_jaccard_std": 0.14333158794820533,
+        "top50_rbo_09_norm_mean": 0.4478865309835788,
+        "top50_rbo_09_norm_median": 0.4579573444233792,
+        "top50_rbo_09_norm_std": 0.1730849030673694,
+        "top50_rbo_09_raw_mean": 0.445578224484503,
+        "top50_rbo_09_raw_median": 0.45559713521567996,
+        "top50_rbo_09_raw_std": 0.17219286238517945,
+        "top50_signed_jaccard_mean": 0.4271360064209748,
+        "top50_signed_jaccard_median": 0.42857142857142855,
+        "top50_signed_jaccard_std": 0.12661717895079092,
+        "w_bar_pearson_mean": 0.8251563127488235,
+        "w_bar_pearson_median": 0.8460259307707197,
+        "w_bar_pearson_std": 0.12237029345178914,
+        "w_bar_spearman_mean": 0.7870055210391009,
+        "w_bar_spearman_median": 0.8651072484301485,
+        "w_bar_spearman_std": 0.17775042316029188
+      }
+    }
+  },
+  "cross_engine_diagnostic_bf16_transformers_vs_s2b_vllm": {
+    "downstream_tau_spearman_mean": 0.9443405001803437,
+    "downstream_top25_jaccard_mean": 0.5828298948085412,
+    "n_perturbations_matched": 50,
+    "note": "Zero-GPU-cost cross-engine diagnostic comparing Gate 5 bf16_ref (transformers==5.25.0) against S2B v0.1 index vectors (vllm==0.34.0, n_repeats=5). Differences include both engine variance and repeat-count variance.",
+    "stage1_top50_rbo_09_norm_mean": 0.42994024398697656,
+    "stage1_top50_signed_jaccard_mean": 0.41244854632531336,
+    "stage1_w_bar_pearson_mean": 0.8604683137663853,
+    "stage1_w_bar_spearman_mean": 0.7968186879767057,
+    "stage2_predicted_lfc_pearson_full_mean": 0.8775286443268732,
+    "stage2_predicted_lfc_spearman_full_mean": 0.9003896708268097,
+    "stratum_centered_lfc_pds": {
+      "center_stratum_mean": true,
+      "n_perturbations_total": 50,
+      "per_stratum": {
+        "k562_crispr": {
+          "n_perturbations": 10,
+          "pds_cosine": 0.9222222222222222,
+          "pds_cosine_median": 1.0,
+          "pds_cosine_top1_accuracy": 0.9,
+          "pds_l1": 0.9,
+          "pds_l1_median": 1.0,
+          "pds_l1_top1_accuracy": 0.9
+        },
+        "k562_drugs": {
+          "n_perturbations": 15,
+          "pds_cosine": 1.0,
+          "pds_cosine_median": 1.0,
+          "pds_cosine_top1_accuracy": 1.0,
+          "pds_l1": 1.0,
+          "pds_l1_median": 1.0,
+          "pds_l1_top1_accuracy": 1.0
+        },
+        "tahoe_solid": {
+          "n_perturbations": 25,
+          "pds_cosine": 1.0,
+          "pds_cosine_median": 1.0,
+          "pds_cosine_top1_accuracy": 1.0,
+          "pds_l1": 1.0,
+          "pds_l1_median": 1.0,
+          "pds_l1_top1_accuracy": 1.0
+        }
+      },
+      "weighted_mean_pds_cosine": 0.9844444444444445,
+      "weighted_mean_pds_l1": 0.98,
+      "weighted_top1_accuracy_cosine": 0.98,
+      "weighted_top1_accuracy_l1": 0.98
+    }
+  },
+  "gate5_decision": {
+    "evaluations": {
+      "int8": {
+        "delta_spearman_retention_vs_ceiling": 0.9926352375174845,
+        "greedy_smoke_concordance": {
+          "mean_exact_prefix_match_genes": 1.6666666666666667,
+          "mean_exact_prefix_match_tokens": 4.333333333333333,
+          "mean_token_position_agreement": 0.5677083333333334,
+          "mean_top50_rbo_09_norm": 0.7685587925246248,
+          "mean_top50_rbo_09_raw": 0.7645978132743436,
+          "mean_top50_signed_jaccard": 0.5981044565436581,
+          "per_prompt": [
+            {
+              "branch": "tahoe_native",
+              "exact_prefix_match_genes": 1,
+              "exact_prefix_match_ratio": 0.0234375,
+              "exact_prefix_match_tokens": 3,
+              "name": "imatinib",
+              "q_n_signed_genes": 64,
+              "q_n_token_ids": 128,
+              "ref_n_signed_genes": 64,
+              "ref_n_token_ids": 128,
+              "token_position_agreement": 0.578125,
+              "top50_rbo_09_norm": 0.781517435121429,
+              "top50_rbo_09_raw": 0.777489669940212,
+              "top50_signed_jaccard": 0.7543859649122807
+            },
+            {
+              "branch": "tahoe_renorm",
+              "exact_prefix_match_genes": 1,
+              "exact_prefix_match_ratio": 0.0234375,
+              "exact_prefix_match_tokens": 3,
+              "name": "imatinib",
+              "q_n_signed_genes": 64,
+              "q_n_token_ids": 128,
+              "ref_n_signed_genes": 64,
+              "ref_n_token_ids": 128,
+              "token_position_agreement": 0.5546875,
+              "top50_rbo_09_norm": 0.6758942484025597,
+              "top50_rbo_09_raw": 0.6724108413823725,
+              "top50_signed_jaccard": 0.7241379310344828
+            },
+            {
+              "branch": "k562_crispr",
+              "exact_prefix_match_genes": 3,
+              "exact_prefix_match_ratio": 0.0546875,
+              "exact_prefix_match_tokens": 7,
+              "name": "ABL1",
+              "q_n_signed_genes": 64,
+              "q_n_token_ids": 128,
+              "ref_n_signed_genes": 64,
+              "ref_n_token_ids": 128,
+              "token_position_agreement": 0.5703125,
+              "top50_rbo_09_norm": 0.8482646940498856,
+              "top50_rbo_09_raw": 0.8438929285004465,
+              "top50_signed_jaccard": 0.3157894736842105
+            }
+          ]
+        },
+        "passes_literal_gate5": false,
+        "passes_literal_pds": true,
+        "passes_literal_rbo": false,
+        "passes_relative_ceiling_gate": true,
+        "pds_cosine_retention_vs_ceiling": 0.9978027246214692,
+        "pds_l1_retention_vs_ceiling": 0.9950682698186264,
+        "primary_pds_cosine": 0.9911111111111112,
+        "primary_pds_l1": 0.9688095238095238,
+        "rbo_retention_vs_ceiling": 0.9978831146533402,
+        "residual_delta_spearman_emitted_degs": 0.6711410690104863,
+        "top50_rbo_09_norm": 0.47683073398276143
+      },
+      "nf4": {
+        "delta_spearman_retention_vs_ceiling": 0.9978297223186616,
+        "greedy_smoke_concordance": {
+          "mean_exact_prefix_match_genes": 0.6666666666666666,
+          "mean_exact_prefix_match_tokens": 2.3333333333333335,
+          "mean_token_position_agreement": 0.5442708333333334,
+          "mean_top50_rbo_09_norm": 0.5218767418293401,
+          "mean_top50_rbo_09_raw": 0.5191871064160232,
+          "mean_top50_signed_jaccard": 0.31459662178124265,
+          "per_prompt": [
+            {
+              "branch": "tahoe_native",
+              "exact_prefix_match_genes": 1,
+              "exact_prefix_match_ratio": 0.0234375,
+              "exact_prefix_match_tokens": 3,
+              "name": "imatinib",
+              "q_n_signed_genes": 64,
+              "q_n_token_ids": 128,
+              "ref_n_signed_genes": 64,
+              "ref_n_token_ids": 128,
+              "token_position_agreement": 0.578125,
+              "top50_rbo_09_norm": 0.7445318179608544,
+              "top50_rbo_09_raw": 0.740694668336387,
+              "top50_signed_jaccard": 0.5625
+            },
+            {
+              "branch": "tahoe_renorm",
+              "exact_prefix_match_genes": 1,
+              "exact_prefix_match_ratio": 0.0234375,
+              "exact_prefix_match_tokens": 3,
+              "name": "imatinib",
+              "q_n_signed_genes": 64,
+              "q_n_token_ids": 128,
+              "ref_n_signed_genes": 64,
+              "ref_n_token_ids": 128,
+              "token_position_agreement": 0.5390625,
+              "top50_rbo_09_norm": 0.5673396781200204,
+              "top50_rbo_09_raw": 0.5644157369527966,
+              "top50_signed_jaccard": 0.17647058823529413
+            },
+            {
+              "branch": "k562_crispr",
+              "exact_prefix_match_genes": 0,
+              "exact_prefix_match_ratio": 0.0078125,
+              "exact_prefix_match_tokens": 1,
+              "name": "ABL1",
+              "q_n_signed_genes": 64,
+              "q_n_token_ids": 128,
+              "ref_n_signed_genes": 64,
+              "ref_n_token_ids": 128,
+              "token_position_agreement": 0.515625,
+              "top50_rbo_09_norm": 0.2537587294071455,
+              "top50_rbo_09_raw": 0.25245091395888597,
+              "top50_signed_jaccard": 0.20481927710843373
+            }
+          ]
+        },
+        "passes_literal_gate5": false,
+        "passes_literal_pds": true,
+        "passes_literal_rbo": false,
+        "passes_relative_ceiling_gate": true,
+        "pds_cosine_retention_vs_ceiling": 1.0045144021413446,
+        "pds_l1_retention_vs_ceiling": 0.9936417362950887,
+        "primary_pds_cosine": 0.9977777777777778,
+        "primary_pds_l1": 0.9674206349206349,
+        "rbo_retention_vs_ceiling": 0.9373104011482013,
+        "residual_delta_spearman_emitted_degs": 0.6746531668593795,
+        "top50_rbo_09_norm": 0.4478865309835788
+      }
+    },
+    "literal_gate5_recommendation": "bf16_only",
+    "rationale": "At official sampling temperature=0.7, the bf16-vs-bf16 stochastic ceiling itself achieves Top-50 RBO_0.9=0.4778 (< literal 0.75 threshold), making literal RBO>=0.75 mathematically unattainable under stochastic sampling. Literal Gate 5 yields 'bf16_only', whereas relative stochastic-ceiling retention (>=90% of bf16 ceiling on PDS, RBO, and delta-Spearman) yields 'nf4'. See greedy_smoke_concordance for noise-free head/PLE fidelity. Caveat: on the k562_crispr stratum, nf4 shows ordinal-head dispersion (Top-50 RBO_0.9=0.2639, 71.2% of bf16 ceiling 0.3709 (greedy ABL1 RBO=0.254 vs int8=0.848)); recommend nf4 as default local small-molecule quantization (12-16 GB GPU) with mandatory BNB_SKIP_MODULES and precision_warning, int8 for high-fidelity local CRISPRi, and bf16 for >=24 GB or publication runs.",
+    "recommended_local_quantization": "nf4",
+    "relative_ceiling_recommendation": "nf4",
+    "stochastic_ceiling_bf16_vs_bf16": {
+      "ceiling_below_literal_rbo_075": true,
+      "primary_pds_cosine": 0.993293650793651,
+      "primary_pds_l1": 0.9736111111111111,
+      "residual_delta_spearman_emitted_degs": 0.6761205361689214,
+      "top50_rbo_09_norm": 0.47784227128485895
+    },
+    "thresholds": {
+      "literal_rbo_threshold": 0.75,
+      "min_retention_ratio": 0.9
+    }
+  },
+  "provenance": {
+    "benchmark": "PhenoCel Gate 5 Quantization Benchmark (bf16 vs int8 vs nf4)",
+    "bnb_skip_modules": [
+      "lm_head",
+      "embed_tokens",
+      "embed_tokens_per_layer",
+      "per_layer_model_projection",
+      "per_layer_input_gate",
+      "per_layer_projection"
+    ],
+    "concentration_um": 0.5,
+    "index_version": "v0.1",
+    "max_new_tokens": 4096,
+    "metric_contract_note": "Global absolute-expression Pearson is strictly prohibited and omitted. Primary PDS is computed intra-stratum on Stage 2 residual_delta (collapsed-model chance = 0.500 exact).",
+    "model_id": "google/cellgemma-e4b",
+    "model_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+    "n_perturbations": 50,
+    "n_repeats": 2,
+    "sampling_params": {
+      "do_sample": true,
+      "independent_seeds_per_config": true,
+      "temperature": 0.7,
+      "top_k": 64,
+      "top_p": 0.95
+    },
+    "stratum_counts": {
+      "k562_crispr": 10,
+      "k562_drugs": 15,
+      "tahoe_solid": 25
+    },
+    "timestamp_utc": "2026-12-04T04:37:27.061346+00:00"
+  },
+  "run_telemetry": {
+    "containers": {
+      "bf16": {
+        "audit_passed": true,
+        "configs": {
+          "bf16_ceiling": {
+            "batch_size_requested": 25,
+            "completed_this_run": 100,
+            "config_name": "bf16_ceiling",
+            "errors_this_run": 0,
+            "generation_wall_time_s": 1145.6246474850002,
+            "n_batches": 4,
+            "n_total_tasks": 100,
+            "skipped_resumed": 0,
+            "status": "ok",
+            "tokens_per_s": 216.26193233874525,
+            "total_generated_tokens": 247755
+          },
+          "bf16_ref": {
+            "batch_size_requested": 25,
+            "completed_this_run": 100,
+            "config_name": "bf16_ref",
+            "errors_this_run": 0,
+            "generation_wall_time_s": 992.740249169,
+            "n_batches": 4,
+            "n_total_tasks": 100,
+            "skipped_resumed": 0,
+            "status": "ok",
+            "tokens_per_s": 232.59054943454015,
+            "total_generated_tokens": 230902
+          }
+        },
+        "gpu_name": "NVIDIA L40S",
+        "model_load_time_s": 7.480144417,
+        "package_versions": {
+          "accelerate": "1.16.0",
+          "bitsandbytes": "0.50.2",
+          "safetensors": "0.8.0",
+          "torch": "2.15.0+cu132",
+          "transformers": "5.25.0"
+        },
+        "quant_mode": "bf16",
+        "vram_model_allocated_gb": 14.399260520935059,
+        "vram_peak_allocated_gb": 34.27280807495117,
+        "vram_peak_reserved_gb": 35.150390625
+      },
+      "int8": {
+        "audit_passed": true,
+        "configs": {
+          "int8": {
+            "batch_size_requested": 25,
+            "completed_this_run": 100,
+            "config_name": "int8",
+            "errors_this_run": 0,
+            "generation_wall_time_s": 2859.3830880339997,
+            "n_batches": 4,
+            "n_total_tasks": 100,
+            "skipped_resumed": 0,
+            "status": "ok",
+            "tokens_per_s": 84.10310636807561,
+            "total_generated_tokens": 240483
+          }
+        },
+        "gpu_name": "NVIDIA L40S",
+        "model_load_time_s": 13.103881416,
+        "package_versions": {
+          "accelerate": "1.16.0",
+          "bitsandbytes": "0.50.2",
+          "safetensors": "0.8.0",
+          "torch": "2.15.0+cu132",
+          "transformers": "5.25.0"
+        },
+        "quant_mode": "int8",
+        "vram_model_allocated_gb": 10.780699729919434,
+        "vram_peak_allocated_gb": 35.63746881484985,
+        "vram_peak_reserved_gb": 36.955078125
+      },
+      "nf4": {
+        "audit_passed": true,
+        "configs": {
+          "nf4": {
+            "batch_size_requested": 25,
+            "completed_this_run": 100,
+            "config_name": "nf4",
+            "errors_this_run": 0,
+            "generation_wall_time_s": 1419.386320392,
+            "n_batches": 4,
+            "n_total_tasks": 100,
+            "skipped_resumed": 0,
+            "status": "ok",
+            "tokens_per_s": 174.967869164339,
+            "total_generated_tokens": 248347
+          }
+        },
+        "gpu_name": "NVIDIA L40S",
+        "model_load_time_s": 8.089383131999998,
+        "package_versions": {
+          "accelerate": "1.16.0",
+          "bitsandbytes": "0.50.2",
+          "safetensors": "0.8.0",
+          "torch": "2.15.0+cu132",
+          "transformers": "5.25.0"
+        },
+        "quant_mode": "nf4",
+        "vram_model_allocated_gb": 9.022734642028809,
+        "vram_peak_allocated_gb": 28.896282196044922,
+        "vram_peak_reserved_gb": 29.783203125
+      }
+    },
+    "downloaded_files": {
+      "bf16_ceiling": true,
+      "bf16_ref": true,
+      "int8": true,
+      "nf4": true
+    },
+    "estimated_gross_usd": 3.491479178441042,
+    "gpu": "L40S",
+    "n_repeats": 2,
+    "resume": true,
+    "timestamp_utc": "2026-12-04T01:12:08.236372+00:00",
+    "total_active_gpu_hours": 1.7905021427902779,
+    "total_active_gpu_seconds": 6445.8077140450005
+  },
+  "smoke_hardware_and_audit_summary": {
+    "configs": {
+      "bf16": {
+        "all_params_on_cuda0": true,
+        "audit_counts": {
+          "attn_quantized": 0,
+          "attn_total": 132,
+          "embed_bf16": 2,
+          "lm_head_bf16": 1,
+          "mlp_quantized": 0,
+          "mlp_total": 126,
+          "other_linears": 0,
+          "ple_input_gate_bf16": 42,
+          "ple_model_projection_bf16": 1,
+          "ple_projection_bf16": 42,
+          "ple_total_bf16": 85,
+          "unexpected_quantized": 0
+        },
+        "audit_passed": true,
+        "gpu_name": "NVIDIA L40S",
+        "model_load_time_s": 9.254997417999999,
+        "n_params_checked": 623,
+        "package_versions": {
+          "accelerate": "1.16.0",
+          "bitsandbytes": "0.50.2",
+          "safetensors": "0.8.0",
+          "torch": "2.15.0+cu132",
+          "transformers": "5.25.0"
+        },
+        "param_devices": {
+          "cuda:0": 623
+        },
+        "status": "ok",
+        "throughput_probe": {
+          "batch_size": 25,
+          "decode_tokens_per_sec": 354.63465857788594,
+          "error": null,
+          "min_prompt_len_in_batch": 4145,
+          "prefill_sec": 8.40662910812903,
+          "prompt_padded_len": 4914,
+          "realistic_kv_ge_3500": true,
+          "recommended_run_batch_size": 25,
+          "sec_per_step": 0.07049508387096752,
+          "status": "ok",
+          "t_1step_sec": 8.477124191999998,
+          "t_32step_sec": 10.662471791999991,
+          "vram_peak_allocated_gb": 34.27280807495117,
+          "vram_peak_reserved_gb": 35.150390625
+        },
+        "vram_model_allocated_gb": 14.399260520935059,
+        "vram_peak_allocated_gb": 34.27280807495117,
+        "vram_peak_reserved_gb": 35.150390625
+      },
+      "int8": {
+        "all_params_on_cuda0": true,
+        "audit_counts": {
+          "attn_quantized": 132,
+          "attn_total": 132,
+          "embed_bf16": 2,
+          "lm_head_bf16": 1,
+          "mlp_quantized": 126,
+          "mlp_total": 126,
+          "other_linears": 0,
+          "ple_input_gate_bf16": 42,
+          "ple_model_projection_bf16": 1,
+          "ple_projection_bf16": 42,
+          "ple_total_bf16": 85,
+          "unexpected_quantized": 0
+        },
+        "audit_passed": true,
+        "gpu_name": "NVIDIA L40S",
+        "model_load_time_s": 13.159568114,
+        "n_params_checked": 623,
+        "package_versions": {
+          "accelerate": "1.16.0",
+          "bitsandbytes": "0.50.2",
+          "safetensors": "0.8.0",
+          "torch": "2.15.0+cu132",
+          "transformers": "5.25.0"
+        },
+        "param_devices": {
+          "cuda:0": 623
+        },
+        "status": "ok",
+        "throughput_probe": {
+          "batch_size": 25,
+          "decode_tokens_per_sec": 123.22490293944077,
+          "error": null,
+          "min_prompt_len_in_batch": 4145,
+          "prefill_sec": 12.319749629290323,
+          "prompt_padded_len": 4914,
+          "realistic_kv_ge_3500": true,
+          "recommended_run_batch_size": 25,
+          "sec_per_step": 0.20288106870967731,
+          "status": "ok",
+          "t_1step_sec": 12.522630698,
+          "t_32step_sec": 18.811943827999997,
+          "vram_peak_allocated_gb": 35.63753271102905,
+          "vram_peak_reserved_gb": 36.953125
+        },
+        "vram_model_allocated_gb": 10.780699729919434,
+        "vram_peak_allocated_gb": 35.63753271102905,
+        "vram_peak_reserved_gb": 36.953125
+      },
+      "nf4": {
+        "all_params_on_cuda0": true,
+        "audit_counts": {
+          "attn_quantized": 132,
+          "attn_total": 132,
+          "embed_bf16": 2,
+          "lm_head_bf16": 1,
+          "mlp_quantized": 126,
+          "mlp_total": 126,
+          "other_linears": 0,
+          "ple_input_gate_bf16": 42,
+          "ple_model_projection_bf16": 1,
+          "ple_projection_bf16": 42,
+          "ple_total_bf16": 85,
+          "unexpected_quantized": 0
+        },
+        "audit_passed": true,
+        "gpu_name": "NVIDIA L40S",
+        "model_load_time_s": 7.500750353000001,
+        "n_params_checked": 623,
+        "package_versions": {
+          "accelerate": "1.16.0",
+          "bitsandbytes": "0.50.2",
+          "safetensors": "0.8.0",
+          "torch": "2.15.0+cu132",
+          "transformers": "5.25.0"
+        },
+        "param_devices": {
+          "cuda:0": 623
+        },
+        "status": "ok",
+        "throughput_probe": {
+          "batch_size": 25,
+          "decode_tokens_per_sec": 406.9605900792841,
+          "error": null,
+          "min_prompt_len_in_batch": 4145,
+          "prefill_sec": 8.386752378193545,
+          "prompt_padded_len": 4914,
+          "realistic_kv_ge_3500": true,
+          "recommended_run_batch_size": 25,
+          "sec_per_step": 0.06143100980645202,
+          "status": "ok",
+          "t_1step_sec": 8.448183387999997,
+          "t_32step_sec": 10.35254469200001,
+          "vram_peak_allocated_gb": 28.896282196044922,
+          "vram_peak_reserved_gb": 29.783203125
+        },
+        "vram_model_allocated_gb": 9.022734642028809,
+        "vram_peak_allocated_gb": 28.896282196044922,
+        "vram_peak_reserved_gb": 29.783203125
+      }
+    },
+    "greedy_comparison_vs_bf16": {
+      "int8": {
+        "mean_exact_prefix_match_genes": 1.6666666666666667,
+        "mean_exact_prefix_match_tokens": 4.333333333333333,
+        "mean_token_position_agreement": 0.5677083333333334,
+        "mean_top50_rbo_09_norm": 0.7685587925246248,
+        "mean_top50_rbo_09_raw": 0.7645978132743436,
+        "mean_top50_signed_jaccard": 0.5981044565436581,
+        "per_prompt": [
+          {
+            "branch": "tahoe_native",
+            "exact_prefix_match_genes": 1,
+            "exact_prefix_match_ratio": 0.0234375,
+            "exact_prefix_match_tokens": 3,
+            "name": "imatinib",
+            "q_n_signed_genes": 64,
+            "q_n_token_ids": 128,
+            "ref_n_signed_genes": 64,
+            "ref_n_token_ids": 128,
+            "token_position_agreement": 0.578125,
+            "top50_rbo_09_norm": 0.781517435121429,
+            "top50_rbo_09_raw": 0.777489669940212,
+            "top50_signed_jaccard": 0.7543859649122807
+          },
+          {
+            "branch": "tahoe_renorm",
+            "exact_prefix_match_genes": 1,
+            "exact_prefix_match_ratio": 0.0234375,
+            "exact_prefix_match_tokens": 3,
+            "name": "imatinib",
+            "q_n_signed_genes": 64,
+            "q_n_token_ids": 128,
+            "ref_n_signed_genes": 64,
+            "ref_n_token_ids": 128,
+            "token_position_agreement": 0.5546875,
+            "top50_rbo_09_norm": 0.6758942484025597,
+            "top50_rbo_09_raw": 0.6724108413823725,
+            "top50_signed_jaccard": 0.7241379310344828
+          },
+          {
+            "branch": "k562_crispr",
+            "exact_prefix_match_genes": 3,
+            "exact_prefix_match_ratio": 0.0546875,
+            "exact_prefix_match_tokens": 7,
+            "name": "ABL1",
+            "q_n_signed_genes": 64,
+            "q_n_token_ids": 128,
+            "ref_n_signed_genes": 64,
+            "ref_n_token_ids": 128,
+            "token_position_agreement": 0.5703125,
+            "top50_rbo_09_norm": 0.8482646940498856,
+            "top50_rbo_09_raw": 0.8438929285004465,
+            "top50_signed_jaccard": 0.3157894736842105
+          }
+        ]
+      },
+      "nf4": {
+        "mean_exact_prefix_match_genes": 0.6666666666666666,
+        "mean_exact_prefix_match_tokens": 2.3333333333333335,
+        "mean_token_position_agreement": 0.5442708333333334,
+        "mean_top50_rbo_09_norm": 0.5218767418293401,
+        "mean_top50_rbo_09_raw": 0.5191871064160232,
+        "mean_top50_signed_jaccard": 0.31459662178124265,
+        "per_prompt": [
+          {
+            "branch": "tahoe_native",
+            "exact_prefix_match_genes": 1,
+            "exact_prefix_match_ratio": 0.0234375,
+            "exact_prefix_match_tokens": 3,
+            "name": "imatinib",
+            "q_n_signed_genes": 64,
+            "q_n_token_ids": 128,
+            "ref_n_signed_genes": 64,
+            "ref_n_token_ids": 128,
+            "token_position_agreement": 0.578125,
+            "top50_rbo_09_norm": 0.7445318179608544,
+            "top50_rbo_09_raw": 0.740694668336387,
+            "top50_signed_jaccard": 0.5625
+          },
+          {
+            "branch": "tahoe_renorm",
+            "exact_prefix_match_genes": 1,
+            "exact_prefix_match_ratio": 0.0234375,
+            "exact_prefix_match_tokens": 3,
+            "name": "imatinib",
+            "q_n_signed_genes": 64,
+            "q_n_token_ids": 128,
+            "ref_n_signed_genes": 64,
+            "ref_n_token_ids": 128,
+            "token_position_agreement": 0.5390625,
+            "top50_rbo_09_norm": 0.5673396781200204,
+            "top50_rbo_09_raw": 0.5644157369527966,
+            "top50_signed_jaccard": 0.17647058823529413
+          },
+          {
+            "branch": "k562_crispr",
+            "exact_prefix_match_genes": 0,
+            "exact_prefix_match_ratio": 0.0078125,
+            "exact_prefix_match_tokens": 1,
+            "name": "ABL1",
+            "q_n_signed_genes": 64,
+            "q_n_token_ids": 128,
+            "ref_n_signed_genes": 64,
+            "ref_n_token_ids": 128,
+            "token_position_agreement": 0.515625,
+            "top50_rbo_09_norm": 0.2537587294071455,
+            "top50_rbo_09_raw": 0.25245091395888597,
+            "top50_signed_jaccard": 0.20481927710843373
+          }
+        ]
+      }
+    },
+    "smoke_estimated_gpu_seconds": 239.75441015799998,
+    "smoke_estimated_gross_usd": 0.12986697216891666
+  }
+}

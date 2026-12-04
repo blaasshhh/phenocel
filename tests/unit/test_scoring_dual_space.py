@@ -266,6 +266,45 @@ def test_d4_undersized_signature_flag_toggles_at_top_n(mini_tahoe_index: Context
     res_short = scorer.search(q_short, top_n=100, top_k=5)
     assert res_short.diagnostics.undersized_signature is True
     assert res_short.diagnostics.undersized_warning is not None
+    assert "tau magnitudes may be conservative." in res_short.diagnostics.undersized_warning
+
+
+def test_undersized_warning_distinguishes_xsum_conservative_vs_xcos_inflated(
+    mini_tahoe_index: ContextIndex,
+) -> None:
+    """S3B calibration: undersized ``*_xsum`` warns conservative while ``*_xcos`` warns inflated."""
+    scorer = DualSpaceScorer(mini_tahoe_index)
+    genes = mini_tahoe_index.gene_vocab
+    q_short = scorer.signature_query(genes[:15], genes[15:30])
+
+    for metric in ("stage1_xsum", "stage2_xsum"):
+        res = scorer.search(
+            q_short,
+            rank_metric=metric,  # type: ignore[arg-type]
+            top_n=150,
+            top_k=5,
+            strict_sign=False,
+        )
+        assert res.diagnostics.undersized_signature is True
+        assert res.diagnostics.undersized_warning is not None
+        assert "tau magnitudes may be conservative." in res.diagnostics.undersized_warning
+        assert "inflated" not in res.diagnostics.undersized_warning
+
+    for metric in ("stage1_xcos", "stage2_xcos"):
+        res = scorer.search(
+            q_short,
+            rank_metric=metric,  # type: ignore[arg-type]
+            top_n=150,
+            top_k=5,
+            strict_sign=False,
+        )
+        assert res.diagnostics.undersized_signature is True
+        assert res.diagnostics.undersized_warning is not None
+        assert (
+            "tau magnitudes may be inflated on short signatures due to higher cosine "
+            "variance on small gene subsets."
+        ) in res.diagnostics.undersized_warning
+        assert "conservative" not in res.diagnostics.undersized_warning
 
 
 def test_d5_mode_c_same_decoder_tau_and_target_details(mini_k562_index: ContextIndex) -> None:

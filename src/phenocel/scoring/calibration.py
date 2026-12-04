@@ -19,9 +19,9 @@ from numpy.typing import NDArray
 from phenocel.scoring.types import RankMetric
 
 SUPPORTED_TOP_NS: Final[tuple[int, ...]] = (100, 150)
-DEFAULT_TOP_N: Final[int] = 150  # Provisional default pending S3B empirical benchmark validation.
+DEFAULT_TOP_N: Final[int] = 150  # Empirically calibrated in S3B (benchmarks/results_v0.1.json).
 DEFAULT_RANK_METRIC: Final[RankMetric] = (
-    "stage1_xsum"  # Provisional default pending S3B empirical benchmark validation.
+    "stage1_xsum"  # Empirically calibrated in S3B (benchmarks/results_v0.1.json).
 )
 QUANTILE_GRID_SIZE: Final[int] = 301
 

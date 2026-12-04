@@ -43,5 +43,5 @@ Comprueba que **CLI**, **Python API**, **MCP (`phenocel-mcp`)**, **Reporte HTML*
 
 > **Regla de mantenimiento:** Registrar aquí hallazgos reales de empaquetado PyPI/`uv build`, despliegue en Hugging Face Datasets/Spaces, comportamiento de clientes MCP reales (T3 Code, Claude Desktop, Cursor) y composición con BioMCP a partir de S4A–S5.
 
-*(Vacío tras S0 — se alimenta a partir de S4A–S5.)*
+- **S3B (Sanitización de rutas portables y trazabilidad en `benchmarks/results_v0.1.json`):** En Windows, normalizar siempre las rutas en bloques `provenance` de artefactos JSON versionados a formato POSIX relativo o `~/` (`_portable_path_str`) para no exponer `C:\Users\<usuario>` en el repositorio público Apache 2.0, y propagar al JSON versionado todo contador citado en `docs/SESSION_LOG.md` (como `n_params_checked` y `smoke_estimated_gross_usd`).
 

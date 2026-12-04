@@ -981,13 +981,20 @@ class DualSpaceScorer:
         n_up_sel = int(pos_c.size)
         n_down_sel = int(neg_c.size)
         undersized = (n_up_sel < top_n) or (n_down_sel < top_n)
-        undersized_warning: str | None = (
-            f"Undersized query signature for top_n={top_n}: selected {n_up_sel} up and "
-            f"{n_down_sel} down genes (null distribution calibrated at top_n={top_n}); "
-            "tau magnitudes may be conservative."
-            if undersized
-            else None
-        )
+        if undersized:
+            bias_note = (
+                "tau magnitudes may be inflated on short signatures due to higher cosine "
+                "variance on small gene subsets."
+                if need_xcos_all
+                else "tau magnitudes may be conservative."
+            )
+            undersized_warning: str | None = (
+                f"Undersized query signature for top_n={top_n}: selected {n_up_sel} up and "
+                f"{n_down_sel} down genes (null distribution calibrated at top_n={top_n}); "
+                f"{bias_note}"
+            )
+        else:
+            undersized_warning = None
 
         # Calibrate tau against full empirical all-vs-all null BEFORE any filtering.
         if need_xcos_all:

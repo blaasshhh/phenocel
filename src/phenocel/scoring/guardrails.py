@@ -17,10 +17,10 @@ from numpy.typing import NDArray
 
 from phenocel.schemas import ToxicityAlert, ToxicitySeverity
 
-STRESS_ALERT_Z: Final[float] = 2.0  # Provisional threshold pending S3B empirical validation.
-STRESS_HIGH_Z: Final[float] = 3.0  # Provisional threshold pending S3B empirical validation.
+STRESS_ALERT_Z: Final[float] = 2.0  # Empirically calibrated in S3B (benchmarks/results_v0.1.json).
+STRESS_HIGH_Z: Final[float] = 3.0  # Empirically calibrated in S3B (benchmarks/results_v0.1.json).
 PROMISCUITY_ALERT_THRESHOLD: Final[float] = (
-    0.15  # Provisional threshold pending S3B empirical validation.
+    0.15  # Empirically calibrated in S3B (benchmarks/results_v0.1.json).
 )
 TARGET_SPECIFICITY_EPS: Final[float] = 1e-8
 
