@@ -1,4 +1,4 @@
-"""Strict DAG boundary, Zero-PyTorch, and Zero-FastMCP isolation tests for S4A layers."""
+"""Strict DAG boundary, Zero-PyTorch, and Zero-FastMCP isolation tests for S4A/S4B layers."""
 
 from __future__ import annotations
 
@@ -67,6 +67,52 @@ FORBIDDEN_INFERENCE_TOP_LEVEL: frozenset[str] = frozenset(
         "bitsandbytes",
         "huggingface_hub",
     }
+)
+
+FORBIDDEN_REPORTS_STDLIB: frozenset[str] = frozenset(
+    {
+        "socket",
+        "http",
+        "http.client",
+        "http.server",
+        "urllib.request",
+        "urllib.error",
+        "ssl",
+        "subprocess",
+        "ftplib",
+        "smtplib",
+        "poplib",
+        "imaplib",
+        "asyncio",
+        "selectors",
+        "xmlrpc",
+        "webbrowser",
+        "ctypes",
+        "multiprocessing",
+        "telnetlib",
+        "importlib",
+        "os",
+        "socketserver",
+        "wsgiref",
+    }
+)
+
+FORBIDDEN_REPORTS_SIBLINGS: frozenset[str] = frozenset(
+    {"inference", "scoring", "index", "enrichment", "mcp", "cli"}
+)
+
+REPORTS_ISOLATION_BLOCKED_DEPS: tuple[str, ...] = (
+    "numpy",
+    "scipy",
+    "pyarrow",
+    "safetensors",
+    "httpx",
+    "httpx2",
+    "huggingface_hub",
+    "typer",
+    "jinja2",
+    "biomcp",
+    *HEAVY_OR_OPTIONAL_DEPS,
 )
 
 
@@ -172,6 +218,110 @@ def test_mcp_and_cli_forbid_top_level_fastmcp_and_torch() -> None:
     )
 
 
+def _is_allowed_reports_abs_module(mod_name: str) -> bool:
+    if not mod_name:
+        return False
+    if mod_name == "urllib":
+        return False
+    if mod_name == "urllib.parse" or mod_name.startswith("urllib.parse."):
+        return True
+    if mod_name.startswith("urllib."):
+        return False
+    if _matches_any(mod_name, FORBIDDEN_REPORTS_STDLIB):
+        return False
+    if mod_name == "__future__":
+        return True
+    if mod_name in {"phenocel.schemas", "phenocel.reports"}:
+        return True
+    if mod_name.startswith(("phenocel.schemas.", "phenocel.reports.")):
+        return True
+    root = mod_name.split(".", 1)[0]
+    return root in sys.stdlib_module_names
+
+
+def test_reports_package_strict_stdlib_and_schemas_dag() -> None:
+    """``src/phenocel/reports/`` uses a strict allowlist: safe stdlib + ``phenocel.schemas``."""
+    reports_dir = SRC_PKG / "reports"
+    py_files = sorted(reports_dir.rglob("*.py"))
+    assert py_files, "Expected at least one Python file under src/phenocel/reports/"
+
+    violations: list[str] = []
+    for py_file in py_files:
+        rel_name = py_file.relative_to(reports_dir).as_posix()
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if not _is_allowed_reports_abs_module(alias.name):
+                        violations.append(f"{rel_name}:{node.lineno}: import {alias.name}")
+            elif isinstance(node, ast.ImportFrom):
+                mod = node.module or ""
+                if node.level > 0:
+                    root_mod = mod.split(".", 1)[0] if mod else ""
+                    alias_names = {a.name for a in node.names}
+                    if node.level >= 2:
+                        violations.append(
+                            f"{rel_name}:{node.lineno}: relative import level={node.level} ({mod})"
+                        )
+                    elif root_mod in FORBIDDEN_REPORTS_SIBLINGS or (
+                        not mod and alias_names & FORBIDDEN_REPORTS_SIBLINGS
+                    ):
+                        violations.append(
+                            f"{rel_name}:{node.lineno}: forbidden sibling escape ({mod})"
+                        )
+                    continue
+
+                if mod == "phenocel":
+                    for alias in node.names:
+                        if alias.name not in {"schemas", "reports"}:
+                            violations.append(
+                                f"{rel_name}:{node.lineno}: from phenocel import {alias.name}"
+                            )
+                elif mod == "urllib":
+                    for alias in node.names:
+                        if alias.name != "parse":
+                            violations.append(
+                                f"{rel_name}:{node.lineno}: from urllib import {alias.name}"
+                            )
+                elif not _is_allowed_reports_abs_module(mod):
+                    violations.append(f"{rel_name}:{node.lineno}: from {mod} import ...")
+
+    assert not violations, f"Strict DAG violations in reports/: {violations}"
+
+
+def test_subprocess_reports_isolated_stdlib_and_schemas_only(tmp_path: Path) -> None:
+    """Import & run ``phenocel.reports.render_html_report`` with all non-schema deps blocked."""
+    out_html = tmp_path / "isolated_report.html"
+    prelude = _blocked_meta_path_prelude(REPORTS_ISOLATION_BLOCKED_DEPS)
+    script = (
+        prelude
+        + "from pathlib import Path\n"
+        + "import phenocel.reports\n"
+        + "import phenocel.reports.html_export as html_export\n"
+        + f"out = Path({str(out_html)!r})\n"
+        + "written = html_export.render_html_report([], out, title='Isolated Test')\n"
+        + "assert Path(written) == out\n"
+        + f"blocked = {set(REPORTS_ISOLATION_BLOCKED_DEPS)!r}\n"
+        + "loaded = sorted(m for m in sys.modules if m.split('.', 1)[0] in blocked)\n"
+        + "assert not loaded, f'Blocked deps loaded: {loaded}'\n"
+        + "print('REPORTS_ISOLATED_OK')\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"STDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
+    assert "REPORTS_ISOLATED_OK" in proc.stdout
+    assert out_html.is_file()
+    raw = out_html.read_bytes()
+    assert b"\r\n" not in raw
+    text = raw.decode("utf-8")
+    assert "Isolated Test" in text
+    assert "Research-Use-Only" in text
+
+
 def _blocked_meta_path_prelude(blocked: tuple[str, ...]) -> str:
     return (
         "import sys\n"
@@ -188,11 +338,12 @@ def _blocked_meta_path_prelude(blocked: tuple[str, ...]) -> str:
 
 def test_subprocess_core_imports_and_cli_run_without_fastmcp_or_torch(
     synthetic_indices_root: Path,
+    tmp_path: Path,
 ) -> None:
     """Block fastmcp/mcp/uvicorn/starlette/torch/etc. via sys.meta_path and run core + CLI."""
     prelude = _blocked_meta_path_prelude(HEAVY_OR_OPTIONAL_DEPS)
 
-    # 1) Core package and CLI imports succeed cleanly with zero blocked deps loaded.
+    # 1) Core package and CLI imports succeed cleanly with zero blocked deps or eager reports.
     import_script = (
         prelude
         + "import phenocel\n"
@@ -204,6 +355,8 @@ def test_subprocess_core_imports_and_cli_run_without_fastmcp_or_torch(
         + "import phenocel.cli\n"
         + f"loaded = [m for m in {list(HEAVY_OR_OPTIONAL_DEPS)!r} if m in sys.modules]\n"
         + "assert not loaded, f'Blocked deps loaded: {loaded}'\n"
+        + "assert 'phenocel.reports' not in sys.modules, 'phenocel.reports imported eagerly!'\n"
+        + "assert 'phenocel.reports.html_export' not in sys.modules, 'html_export eager!'\n"
         + "print('IMPORTS_OK')\n"
     )
     proc_imp = subprocess.run(
@@ -264,6 +417,7 @@ def test_subprocess_core_imports_and_cli_run_without_fastmcp_or_torch(
             "json",
         ],
     ]
+    saved_search_json = tmp_path / "isolated_search.json"
     for argv in cli_commands:
         cmd_script = (
             prelude
@@ -283,6 +437,44 @@ def test_subprocess_core_imports_and_cli_run_without_fastmcp_or_torch(
         payload = json.loads(proc.stdout)
         assert "provenance" in payload
         assert "research_use_only_notice" in payload
+        if argv[0] == "search":
+            saved_search_json.write_text(proc.stdout, encoding="utf-8", newline="\n")
+
+    # 2b) Run `phenocel export-report` in the same deps-blocked isolated subprocess.
+    exported_html = tmp_path / "isolated_export.html"
+    export_argv = [
+        "export-report",
+        "--input",
+        str(saved_search_json),
+        "--output",
+        str(exported_html),
+        "--title",
+        "Isolated CLI Export",
+        "--format",
+        "json",
+    ]
+    export_script = (
+        prelude
+        + "import phenocel.cli as cli_mod\n"
+        + f"sys.argv = ['phenocel', *{export_argv!r}]\n"
+        + "cli_mod.main()\n"
+    )
+    proc_export = subprocess.run(
+        [sys.executable, "-c", export_script],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_export.returncode == 0, (
+        f"CLI export-report failed:\nSTDOUT: {proc_export.stdout}\nSTDERR: {proc_export.stderr}"
+    )
+    export_payload = json.loads(proc_export.stdout)
+    assert export_payload["provenance_summary"]["model_id"] == "google/cellgemma-e4b"
+    assert "research_use_only_notice" in export_payload
+    assert exported_html.is_file()
+    raw_exported = exported_html.read_bytes()
+    assert b"\r\n" not in raw_exported
+    assert "Isolated CLI Export" in raw_exported.decode("utf-8")
 
     # 3) Run `phenocel serve-mcp` without fastmcp -> clean exit code 2 with install instructions.
     serve_script = (

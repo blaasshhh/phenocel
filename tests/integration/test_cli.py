@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -528,7 +531,7 @@ def test_cli_export_report_without_and_with_renderer(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Verify ``phenocel export-report`` exits 2 without S4B renderer and 0 with renderer."""
+    """Verify ``phenocel export-report`` real HTML E2E, custom renderer, and S4B exit code 2."""
     # Generate a real ScreeningResponse JSON input via CLI first.
     res_search = runner.invoke(
         cli_mod.app,
@@ -548,48 +551,116 @@ def test_cli_export_report_without_and_with_renderer(
         ],
     )
     assert res_search.exit_code == 0
+    screening = ScreeningResponse.model_validate_json(res_search.stdout)
     in_json = tmp_path / "screening.json"
     in_json.write_text(res_search.stdout, encoding="utf-8", newline="\n")
-    out_html = tmp_path / "dossier.html"
 
-    # Without S4B renderer -> exit code 2 with clear S4B message.
-    res_s4b = runner.invoke(
-        cli_mod.app,
-        ["export-report", "--input", str(in_json), "--output", str(out_html)],
+    # Generate a real offline ExplainMatchResponse JSON file to embed via --explanation.
+    svc_explain = PhenoCelService(
+        registry=IndexRegistry(root=integration_indices_root, offline=True),
+        offline=True,
     )
-    assert res_s4b.exit_code == 2
-    assert "S4B" in res_s4b.stderr
+    try:
+        explained = asyncio.run(
+            svc_explain.explain_match(
+                candidate_id=screening.results[0].name,
+                gene_symbol="ABL1",
+                context_id="k562_aligned",
+                enrichment_provider="enrichr",
+                include_literature=True,
+            )
+        )
+    finally:
+        svc_explain.close()
+    explain_json = tmp_path / "explain.json"
+    explain_json.write_text(explained.model_dump_json(indent=2), encoding="utf-8", newline="\n")
 
-    # With injected renderer -> exit code 0 and HTML created.
-    captured: list[dict[str, Any]] = []
-    monkeypatch.setattr(
-        cli_mod,
-        "_build_service",
-        lambda **kw: PhenoCelService(
-            registry=IndexRegistry(root=integration_indices_root, offline=True),
-            report_renderer=make_stub_report_renderer(captured),
-            offline=True,
-        ),
-    )
-    res_ok = runner.invoke(
+    # 1) Default real HTML export E2E without stub (with --explanation embedded).
+    real_html = tmp_path / "real_dossier.html"
+    res_real = runner.invoke(
         cli_mod.app,
         [
             "export-report",
             "--input",
             str(in_json),
+            "--explanation",
+            str(explain_json),
             "--output",
-            str(out_html),
+            str(real_html),
             "--title",
-            "CLI Dossier",
+            "Real CLI Explained Dossier",
             "--format",
             "json",
         ],
     )
+    assert res_real.exit_code == 0, res_real.stderr
+    exported_real = ExportReportResponse.model_validate_json(res_real.stdout)
+    assert Path(exported_real.output_path) == real_html
+    assert exported_real.n_results == len(screening.results)
+    assert exported_real.context_id == "k562_aligned"
+    assert exported_real.provenance_summary["model_id"] == "google/cellgemma-e4b"
+    assert exported_real.research_use_only_notice == RESEARCH_USE_ONLY_NOTICE
+    assert real_html.is_file()
+    raw_real = real_html.read_bytes()
+    assert b"\r\n" not in raw_real
+    text_real = raw_real.decode("utf-8")
+    assert "Real CLI Explained Dossier" in text_real
+    assert RESEARCH_USE_ONLY_NOTICE in text_real
+    assert "google/cellgemma-e4b" in text_real
+    assert "string-db.org/cgi/network" in text_real
+    assert "%0d" in text_real
+    assert "species=9606" in text_real
+    assert screening.results[0].name in text_real
+    assert "offline" in text_real.lower()
+    for pat in (
+        re.compile(r"<script\b[^>]*\bsrc\s*=\s*['\"]?https?:", re.IGNORECASE),
+        re.compile(r"<link\b[^>]*\bhref\s*=\s*['\"]?https?:", re.IGNORECASE),
+        re.compile(r"<img\b[^>]*\bsrc\s*=\s*['\"]?https?:", re.IGNORECASE),
+    ):
+        assert pat.search(text_real) is None
+
+    # 2) With injected custom report_renderer -> exit code 0 and HTML created.
+    out_html = tmp_path / "dossier.html"
+    captured: list[dict[str, Any]] = []
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            cli_mod,
+            "_build_service",
+            lambda **kw: PhenoCelService(
+                registry=IndexRegistry(root=integration_indices_root, offline=True),
+                report_renderer=make_stub_report_renderer(captured),
+                offline=True,
+            ),
+        )
+        res_ok = runner.invoke(
+            cli_mod.app,
+            [
+                "export-report",
+                "--input",
+                str(in_json),
+                "--output",
+                str(out_html),
+                "--title",
+                "CLI Dossier",
+                "--format",
+                "json",
+            ],
+        )
     assert res_ok.exit_code == 0, res_ok.stderr
     exported = ExportReportResponse.model_validate_json(res_ok.stdout)
     assert Path(exported.output_path) == out_html
     assert out_html.is_file()
     assert len(captured) == 1
+
+    # 3) Defensive exit code 2 ("S4B") branch when html_export cannot be imported.
+    with monkeypatch.context() as mp:
+        mp.setitem(sys.modules, "phenocel.reports.html_export", None)
+        res_s4b = runner.invoke(
+            cli_mod.app,
+            ["export-report", "--input", str(in_json), "--output", str(tmp_path / "s4b.html")],
+        )
+    assert res_s4b.exit_code == 2
+    assert "S4B" in res_s4b.stderr
 
 
 def test_cli_index_status_and_pull(

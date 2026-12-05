@@ -1,0 +1,1834 @@
+{
+  "schema_version": "s4b_mcp_biomcp_e2e.v1",
+  "generated_utc": "2026-12-05T00:36:14.981704+00:00",
+  "gpu_cost_usd": 0.0,
+  "torch_imported": false,
+  "environment": {
+    "python": "3.12.10",
+    "platform": "win32",
+    "phenocel": "0.1.0",
+    "fastmcp": "4.2.6",
+    "mcp": "2.3.0",
+    "uvicorn": "0.55.0",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.4",
+    "biomcp_package": "biomcp-python==0.7.3"
+  },
+  "inputs": {
+    "index_root": ".cache/indices",
+    "cohorts_file": "benchmarks/s3c_mode_b_cohorts_v0.1.json",
+    "reports_dir": ".cache/s4b/reports",
+    "timeout_s": 30.0,
+    "skip_biomcp": false
+  },
+  "surface_1_stdio_offline": {
+    "transport": "stdio",
+    "offline": true,
+    "tools": [
+      "search_phenocopies",
+      "reverse_disease_signature",
+      "find_target_modulators",
+      "simulate_perturbation",
+      "explain_match",
+      "export_report"
+    ],
+    "static_resources": [
+      "phenocel://indices/catalog",
+      "phenocel://docs/contexts",
+      "phenocel://docs/interpretation-guardrails",
+      "phenocel://docs/biomcp-recipes"
+    ],
+    "resource_templates": [
+      "phenocel://contexts/{context_id}/metadata"
+    ],
+    "catalog_summary": {
+      "index_version": "v0.1",
+      "repo_id": null,
+      "offline": true,
+      "contexts": [
+        {
+          "context_id": "tahoe_solid",
+          "local_complete": true,
+          "integrity_sizes_ok": true,
+          "missing_files": [],
+          "n_perturbations": 2763,
+          "n_drugs": 2763,
+          "n_crispr": 0,
+          "n_genes": 19720
+        },
+        {
+          "context_id": "k562_aligned",
+          "local_complete": true,
+          "integrity_sizes_ok": true,
+          "missing_files": [],
+          "n_perturbations": 3191,
+          "n_drugs": 2763,
+          "n_crispr": 428,
+          "n_genes": 18127
+        }
+      ]
+    },
+    "queries": {
+      "mode_a_mtor": {
+        "mode": "mode_a_phenocopy",
+        "context_id": "k562_aligned",
+        "latency_ms": 341.02,
+        "n_results": 5,
+        "top1_perturbation_id": "drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+        "top1_name": "sirolimus",
+        "top1_tau_score": 93.100822,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+            "name": "sirolimus",
+            "tau_score": 93.1008,
+            "stage1_xsum": 27.5976,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0022,
+            "viability_stress_score": -0.683,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "mTOR inhibitor",
+            "inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](O)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_BUROJSBIWGDYCN-GAUTUEMISA-N",
+            "name": "deforolimus",
+            "tau_score": 93.0871,
+            "stage1_xsum": 30.7111,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0169,
+            "viability_stress_score": -0.7961,
+            "toxicity_severity": "none",
+            "clinical_phase": "Phase 3",
+            "moa": "mTOR inhibitor",
+            "inchikey": "BUROJSBIWGDYCN-GAUTUEMISA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](OP(C)(C)=O)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_CGTADGCBEXYWNE-JUKNQOCSSA-N",
+            "name": "zotarolimus",
+            "tau_score": 90.0155,
+            "stage1_xsum": 29.2077,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0091,
+            "viability_stress_score": -0.7972,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "mTOR inhibitor",
+            "inchikey": "CGTADGCBEXYWNE-JUKNQOCSSA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@H](n3cnnn3)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_CBPNZQVSJQDFBE-FUXHJELOSA-N",
+            "name": "temsirolimus",
+            "tau_score": 87.9995,
+            "stage1_xsum": 27.6143,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0028,
+            "viability_stress_score": -1.2052,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "mTOR inhibitor",
+            "inchikey": "CBPNZQVSJQDFBE-FUXHJELOSA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](OC(=O)C(C)(CO)CO)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_MXFWWQICDIZSOA-QGZVFWFLSA-N",
+            "name": "talinolol",
+            "tau_score": 85.1641,
+            "stage1_xsum": 26.5993,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0085,
+            "viability_stress_score": -0.5774,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "adrenergic receptor antagonist",
+            "inchikey": "MXFWWQICDIZSOA-QGZVFWFLSA-N",
+            "smiles_canonical": "CC(C)(C)NC[C@@H](O)COc1ccc(NC(=O)NC2CCCCC2)cc1"
+          }
+        ],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "k562_aligned",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_a_abl1": {
+        "mode": "mode_a_phenocopy",
+        "context_id": "k562_aligned",
+        "latency_ms": 54.58,
+        "n_results": 10,
+        "top1_perturbation_id": "drug_YBGZDTIWKVFICR-NRMKIYEFSA-N",
+        "top1_name": "octinoxate",
+        "top1_tau_score": 99.407264,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_YBGZDTIWKVFICR-NRMKIYEFSA-N",
+            "name": "octinoxate",
+            "tau_score": 99.4073,
+            "stage1_xsum": 30.0749,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0009,
+            "viability_stress_score": 3.3495,
+            "toxicity_severity": "high",
+            "clinical_phase": "Launched",
+            "moa": null,
+            "inchikey": "YBGZDTIWKVFICR-NRMKIYEFSA-N",
+            "smiles_canonical": "CCCC[C@@H](CC)COC(=O)/C=C/c1ccc(OC)cc1"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_VGYFMXBACGZSIL-MCBHFWOFSA-N",
+            "name": "pitavastatin",
+            "tau_score": 99.3796,
+            "stage1_xsum": 39.3086,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.1069,
+            "viability_stress_score": 2.9202,
+            "toxicity_severity": "moderate",
+            "clinical_phase": "Launched",
+            "moa": "HMGCR inhibitor",
+            "inchikey": "VGYFMXBACGZSIL-MCBHFWOFSA-N",
+            "smiles_canonical": "O=C(O)C[C@H](O)C[C@H](O)/C=C/c1c(C2CC2)nc2ccccc2c1-c1ccc(F)cc1"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_JTZZSQYMACOLNN-VDWJNHBNSA-N",
+            "name": "simeprevir",
+            "tau_score": 99.3117,
+            "stage1_xsum": 29.5228,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0006,
+            "viability_stress_score": 2.7168,
+            "toxicity_severity": "moderate",
+            "clinical_phase": "Launched",
+            "moa": "HCV inhibitor",
+            "inchikey": "JTZZSQYMACOLNN-VDWJNHBNSA-N",
+            "smiles_canonical": "COc1ccc2c(O[C@@H]3C[C@H]4C(=O)N[C@]5(C(=O)NS(=O)(=O)C6CC6)C[C@H]5/C=C\\CCCCN(C)C(=O)[C@@H]4C3)cc(-c3nc(C(C)C)cs3)nc2c1C"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_LVLLALCJVJNGQQ-SEODYNFXSA-N",
+            "name": "seocalcitol",
+            "tau_score": 99.1651,
+            "stage1_xsum": 33.9471,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0223,
+            "viability_stress_score": 2.1718,
+            "toxicity_severity": "moderate",
+            "clinical_phase": "Phase 3",
+            "moa": "vitamin D receptor agonist",
+            "inchikey": "LVLLALCJVJNGQQ-SEODYNFXSA-N",
+            "smiles_canonical": "C=C1/C(=C\\C=C2/CCC[C@]3(C)[C@@H]([C@H](C)/C=C/C=C/C(O)(CC)CC)CC[C@@H]23)C[C@@H](O)C[C@@H]1O"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_FSVJFNAIGNNGKK-QGZVFWFLSA-N",
+            "name": "praziquantel",
+            "tau_score": 99.1143,
+            "stage1_xsum": 35.0123,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0386,
+            "viability_stress_score": -0.1959,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "anthelmintic agent",
+            "inchikey": "FSVJFNAIGNNGKK-QGZVFWFLSA-N",
+            "smiles_canonical": "O=C(C1CCCCC1)N1CC(=O)N2CCc3ccccc3[C@H]2C1"
+          }
+        ],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "k562_aligned",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_b_aml_gse9476": {
+        "cohort_id": "aml",
+        "geo_id": "GSE9476",
+        "n_up_genes": 267,
+        "n_down_genes": 328,
+        "mode": "mode_b_reversal",
+        "context_id": "k562_aligned",
+        "latency_ms": 108.59,
+        "n_results": 10,
+        "top1_perturbation_id": "drug_GAGWJHPBXLXJQN-UORFTKCHSA-N",
+        "top1_name": "capecitabine",
+        "top1_tau_score": -82.808811,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_GAGWJHPBXLXJQN-UORFTKCHSA-N",
+            "name": "capecitabine",
+            "tau_score": -82.8088,
+            "stage1_xsum": -10.439,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0003,
+            "viability_stress_score": -2.0156,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "DNA synthesis inhibitor|thymidylate synthase inhibitor",
+            "inchikey": "GAGWJHPBXLXJQN-UORFTKCHSA-N",
+            "smiles_canonical": "CCCCCOC(=O)Nc1nc(=O)n([C@@H]2O[C@H](C)[C@@H](O)[C@H]2O)cc1F"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_BNRNXUUZRGQAQC-UHFFFAOYSA-N",
+            "name": "sildenafil",
+            "tau_score": -74.8469,
+            "stage1_xsum": -11.2006,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0,
+            "viability_stress_score": -0.9148,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "phosphodiesterase inhibitor",
+            "inchikey": "BNRNXUUZRGQAQC-UHFFFAOYSA-N",
+            "smiles_canonical": "CCCc1nn(C)c2c(=O)[nH]c(-c3cc(S(=O)(=O)N4CCN(C)CC4)ccc3OCC)nc12"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_XGALLCVXEZPNRQ-UHFFFAOYSA-N",
+            "name": "gefitinib",
+            "tau_score": -73.7242,
+            "stage1_xsum": -11.5975,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0013,
+            "viability_stress_score": -1.747,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "EGFR inhibitor",
+            "inchikey": "XGALLCVXEZPNRQ-UHFFFAOYSA-N",
+            "smiles_canonical": "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_CJOFXWAVKWHTFT-XSFVSMFZSA-N",
+            "name": "fluvoxamine",
+            "tau_score": -73.0814,
+            "stage1_xsum": -9.9132,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0003,
+            "viability_stress_score": -1.2601,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "selective serotonin reuptake inhibitor (SSRI)",
+            "inchikey": "CJOFXWAVKWHTFT-XSFVSMFZSA-N",
+            "smiles_canonical": "COCCCC/C(=N\\OCCN)c1ccc(C(F)(F)F)cc1"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_UUVWYPNAQBNQJQ-UHFFFAOYSA-N",
+            "name": "altretamine",
+            "tau_score": -71.5436,
+            "stage1_xsum": -11.6641,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0,
+            "viability_stress_score": -1.8949,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "DNA synthesis inhibitor",
+            "inchikey": "UUVWYPNAQBNQJQ-UHFFFAOYSA-N",
+            "smiles_canonical": "CN(C)c1nc(N(C)C)nc(N(C)C)n1"
+          }
+        ],
+        "query_coverage": 0.8336,
+        "undersized_signature": false,
+        "target_basal_summaries": [],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "k562_aligned",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_b_melanoma_gse3189": {
+        "cohort_id": "melanoma",
+        "geo_id": "GSE3189",
+        "n_up_genes": 284,
+        "n_down_genes": 315,
+        "mode": "mode_b_reversal",
+        "context_id": "tahoe_solid",
+        "latency_ms": 248.89,
+        "n_results": 10,
+        "top1_perturbation_id": "drug_BDSYKGHYMJNPAB-LICBFIPMSA-N",
+        "top1_name": "halobetasol-propionate",
+        "top1_tau_score": -52.682754,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_BDSYKGHYMJNPAB-LICBFIPMSA-N",
+            "name": "halobetasol-propionate",
+            "tau_score": -52.6828,
+            "stage1_xsum": -3.7103,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0029,
+            "viability_stress_score": -1.6663,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "glucocorticoid receptor agonist",
+            "inchikey": "BDSYKGHYMJNPAB-LICBFIPMSA-N",
+            "smiles_canonical": "CCC(=O)O[C@]1(C(=O)CCl)[C@@H](C)C[C@H]2[C@@H]3C[C@H](F)C4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]21C"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_CBGUOGMQLZIXBE-XGQKBEPLSA-N",
+            "name": "clobetasol-propionate",
+            "tau_score": -50.126,
+            "stage1_xsum": -3.1921,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0029,
+            "viability_stress_score": -0.8733,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "glucocorticoid receptor agonist",
+            "inchikey": "CBGUOGMQLZIXBE-XGQKBEPLSA-N",
+            "smiles_canonical": "CCC(=O)O[C@]1(C(=O)CCl)[C@@H](C)C[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]21C"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_FBRAWBYQGRLCEK-AVVSTMBFSA-N",
+            "name": "clobetasone-butyrate",
+            "tau_score": -42.3102,
+            "stage1_xsum": -2.9903,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0029,
+            "viability_stress_score": -1.8012,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "corticosteroid agonist",
+            "inchikey": "FBRAWBYQGRLCEK-AVVSTMBFSA-N",
+            "smiles_canonical": "CCCC(=O)O[C@]1(C(=O)CCl)[C@@H](C)C[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)C(=O)C[C@@]21C"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_CIWBQSYVNNPZIQ-XYWKZLDCSA-N",
+            "name": "betamethasone-dipropionate",
+            "tau_score": -37.4991,
+            "stage1_xsum": -3.8798,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0033,
+            "viability_stress_score": -0.9569,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "anti-inflammatory agent",
+            "inchikey": "CIWBQSYVNNPZIQ-XYWKZLDCSA-N",
+            "smiles_canonical": "CCC(=O)OCC(=O)[C@@]1(OC(=O)CC)[C@@H](C)C[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]21C"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_BSMCAPRUBJMWDF-KRWDZBQOSA-N",
+            "name": "cobimetinib",
+            "tau_score": -36.5815,
+            "stage1_xsum": -0.6886,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0,
+            "viability_stress_score": -0.472,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "MEK inhibitor",
+            "inchikey": "BSMCAPRUBJMWDF-KRWDZBQOSA-N",
+            "smiles_canonical": "O=C(c1ccc(F)c(F)c1Nc1ccc(I)cc1F)N1CC(O)([C@@H]2CCCCN2)C1"
+          }
+        ],
+        "query_coverage": 0.9299,
+        "undersized_signature": false,
+        "target_basal_summaries": [],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "tahoe_solid",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_c_gpnmb_up": {
+        "mode": "mode_c_target_modulation",
+        "context_id": "tahoe_solid",
+        "latency_ms": 452.7,
+        "n_results": 5,
+        "top1_perturbation_id": "drug_GAGWJHPBXLXJQN-UORFTKCHSA-N",
+        "top1_name": "capecitabine",
+        "top1_tau_score": 100.0,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_GAGWJHPBXLXJQN-UORFTKCHSA-N",
+            "name": "capecitabine",
+            "tau_score": 100.0,
+            "stage1_xsum": null,
+            "target_specificity_score": 0.7398,
+            "promiscuity_score": 0.0025,
+            "viability_stress_score": -2.8878,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "DNA synthesis inhibitor|thymidylate synthase inhibitor",
+            "inchikey": "GAGWJHPBXLXJQN-UORFTKCHSA-N",
+            "smiles_canonical": "CCCCCOC(=O)Nc1nc(=O)n([C@@H]2O[C@H](C)[C@@H](O)[C@H]2O)cc1F"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_VXOWJCTXWVWLLC-REGDIAEZSA-N",
+            "name": "betamethasone-butyrate-propionate",
+            "tau_score": 99.9638,
+            "stage1_xsum": null,
+            "target_specificity_score": 0.1662,
+            "promiscuity_score": 0.0022,
+            "viability_stress_score": -2.2991,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": null,
+            "inchikey": "VXOWJCTXWVWLLC-REGDIAEZSA-N",
+            "smiles_canonical": "CCCC(=O)O[C@]1(C(=O)COC(=O)CC)[C@@H](C)C[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]21C"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_CUHVIMMYOGQXCV-NSHDSACASA-N",
+            "name": "dexmedetomidine",
+            "tau_score": 99.9276,
+            "stage1_xsum": null,
+            "target_specificity_score": 0.0318,
+            "promiscuity_score": 0.0004,
+            "viability_stress_score": -5.133,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "adrenergic receptor agonist",
+            "inchikey": "CUHVIMMYOGQXCV-NSHDSACASA-N",
+            "smiles_canonical": "Cc1cccc([C@H](C)c2cnc[nH]2)c1C"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_CUHVIMMYOGQXCV-LLVKDONJSA-N",
+            "name": "medetomidine",
+            "tau_score": 99.8914,
+            "stage1_xsum": null,
+            "target_specificity_score": 0.0308,
+            "promiscuity_score": 0.0004,
+            "viability_stress_score": -5.3979,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "adrenergic receptor agonist",
+            "inchikey": "CUHVIMMYOGQXCV-LLVKDONJSA-N",
+            "smiles_canonical": "Cc1cccc([C@@H](C)c2cnc[nH]2)c1C"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_UHDGCWIWMRVCDJ-XVFCMESISA-N",
+            "name": "cytidine",
+            "tau_score": 99.8552,
+            "stage1_xsum": null,
+            "target_specificity_score": 0.0299,
+            "promiscuity_score": 0.0004,
+            "viability_stress_score": 5.8193,
+            "toxicity_severity": "high",
+            "clinical_phase": "Launched",
+            "moa": null,
+            "inchikey": "UHDGCWIWMRVCDJ-XVFCMESISA-N",
+            "smiles_canonical": "Nc1ccn([C@@H]2O[C@H](CO)[C@@H](O)[C@H]2O)c(=O)n1"
+          }
+        ],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [
+          {
+            "gene": "GPNMB",
+            "desired_direction": "up",
+            "basal_mean_expr": null,
+            "basal_expr_source": "unavailable_in_v0.1_index",
+            "n_catalog_rows_checked": 2763,
+            "lfc_min": 0.000283,
+            "lfc_median": 0.000354,
+            "lfc_max": 0.016357,
+            "n_negative_lfc_rows": 0,
+            "n_positive_lfc_rows": 2763,
+            "warning": null
+          }
+        ],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "tahoe_solid",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_c_gpnmb_down": {
+        "mode": "mode_c_target_modulation",
+        "context_id": "tahoe_solid",
+        "latency_ms": 7.22,
+        "n_results": 0,
+        "top1_perturbation_id": null,
+        "top1_name": null,
+        "top1_tau_score": null,
+        "top_candidates": [],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [
+          {
+            "gene": "GPNMB",
+            "desired_direction": "down",
+            "basal_mean_expr": null,
+            "basal_expr_source": "unavailable_in_v0.1_index",
+            "n_catalog_rows_checked": 2763,
+            "lfc_min": 0.000283,
+            "lfc_median": 0.000354,
+            "lfc_max": 0.016357,
+            "n_negative_lfc_rows": 0,
+            "n_positive_lfc_rows": 2763,
+            "warning": "Target GPNMB has 0 negative Stage 2 LFC rows across 2763 catalog entries in tahoe_solid (LFC range [0.0003, 0.0164]): likely zero or near-zero basal expression in control cells under the ExpressionDecoder non-negative soft-clamp."
+          }
+        ],
+        "warnings": [
+          "Target GPNMB has 0 negative Stage 2 LFC rows across 2763 catalog entries in tahoe_solid (LFC range [0.0003, 0.0164]): likely zero or near-zero basal expression in control cells under the ExpressionDecoder non-negative soft-clamp."
+        ],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "tahoe_solid",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_c_egfr_down": {
+        "mode": "mode_c_target_modulation",
+        "context_id": "tahoe_solid",
+        "latency_ms": 18.56,
+        "n_results": 10,
+        "top1_perturbation_id": "drug_MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+        "top1_name": "dichlorophen",
+        "top1_tau_score": 100.0,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+            "name": "dichlorophen",
+            "tau_score": 100.0,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.6437,
+            "promiscuity_score": 0.0431,
+            "viability_stress_score": 1.5059,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "anticestodal agent",
+            "inchikey": "MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+            "smiles_canonical": "Oc1ccc(Cl)cc1Cc1cc(Cl)ccc1O"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_RAHBGWKEPAQNFF-UHFFFAOYSA-N",
+            "name": "motesanib",
+            "tau_score": 99.9638,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.3864,
+            "promiscuity_score": 0.063,
+            "viability_stress_score": 4.5879,
+            "toxicity_severity": "high",
+            "clinical_phase": "Phase 3",
+            "moa": "KIT inhibitor|PDGFR tyrosine kinase receptor inhibitor|VEGFR inhibitor",
+            "inchikey": "RAHBGWKEPAQNFF-UHFFFAOYSA-N",
+            "smiles_canonical": "CC1(C)CNc2cc(NC(=O)c3cccnc3NCc3ccncc3)ccc21"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_HJORMJIFDVBMOB-GFCCVEGCSA-N",
+            "name": "rolipram",
+            "tau_score": 99.9276,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.3003,
+            "promiscuity_score": 0.0442,
+            "viability_stress_score": -0.472,
+            "toxicity_severity": "none",
+            "clinical_phase": "Phase 3",
+            "moa": "phosphodiesterase inhibitor",
+            "inchikey": "HJORMJIFDVBMOB-GFCCVEGCSA-N",
+            "smiles_canonical": "COc1ccc([C@H]2CNC(=O)C2)cc1OC1CCCC1"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_WEAJZXNPAWBCOA-INIZCTEOSA-N",
+            "name": "avanafil",
+            "tau_score": 99.8914,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.2637,
+            "promiscuity_score": 0.0134,
+            "viability_stress_score": 3.1326,
+            "toxicity_severity": "high",
+            "clinical_phase": "Launched",
+            "moa": "phosphodiesterase inhibitor",
+            "inchikey": "WEAJZXNPAWBCOA-INIZCTEOSA-N",
+            "smiles_canonical": "COc1ccc(CNc2nc(N3CCC[C@H]3CO)ncc2C(=O)NCc2ncccn2)cc1Cl"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_OXLZNBCNGJWPRV-SZPZYZBQSA-N",
+            "name": "hexoprenaline",
+            "tau_score": 99.8552,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.2608,
+            "promiscuity_score": 0.025,
+            "viability_stress_score": -0.472,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "adrenergic receptor agonist",
+            "inchikey": "OXLZNBCNGJWPRV-SZPZYZBQSA-N",
+            "smiles_canonical": "Oc1ccc([C@H](O)CNCCCCCCNC[C@H](O)c2ccc(O)c(O)c2)cc1O"
+          }
+        ],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [
+          {
+            "gene": "EGFR",
+            "desired_direction": "down",
+            "basal_mean_expr": null,
+            "basal_expr_source": "unavailable_in_v0.1_index",
+            "n_catalog_rows_checked": 2763,
+            "lfc_min": -0.331787,
+            "lfc_median": -0.039032,
+            "lfc_max": 0.041412,
+            "n_negative_lfc_rows": 2753,
+            "n_positive_lfc_rows": 10,
+            "warning": null
+          }
+        ],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "tahoe_solid",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      }
+    },
+    "simulate_perturbation_null_backend": {
+      "status": "tool_error",
+      "is_error": true,
+      "latency_ms": 7.54,
+      "message_excerpt": "Live Stage 1 simulation is unavailable because PhenoCel is running in Zero-GPU mode (NullBackend). Precomputed index searches (Modes A/B/C) work fully offline. To enable live forward simulation, either:\n  1. Configure PHENOCEL_REMOTE_URL (and PHENOCEL_REMOTE_TOKEN) pointing to a Modal serverless endpoint deployed via `scripts/serve_modal_endpoint.py`, or\n  2. Install local GPU dependencies with `pip install \"phenocel[inference-local]\"` and set `PHENOCEL_BACKEND=local_transformers`."
+    },
+    "explain_match_offline": {
+      "candidate_id": "sirolimus",
+      "gene_symbol": "MTOR",
+      "context_id": "k562_aligned",
+      "latency_ms": 102.16,
+      "enrichment_status": "offline",
+      "literature_status": "offline",
+      "n_leading_edge_up": 50,
+      "n_leading_edge_down": 50,
+      "inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+      "saved_json": ".cache/s4b/reports/mtor_explain_offline.json"
+    },
+    "exports": {
+      "mode_a_mtor_stdio.html": {
+        "output_path": ".cache/s4b/reports/mode_a_mtor_stdio.html",
+        "title": "MTOR Phenocopy Report (stdio, offline explained)",
+        "n_results": 5,
+        "context_id": "k562_aligned",
+        "model_id": "google/cellgemma-e4b",
+        "warnings_count": 0,
+        "has_ruo_notice": true,
+        "latency_ms": 22.08
+      },
+      "mode_b_aml_stdio.html": {
+        "output_path": ".cache/s4b/reports/mode_b_aml_stdio.html",
+        "title": "AML GSE9476 Signature Reversal (stdio)",
+        "n_results": 10,
+        "context_id": "k562_aligned",
+        "model_id": "google/cellgemma-e4b",
+        "warnings_count": 0,
+        "has_ruo_notice": true,
+        "latency_ms": 8.91
+      },
+      "mode_b_melanoma_stdio.html": {
+        "output_path": ".cache/s4b/reports/mode_b_melanoma_stdio.html",
+        "title": "Melanoma GSE3189 Signature Reversal (stdio)",
+        "n_results": 10,
+        "context_id": "tahoe_solid",
+        "model_id": "google/cellgemma-e4b",
+        "warnings_count": 0,
+        "has_ruo_notice": true,
+        "latency_ms": 10.55
+      },
+      "mode_c_gpnmb_up_stdio.html": {
+        "output_path": ".cache/s4b/reports/mode_c_gpnmb_up_stdio.html",
+        "title": "GPNMB Up Modulation Report (stdio)",
+        "n_results": 5,
+        "context_id": "tahoe_solid",
+        "model_id": "google/cellgemma-e4b",
+        "warnings_count": 0,
+        "has_ruo_notice": true,
+        "latency_ms": 5.71
+      },
+      "mode_c_gpnmb_down_softclamp_stdio.html": {
+        "output_path": ".cache/s4b/reports/mode_c_gpnmb_down_softclamp_stdio.html",
+        "title": "GPNMB Down Soft-Clamp Guard Report (stdio)",
+        "n_results": 0,
+        "context_id": "tahoe_solid",
+        "model_id": "google/cellgemma-e4b",
+        "warnings_count": 1,
+        "has_ruo_notice": true,
+        "latency_ms": 5.0
+      }
+    },
+    "html_audits": {
+      "mode_a_mtor_stdio.html": {
+        "path": ".cache/s4b/reports/mode_a_mtor_stdio.html",
+        "size_bytes": 112114,
+        "sha256": "6f0ed16159a6c3b71356d1f08b6dfaf3282b8296f7b1b475defaf15eeaf4dec6",
+        "crlf_count": 0,
+        "stringdb_link_count": 7,
+        "stringdb_multigene_link_count": 7,
+        "svg_count": 2,
+        "passed": true,
+        "failures": []
+      },
+      "mode_b_aml_stdio.html": {
+        "path": ".cache/s4b/reports/mode_b_aml_stdio.html",
+        "size_bytes": 161101,
+        "sha256": "24937ad22fc621b28c0816434c66954c903d82829aa4ee335ee3a3a18f03100b",
+        "crlf_count": 0,
+        "stringdb_link_count": 11,
+        "stringdb_multigene_link_count": 11,
+        "svg_count": 2,
+        "passed": true,
+        "failures": []
+      },
+      "mode_b_melanoma_stdio.html": {
+        "path": ".cache/s4b/reports/mode_b_melanoma_stdio.html",
+        "size_bytes": 143598,
+        "sha256": "5d4f8eee4d9721ba63c50519276b9c95200303b90a9697843dde699e34b5cc18",
+        "crlf_count": 0,
+        "stringdb_link_count": 11,
+        "stringdb_multigene_link_count": 11,
+        "svg_count": 2,
+        "passed": true,
+        "failures": []
+      },
+      "mode_c_gpnmb_up_stdio.html": {
+        "path": ".cache/s4b/reports/mode_c_gpnmb_up_stdio.html",
+        "size_bytes": 74716,
+        "sha256": "40bfc9184109d930f3867f86072c5d909194758898df4fe8de41647f057cf2b6",
+        "crlf_count": 0,
+        "stringdb_link_count": 5,
+        "stringdb_multigene_link_count": 0,
+        "svg_count": 3,
+        "passed": true,
+        "failures": []
+      },
+      "mode_c_gpnmb_down_softclamp_stdio.html": {
+        "path": ".cache/s4b/reports/mode_c_gpnmb_down_softclamp_stdio.html",
+        "size_bytes": 40890,
+        "sha256": "a18e32dc76ac721383727027bd3796c7833330475045ef3e3486f07b49bc33b6",
+        "crlf_count": 0,
+        "stringdb_link_count": 0,
+        "stringdb_multigene_link_count": 0,
+        "svg_count": 1,
+        "passed": true,
+        "failures": []
+      }
+    },
+    "checks": {
+      "tools_count_6": true,
+      "tools_schemas_present": true,
+      "static_resources_count_4": true,
+      "resource_templates_count_1": true,
+      "catalog_contexts_complete": true,
+      "k562_metadata_valid": true,
+      "docs_biomcp_synced": true,
+      "gpnmb_down_softclamp_guard": true,
+      "simulate_null_backend_rejected": true,
+      "explain_match_offline_status": true,
+      "all_stdio_html_audits_passed": true
+    },
+    "passed": true
+  },
+  "surface_2_streamable_http_offline": {
+    "transport": "streamable-http",
+    "offline": true,
+    "endpoint": "http://127.0.0.1:63562/mcp",
+    "port_ephemeral": 63562,
+    "tools": [
+      "search_phenocopies",
+      "reverse_disease_signature",
+      "find_target_modulators",
+      "simulate_perturbation",
+      "explain_match",
+      "export_report"
+    ],
+    "queries": {
+      "mode_a_mtor": {
+        "mode": "mode_a_phenocopy",
+        "context_id": "k562_aligned",
+        "latency_ms": 968.21,
+        "n_results": 5,
+        "top1_perturbation_id": "drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+        "top1_name": "sirolimus",
+        "top1_tau_score": 93.100822,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+            "name": "sirolimus",
+            "tau_score": 93.1008,
+            "stage1_xsum": 27.5976,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0022,
+            "viability_stress_score": -0.683,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "mTOR inhibitor",
+            "inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](O)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_BUROJSBIWGDYCN-GAUTUEMISA-N",
+            "name": "deforolimus",
+            "tau_score": 93.0871,
+            "stage1_xsum": 30.7111,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0169,
+            "viability_stress_score": -0.7961,
+            "toxicity_severity": "none",
+            "clinical_phase": "Phase 3",
+            "moa": "mTOR inhibitor",
+            "inchikey": "BUROJSBIWGDYCN-GAUTUEMISA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](OP(C)(C)=O)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_CGTADGCBEXYWNE-JUKNQOCSSA-N",
+            "name": "zotarolimus",
+            "tau_score": 90.0155,
+            "stage1_xsum": 29.2077,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0091,
+            "viability_stress_score": -0.7972,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "mTOR inhibitor",
+            "inchikey": "CGTADGCBEXYWNE-JUKNQOCSSA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@H](n3cnnn3)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_CBPNZQVSJQDFBE-FUXHJELOSA-N",
+            "name": "temsirolimus",
+            "tau_score": 87.9995,
+            "stage1_xsum": 27.6143,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0028,
+            "viability_stress_score": -1.2052,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "mTOR inhibitor",
+            "inchikey": "CBPNZQVSJQDFBE-FUXHJELOSA-N",
+            "smiles_canonical": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](OC(=O)C(C)(CO)CO)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_MXFWWQICDIZSOA-QGZVFWFLSA-N",
+            "name": "talinolol",
+            "tau_score": 85.1641,
+            "stage1_xsum": 26.5993,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0085,
+            "viability_stress_score": -0.5774,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "adrenergic receptor antagonist",
+            "inchikey": "MXFWWQICDIZSOA-QGZVFWFLSA-N",
+            "smiles_canonical": "CC(C)(C)NC[C@@H](O)COc1ccc(NC(=O)NC2CCCCC2)cc1"
+          }
+        ],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "k562_aligned",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_b_melanoma_gse3189": {
+        "cohort_id": "melanoma",
+        "geo_id": "GSE3189",
+        "n_up_genes": 284,
+        "n_down_genes": 315,
+        "mode": "mode_b_reversal",
+        "context_id": "tahoe_solid",
+        "latency_ms": 136.58,
+        "n_results": 10,
+        "top1_perturbation_id": "drug_BDSYKGHYMJNPAB-LICBFIPMSA-N",
+        "top1_name": "halobetasol-propionate",
+        "top1_tau_score": -52.682754,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_BDSYKGHYMJNPAB-LICBFIPMSA-N",
+            "name": "halobetasol-propionate",
+            "tau_score": -52.6828,
+            "stage1_xsum": -3.7103,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0029,
+            "viability_stress_score": -1.6663,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "glucocorticoid receptor agonist",
+            "inchikey": "BDSYKGHYMJNPAB-LICBFIPMSA-N",
+            "smiles_canonical": "CCC(=O)O[C@]1(C(=O)CCl)[C@@H](C)C[C@H]2[C@@H]3C[C@H](F)C4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]21C"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_CBGUOGMQLZIXBE-XGQKBEPLSA-N",
+            "name": "clobetasol-propionate",
+            "tau_score": -50.126,
+            "stage1_xsum": -3.1921,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0029,
+            "viability_stress_score": -0.8733,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "glucocorticoid receptor agonist",
+            "inchikey": "CBGUOGMQLZIXBE-XGQKBEPLSA-N",
+            "smiles_canonical": "CCC(=O)O[C@]1(C(=O)CCl)[C@@H](C)C[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]21C"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_FBRAWBYQGRLCEK-AVVSTMBFSA-N",
+            "name": "clobetasone-butyrate",
+            "tau_score": -42.3102,
+            "stage1_xsum": -2.9903,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0029,
+            "viability_stress_score": -1.8012,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "corticosteroid agonist",
+            "inchikey": "FBRAWBYQGRLCEK-AVVSTMBFSA-N",
+            "smiles_canonical": "CCCC(=O)O[C@]1(C(=O)CCl)[C@@H](C)C[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)C(=O)C[C@@]21C"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_CIWBQSYVNNPZIQ-XYWKZLDCSA-N",
+            "name": "betamethasone-dipropionate",
+            "tau_score": -37.4991,
+            "stage1_xsum": -3.8798,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0033,
+            "viability_stress_score": -0.9569,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "anti-inflammatory agent",
+            "inchikey": "CIWBQSYVNNPZIQ-XYWKZLDCSA-N",
+            "smiles_canonical": "CCC(=O)OCC(=O)[C@@]1(OC(=O)CC)[C@@H](C)C[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]21C"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_BSMCAPRUBJMWDF-KRWDZBQOSA-N",
+            "name": "cobimetinib",
+            "tau_score": -36.5815,
+            "stage1_xsum": -0.6886,
+            "target_specificity_score": null,
+            "promiscuity_score": 0.0,
+            "viability_stress_score": -0.472,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "MEK inhibitor",
+            "inchikey": "BSMCAPRUBJMWDF-KRWDZBQOSA-N",
+            "smiles_canonical": "O=C(c1ccc(F)c(F)c1Nc1ccc(I)cc1F)N1CC(O)([C@@H]2CCCCN2)C1"
+          }
+        ],
+        "query_coverage": 0.9299,
+        "undersized_signature": false,
+        "target_basal_summaries": [],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "tahoe_solid",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_c_egfr_down": {
+        "mode": "mode_c_target_modulation",
+        "context_id": "tahoe_solid",
+        "latency_ms": 107.37,
+        "n_results": 10,
+        "top1_perturbation_id": "drug_MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+        "top1_name": "dichlorophen",
+        "top1_tau_score": 100.0,
+        "top_candidates": [
+          {
+            "rank": 1,
+            "perturbation_id": "drug_MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+            "name": "dichlorophen",
+            "tau_score": 100.0,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.6437,
+            "promiscuity_score": 0.0431,
+            "viability_stress_score": 1.5059,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "anticestodal agent",
+            "inchikey": "MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+            "smiles_canonical": "Oc1ccc(Cl)cc1Cc1cc(Cl)ccc1O"
+          },
+          {
+            "rank": 2,
+            "perturbation_id": "drug_RAHBGWKEPAQNFF-UHFFFAOYSA-N",
+            "name": "motesanib",
+            "tau_score": 99.9638,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.3864,
+            "promiscuity_score": 0.063,
+            "viability_stress_score": 4.5879,
+            "toxicity_severity": "high",
+            "clinical_phase": "Phase 3",
+            "moa": "KIT inhibitor|PDGFR tyrosine kinase receptor inhibitor|VEGFR inhibitor",
+            "inchikey": "RAHBGWKEPAQNFF-UHFFFAOYSA-N",
+            "smiles_canonical": "CC1(C)CNc2cc(NC(=O)c3cccnc3NCc3ccncc3)ccc21"
+          },
+          {
+            "rank": 3,
+            "perturbation_id": "drug_HJORMJIFDVBMOB-GFCCVEGCSA-N",
+            "name": "rolipram",
+            "tau_score": 99.9276,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.3003,
+            "promiscuity_score": 0.0442,
+            "viability_stress_score": -0.472,
+            "toxicity_severity": "none",
+            "clinical_phase": "Phase 3",
+            "moa": "phosphodiesterase inhibitor",
+            "inchikey": "HJORMJIFDVBMOB-GFCCVEGCSA-N",
+            "smiles_canonical": "COc1ccc([C@H]2CNC(=O)C2)cc1OC1CCCC1"
+          },
+          {
+            "rank": 4,
+            "perturbation_id": "drug_WEAJZXNPAWBCOA-INIZCTEOSA-N",
+            "name": "avanafil",
+            "tau_score": 99.8914,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.2637,
+            "promiscuity_score": 0.0134,
+            "viability_stress_score": 3.1326,
+            "toxicity_severity": "high",
+            "clinical_phase": "Launched",
+            "moa": "phosphodiesterase inhibitor",
+            "inchikey": "WEAJZXNPAWBCOA-INIZCTEOSA-N",
+            "smiles_canonical": "COc1ccc(CNc2nc(N3CCC[C@H]3CO)ncc2C(=O)NCc2ncccn2)cc1Cl"
+          },
+          {
+            "rank": 5,
+            "perturbation_id": "drug_OXLZNBCNGJWPRV-SZPZYZBQSA-N",
+            "name": "hexoprenaline",
+            "tau_score": 99.8552,
+            "stage1_xsum": null,
+            "target_specificity_score": 16.2608,
+            "promiscuity_score": 0.025,
+            "viability_stress_score": -0.472,
+            "toxicity_severity": "none",
+            "clinical_phase": "Launched",
+            "moa": "adrenergic receptor agonist",
+            "inchikey": "OXLZNBCNGJWPRV-SZPZYZBQSA-N",
+            "smiles_canonical": "Oc1ccc([C@H](O)CNCCCCCCNC[C@H](O)c2ccc(O)c(O)c2)cc1O"
+          }
+        ],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [
+          {
+            "gene": "EGFR",
+            "desired_direction": "down",
+            "basal_mean_expr": null,
+            "basal_expr_source": "unavailable_in_v0.1_index",
+            "n_catalog_rows_checked": 2763,
+            "lfc_min": -0.331787,
+            "lfc_median": -0.039032,
+            "lfc_max": 0.041412,
+            "n_negative_lfc_rows": 2753,
+            "n_positive_lfc_rows": 10,
+            "warning": null
+          }
+        ],
+        "warnings": [],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "tahoe_solid",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      },
+      "mode_c_gpnmb_down": {
+        "mode": "mode_c_target_modulation",
+        "context_id": "tahoe_solid",
+        "latency_ms": 14.26,
+        "n_results": 0,
+        "top1_perturbation_id": null,
+        "top1_name": null,
+        "top1_tau_score": null,
+        "top_candidates": [],
+        "query_coverage": 1.0,
+        "undersized_signature": false,
+        "target_basal_summaries": [
+          {
+            "gene": "GPNMB",
+            "desired_direction": "down",
+            "basal_mean_expr": null,
+            "basal_expr_source": "unavailable_in_v0.1_index",
+            "n_catalog_rows_checked": 2763,
+            "lfc_min": 0.000283,
+            "lfc_median": 0.000354,
+            "lfc_max": 0.016357,
+            "n_negative_lfc_rows": 0,
+            "n_positive_lfc_rows": 2763,
+            "warning": "Target GPNMB has 0 negative Stage 2 LFC rows across 2763 catalog entries in tahoe_solid (LFC range [0.0003, 0.0164]): likely zero or near-zero basal expression in control cells under the ExpressionDecoder non-negative soft-clamp."
+          }
+        ],
+        "warnings": [
+          "Target GPNMB has 0 negative Stage 2 LFC rows across 2763 catalog entries in tahoe_solid (LFC range [0.0003, 0.0164]): likely zero or near-zero basal expression in control cells under the ExpressionDecoder non-negative soft-clamp."
+        ],
+        "provenance": {
+          "model_id": "google/cellgemma-e4b",
+          "context_id": "tahoe_solid",
+          "decoder_name": "tahoe",
+          "quantization": "bf16",
+          "domain_status": "in_distribution",
+          "index_version": "v0.1",
+          "concentration_um": 0.5,
+          "n_repeats": 5
+        },
+        "has_ruo_notice": true
+      }
+    },
+    "explain_match_offline": {
+      "candidate_id": "sirolimus",
+      "gene_symbol": "MTOR",
+      "context_id": "k562_aligned",
+      "latency_ms": 84.58,
+      "enrichment_status": "offline",
+      "literature_status": "offline"
+    },
+    "exports": {
+      "mode_c_egfr_http.html": {
+        "output_path": ".cache/s4b/reports/mode_c_egfr_http.html",
+        "title": "EGFR Down Modulation Report (streamable-http)",
+        "n_results": 10,
+        "context_id": "tahoe_solid",
+        "model_id": "google/cellgemma-e4b",
+        "warnings_count": 0,
+        "has_ruo_notice": true,
+        "latency_ms": 22.14
+      }
+    },
+    "html_audits": {
+      "mode_c_egfr_http.html": {
+        "path": ".cache/s4b/reports/mode_c_egfr_http.html",
+        "size_bytes": 102689,
+        "sha256": "699cf0eac13daa42ffd38b8d945ff317e71a569676d4e3f90e67b69dea2dbcbc",
+        "crlf_count": 0,
+        "stringdb_link_count": 10,
+        "stringdb_multigene_link_count": 0,
+        "svg_count": 3,
+        "passed": true,
+        "failures": []
+      }
+    },
+    "checks": {
+      "tools_count_6": true,
+      "tools_schemas_present": true,
+      "tahoe_metadata_valid": true,
+      "explain_match_offline_status": true,
+      "http_html_audit_passed": true
+    },
+    "passed": true
+  },
+  "stdio_vs_http_parity": {
+    "comparisons": {
+      "mode_a_mtor": {
+        "stdio_n_results": 5,
+        "http_n_results": 5,
+        "stdio_top1_perturbation_id": "drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+        "http_top1_perturbation_id": "drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+        "stdio_top1_name": "sirolimus",
+        "http_top1_name": "sirolimus",
+        "stdio_top1_tau_score": 93.100822,
+        "http_top1_tau_score": 93.100822,
+        "exact_match": true
+      },
+      "mode_b_melanoma_gse3189": {
+        "stdio_n_results": 10,
+        "http_n_results": 10,
+        "stdio_top1_perturbation_id": "drug_BDSYKGHYMJNPAB-LICBFIPMSA-N",
+        "http_top1_perturbation_id": "drug_BDSYKGHYMJNPAB-LICBFIPMSA-N",
+        "stdio_top1_name": "halobetasol-propionate",
+        "http_top1_name": "halobetasol-propionate",
+        "stdio_top1_tau_score": -52.682754,
+        "http_top1_tau_score": -52.682754,
+        "exact_match": true
+      },
+      "mode_c_egfr_down": {
+        "stdio_n_results": 10,
+        "http_n_results": 10,
+        "stdio_top1_perturbation_id": "drug_MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+        "http_top1_perturbation_id": "drug_MDNWOSOZYLHTCG-UHFFFAOYSA-N",
+        "stdio_top1_name": "dichlorophen",
+        "http_top1_name": "dichlorophen",
+        "stdio_top1_tau_score": 100.0,
+        "http_top1_tau_score": 100.0,
+        "exact_match": true
+      },
+      "mode_c_gpnmb_down": {
+        "stdio_n_results": 0,
+        "http_n_results": 0,
+        "stdio_top1_perturbation_id": null,
+        "http_top1_perturbation_id": null,
+        "stdio_top1_name": null,
+        "http_top1_name": null,
+        "stdio_top1_tau_score": null,
+        "http_top1_tau_score": null,
+        "exact_match": true
+      }
+    },
+    "all_exact_match": true
+  },
+  "cli_crosscheck": {
+    "search_exit_code": 0,
+    "search_latency_ms": 3827.8,
+    "search_top1_name": "sirolimus",
+    "search_stderr_excerpt": "",
+    "export_exit_code": 0,
+    "export_latency_ms": 2456.71,
+    "export_summary": {
+      "output_path": ".cache/s4b/reports/mode_a_mtor_cli.html",
+      "title": "MTOR CLI Phenocopy Report",
+      "n_results": 5,
+      "context_id": "k562_aligned",
+      "model_id": "google/cellgemma-e4b",
+      "warnings_count": 0,
+      "has_ruo_notice": true,
+      "latency_ms": 2456.71
+    },
+    "export_stderr_excerpt": "",
+    "input_json": ".cache/s4b/reports/mtor_cli_input.json",
+    "explanation_json": ".cache/s4b/reports/mtor_explain_offline.json",
+    "html_audit": {
+      "path": ".cache/s4b/reports/mode_a_mtor_cli.html",
+      "size_bytes": 112068,
+      "sha256": "8d771462d31aec40598431e772fcf892ce08e90e00cc940ec930eec24eb85104",
+      "crlf_count": 0,
+      "stringdb_link_count": 7,
+      "stringdb_multigene_link_count": 7,
+      "svg_count": 2,
+      "passed": true,
+      "failures": []
+    },
+    "passed": true
+  },
+  "live_biomcp_session": {
+    "skipped": false,
+    "biomcp_package": "biomcp-python==0.7.3",
+    "launch_command": [
+      "uvx",
+      "--from",
+      "biomcp-python==0.7.3",
+      "biomcp",
+      "run"
+    ],
+    "phenocel_tools_count": 6,
+    "phenocel_tools": [
+      "search_phenocopies",
+      "reverse_disease_signature",
+      "find_target_modulators",
+      "simulate_perturbation",
+      "explain_match",
+      "export_report"
+    ],
+    "biomcp_tools_count": 36,
+    "biomcp_tools": [
+      "search",
+      "fetch",
+      "think",
+      "article_searcher",
+      "article_getter",
+      "trial_searcher",
+      "trial_getter",
+      "trial_protocol_getter",
+      "trial_references_getter",
+      "trial_outcomes_getter",
+      "trial_locations_getter",
+      "variant_searcher",
+      "variant_getter",
+      "alphagenome_predictor",
+      "gene_getter",
+      "enrichr_analyzer",
+      "disease_getter",
+      "drug_getter",
+      "nci_organization_searcher",
+      "nci_organization_getter",
+      "nci_intervention_searcher",
+      "nci_intervention_getter",
+      "nci_biomarker_searcher",
+      "nci_disease_searcher",
+      "openfda_adverse_searcher",
+      "openfda_adverse_getter",
+      "openfda_label_searcher",
+      "openfda_label_getter",
+      "openfda_device_searcher",
+      "openfda_device_getter",
+      "openfda_approval_searcher",
+      "openfda_approval_getter",
+      "openfda_recall_searcher",
+      "openfda_recall_getter",
+      "openfda_shortage_searcher",
+      "openfda_shortage_getter"
+    ],
+    "biomcp_resources_count": 2,
+    "biomcp_resources": [
+      "biomcp://instructions.md",
+      "biomcp://researcher.md"
+    ],
+    "biomcp_stderr_log": ".cache/s4b/reports/biomcp_stderr.log",
+    "saw_server_discover_warning": true,
+    "protocol_interop_note": "Observed expected harmless Pydantic stderr warning on fastmcp>=4 server/discover probe; biomcp-python==0.7.3 continued cleanly.",
+    "session_error": null,
+    "handoffs": {
+      "mode_a_gene_hgnc": "MTOR",
+      "mode_a_top1_name": "sirolimus",
+      "mode_a_top1_inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+      "inchikey_verified_in_biomcp_drug_getter": false,
+      "inchikey_first_block_verified": false,
+      "mode_b_melanoma_top1_name": "halobetasol-propionate",
+      "mode_b_melanoma_nct_ids": [],
+      "complementary_leukemia_nct_ids": [
+        "NCT04888741",
+        "NCT06528301",
+        "NCT07796620"
+      ],
+      "mode_c_gpnmb_up_top1_name": "capecitabine",
+      "explain_match_first_med_pmid": "42909030",
+      "step10_path_taken": "article_getter_from_phenocel_med_pmid"
+    },
+    "steps": [
+      {
+        "step": 1,
+        "server": "phenocel",
+        "tool": "search_phenocopies",
+        "arguments": {
+          "gene_symbol": "MTOR",
+          "context_id": "k562_aligned",
+          "exclude_high_toxicity": true,
+          "top_k": 5
+        },
+        "status": "ok",
+        "latency_ms": 1012.76,
+        "error": null,
+        "summary": {
+          "n_results": 5,
+          "top1_name": "sirolimus",
+          "top1_tau_score": 93.1008,
+          "top1_inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N"
+        },
+        "response_excerpt": "{\"mode\":\"mode_a_phenocopy\",\"query_summary\":\"Mode A phenocopy search for CRISPR knockdown MTOR (mimic) in k562_aligned\",\"results\":[{\"perturbation_id\":\"drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N\",\"name\":\"sirolimus\",\"modality\":\"small_molecule\",\"context_id\":\"k562_aligned\",\"concentration_um\":0.5,\"stage1_xsum\":27.597648268565536,\"stage1_xcos\":0.6925369470773082,\"stage2_xsum\":27419.05767112859,\"stage2_xcos\":0.5409353697608656,\"stage2_spearman\":0.47464110069142534,\"tau_score\":93.10082222004752,\"promiscuity_score\":0.0021943573374301195,\"viability_stress_score\":-0.6830494403839111,\"target_specificity_score\":nu..."
+      },
+      {
+        "step": 2,
+        "server": "phenocel",
+        "tool": "explain_match",
+        "arguments": {
+          "candidate_id": "sirolimus",
+          "gene_symbol": "MTOR",
+          "context_id": "k562_aligned",
+          "enrichment_provider": "enrichr",
+          "include_literature": true,
+          "literature_page_size": 3
+        },
+        "status": "ok",
+        "latency_ms": 86.76,
+        "error": null,
+        "summary": {
+          "enrichment_status": "cached",
+          "enrichment_n_terms": 10,
+          "literature_status": "cached",
+          "literature_n_hits": 3,
+          "first_med_pmid": "42909030",
+          "inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N"
+        },
+        "response_excerpt": "{\"context_id\":\"k562_aligned\",\"query_label\":\"CRISPR:MTOR\",\"candidate\":{\"perturbation_id\":\"drug_QFJCIRLUMZQUOT-HPLJOQBZSA-N\",\"name\":\"sirolimus\",\"modality\":\"small_molecule\",\"context_id\":\"k562_aligned\",\"concentration_um\":0.5,\"stage1_xsum\":27.597648268565536,\"stage1_xcos\":0.6925369470773082,\"stage2_xsum\":27419.05767112859,\"stage2_xcos\":0.5409353697608656,\"stage2_spearman\":0.47464110069142534,\"tau_score\":93.10082222004752,\"promiscuity_score\":0.0021943573374301195,\"viability_stress_score\":-0.6830494403839111,\"target_specificity_score\":null,\"toxicity_alert\":{\"viability_stress_score\":-0.683049440383..."
+      },
+      {
+        "step": 3,
+        "server": "phenocel",
+        "tool": "reverse_disease_signature",
+        "arguments": {
+          "cohort_id": "melanoma",
+          "geo_id": "GSE3189",
+          "up_genes_count": 284,
+          "up_genes_sample": [
+            "GAPDH",
+            "PMEL",
+            "GPNMB",
+            "ACTB",
+            "CTSB"
+          ],
+          "down_genes_count": 315,
+          "down_genes_sample": [
+            "SCGB2A2",
+            "FABP4",
+            "PIP",
+            "SCGB1D2",
+            "RPL41"
+          ],
+          "context_id": "tahoe_solid",
+          "exclude_high_toxicity": true,
+          "max_promiscuity": 0.15,
+          "clinical_phases": [
+            "Launched",
+            "Phase 3"
+          ],
+          "top_k": 5
+        },
+        "status": "ok",
+        "latency_ms": 298.89,
+        "error": null,
+        "summary": {
+          "n_results": 5,
+          "top1_name": "halobetasol-propionate",
+          "top1_tau_score": -52.6828,
+          "top1_clinical_phase": "Launched"
+        },
+        "response_excerpt": "{\"mode\":\"mode_b_reversal\",\"query_summary\":\"Mode B disease signature (284 up, 315 down, reverse) in tahoe_solid\",\"results\":[{\"perturbation_id\":\"drug_BDSYKGHYMJNPAB-LICBFIPMSA-N\",\"name\":\"halobetasol-propionate\",\"modality\":\"small_molecule\",\"context_id\":\"tahoe_solid\",\"concentration_um\":0.5,\"stage1_xsum\":-3.7103436309844255,\"stage1_xcos\":-0.1838960970563119,\"stage2_xsum\":-858.7853825646902,\"stage2_xcos\":-0.06382797444723362,\"stage2_spearman\":-0.08854624422876416,\"tau_score\":-52.68275424370816,\"promiscuity_score\":0.0028964518569409847,\"viability_stress_score\":-1.6662811040878296,\"target_specifici..."
+      },
+      {
+        "step": 4,
+        "server": "phenocel",
+        "tool": "find_target_modulators",
+        "arguments": {
+          "target_genes": [
+            "GPNMB"
+          ],
+          "direction": "up",
+          "context_id": "tahoe_solid",
+          "exclude_high_toxicity": true,
+          "top_k": 5
+        },
+        "status": "ok",
+        "latency_ms": 472.76,
+        "error": null,
+        "summary": {
+          "n_results": 5,
+          "top1_name": "capecitabine",
+          "top1_tau_score": 100.0,
+          "top1_specificity": 0.7398
+        },
+        "response_excerpt": "{\"mode\":\"mode_c_target_modulation\",\"query_summary\":\"Mode C target modulation for GPNMB (up) in tahoe_solid\",\"results\":[{\"perturbation_id\":\"drug_GAGWJHPBXLXJQN-UORFTKCHSA-N\",\"name\":\"capecitabine\",\"modality\":\"small_molecule\",\"context_id\":\"tahoe_solid\",\"concentration_um\":0.5,\"stage1_xsum\":null,\"stage1_xcos\":null,\"stage2_xsum\":null,\"stage2_xcos\":null,\"stage2_spearman\":null,\"tau_score\":100.0,\"promiscuity_score\":0.0025343953166157007,\"viability_stress_score\":-2.8877944946289062,\"target_specificity_score\":0.7398494842378124,\"toxicity_alert\":{\"viability_stress_score\":-2.8877944946289062,\"severity\":..."
+      },
+      {
+        "step": 5,
+        "server": "biomcp",
+        "tool": "think",
+        "arguments": {
+          "thought": "Cross-validate PhenoCel v0.1 hits in BioMCP: Mode A MTOR phenocopy top-1=sirolimus, Mode B melanoma GSE3189 top-1=halobetasol-propionate, Mode C GPNMB up top-1=capecitabine.",
+          "thoughtNumber": 1,
+          "totalThoughts": 1,
+          "nextThoughtNeeded": false
+        },
+        "status": "ok",
+        "latency_ms": 4.65,
+        "error": null,
+        "response_excerpt": "{\n  \"domain\": \"thinking\",\n  \"result\": \"Added thought 1 to main sequence. Progress: 1/1 thoughts. Thinking sequence complete.\",\n  \"thoughtNumber\": 1,\n  \"nextThoughtNeeded\": false\n}"
+      },
+      {
+        "step": 6,
+        "server": "biomcp",
+        "tool": "gene_getter",
+        "arguments": {
+          "gene_id_or_symbol": "MTOR"
+        },
+        "status": "ok",
+        "latency_ms": 2443.11,
+        "error": null,
+        "summary": {
+          "hgnc_mtor_in_response": true
+        },
+        "response_excerpt": "# Record 1\nGene Id: 2475\nSymbol: MTOR\nName: mechanistic target of rapamycin kinase\nSummary:\n  The protein encoded by this gene belongs to a family of\n  phosphatidylinositol kinase-related kinases. These kinases mediate\n  cellular responses to stresses such as DNA damage and nutrient\n  deprivation. This kinase is a component of two distinct complexes,\n  mTORC1, which controls protein synthesis, cell growth and proliferation,\n  and mTORC2, which is a regulator of the actin cytoskeleton, and promotes\n  cell survival and cell cycle progression. This protein acts as the\n  target for the cell-cyc..."
+      },
+      {
+        "step": 7,
+        "server": "biomcp",
+        "tool": "drug_getter",
+        "arguments": {
+          "drug_id_or_name": "sirolimus"
+        },
+        "status": "ok",
+        "latency_ms": 1808.31,
+        "error": null,
+        "summary": {
+          "phenocel_inchikey": "QFJCIRLUMZQUOT-HPLJOQBZSA-N",
+          "inchikey_verified_in_response": false,
+          "inchikey_first_block_verified": false
+        },
+        "response_excerpt": "## Drug: Sirolimus\n- **DrugBank ID**: DB00877\n- **ChEMBL ID**: CHEMBL413\n- **PubChem CID**: 5284616\n- **ChEBI ID**: CHEBI:9168\n\n### Description\nA natural macrocyclic lactone produced by the bacterium Streptomyces hygroscopicus, with immunosuppressant properties. In cells, sirolimus binds to the immunophilin FK Binding Protein-12 (FKBP-12) to generate an immunosuppressive complex that binds to and inhibits the activation of the mammalian Target Of Rapamycin (mTOR), a key regulatory kinase. This results in inhibition of T lymphocyte activation and proliferation that occurs in response to anti..."
+      },
+      {
+        "step": 8,
+        "server": "biomcp",
+        "tool": "trial_searcher",
+        "arguments": {
+          "conditions": [
+            "melanoma"
+          ],
+          "interventions": [
+            "halobetasol-propionate"
+          ],
+          "page_size": 3
+        },
+        "status": "ok",
+        "latency_ms": 1733.81,
+        "error": null,
+        "summary": {
+          "nct_ids": [],
+          "complementary_triggered": true
+        },
+        "complementary_query": {
+          "tool": "trial_searcher",
+          "arguments": {
+            "conditions": [
+              "leukemia"
+            ],
+            "interventions": [
+              "sirolimus"
+            ],
+            "page_size": 3
+          },
+          "status": "ok",
+          "latency_ms": 1751.42,
+          "error": null,
+          "nct_ids": [
+            "NCT04888741",
+            "NCT06528301",
+            "NCT07796620"
+          ],
+          "response_excerpt": "# Record 1\nNct Number: NCT06528301\nStudy Title:\n  A Phase 1 Study of UB-VV111 With and Without Rapamycin in\n  Relapsed/Refractory CD19+ B-cell Malignancies\nStudy Url: https://clinicaltrials.gov/study/NCT06528301\nStudy Status: RECRUITING\nBrief Summary:\n  This study is a Phase 1 dose-escalation and dose-confirmation study to\n  evaluate the safety and antitumor activity of UB-VV111. The study will\n  enroll patients with relapsed/refractory large B-cell lymphoma (LBCL)\n  and chronic lymphocytic leukemia (CLL).\nStudy Results: NO\nConditions:\n  Lymphoma, B-Cell|Lymphoma, Non-Hodgkin (NHL)|Lymphoma..."
+        },
+        "response_excerpt": "[]"
+      },
+      {
+        "step": 9,
+        "server": "biomcp",
+        "tool": "openfda_approval_searcher",
+        "arguments": {
+          "drug": "capecitabine",
+          "limit": 3
+        },
+        "status": "ok",
+        "latency_ms": 851.86,
+        "error": null,
+        "response_excerpt": "## FDA Drug Approval Records\n\n**Drug**: capecitabine\n**Total Records Found**: 12 records\n\n### Results (showing 3 of 12):\n\n#### 1. Application ANDA211724\n**Sponsor**: SOMERSET THERAPS LLC\n**Brand Name(s)**: CAPECITABINE\n**Generic Name(s)**: CAPECITABINE\n\n**Products**:\n- Product 001: TABLET - Prescription\n- Product 002: TABLET - Prescription\n\n**Latest Activity**: ORIG - AP (20200427)\n\n#### 2. Application ANDA210203\n**Sponsor**: HETERO LABS LTD V\n**Brand Name(s)**: CAPECITABINE\n**Generic Name(s)**: CAPECITABINE\n\n**Products**:\n- Product 001: TABLET - Prescription\n- Product 002: TABLET - Prescri..."
+      },
+      {
+        "step": 10,
+        "server": "biomcp",
+        "tool": "article_getter",
+        "arguments": {
+          "pmid": "42909030"
+        },
+        "path_taken": "article_getter_from_phenocel_med_pmid",
+        "status": "ok",
+        "latency_ms": 370.98,
+        "error": null,
+        "summary": {
+          "handoff_pmid": "42909030",
+          "pmid_confirmed_in_response": true
+        },
+        "response_excerpt": "[\n  {\n    \"pmid\": 42909030,\n    \"date\": \"2026-10-07T00:00:00Z\",\n    \"journal\": \"Front Pediatr\",\n    \"authors\": [\n      \"Podkamenev A\",\n      \"Syrtsova A\",\n      \"Kondratiev G\",\n      \"Nabokov V\",\n      \"Ti R\",\n      \"Kuzminykh S\",\n      \"Dvoretsky V\",\n      \"Ajamoghlian A\",\n      \"Kostylev A\",\n      \"Myznikova I\"\n    ],\n    \"title\": \"Retrospective evaluation of sirolimus (mTOR blocker) for lymphatic malformations presenting in the neonatal period: a single-center experience.\",\n    \"abstract\": \"Background: Lymphatic malformations are rare vascular anomalies. Currently, there is no uniform ap..."
+      },
+      {
+        "step": 11,
+        "server": "phenocel",
+        "tool": "export_report",
+        "arguments": {
+          "output_path": ".cache/s4b/reports/mode_a_mtor_live_explained.html",
+          "title": "MTOR Live Explained Phenocopy Report (PhenoCel + BioMCP)",
+          "has_explanation": true
+        },
+        "status": "ok",
+        "latency_ms": 18.32,
+        "error": null,
+        "summary": {
+          "output_path": ".cache/s4b/reports/mode_a_mtor_live_explained.html",
+          "title": "MTOR Live Explained Phenocopy Report (PhenoCel + BioMCP)",
+          "n_results": 5,
+          "context_id": "k562_aligned",
+          "model_id": "google/cellgemma-e4b",
+          "warnings_count": 0,
+          "has_ruo_notice": true,
+          "latency_ms": 18.32
+        },
+        "html_audit": {
+          "path": ".cache/s4b/reports/mode_a_mtor_live_explained.html",
+          "size_bytes": 121269,
+          "sha256": "c450417b246ab19a8ecff068566db18b901ee2f4ce8f2cd467f64250839f9a15",
+          "crlf_count": 0,
+          "stringdb_link_count": 7,
+          "stringdb_multigene_link_count": 7,
+          "svg_count": 2,
+          "passed": true,
+          "failures": []
+        },
+        "response_excerpt": "{\"output_path\":\".cache\\\\s4b\\\\reports\\\\mode_a_mtor_live_explained.html\",\"title\":\"MTOR Live Explained Phenocopy Report (PhenoCel + BioMCP)\",\"n_results\":5,\"context_id\":\"k562_aligned\",\"provenance_summary\":{\"model_id\":\"google/cellgemma-e4b\",\"model_revision\":\"6212145e0131d3744171739ea5232afc6aaa7c76\",\"context_id\":\"k562_aligned\",\"cell_lineage\":\"erythroleukemia (k562)\",\"decoder_name\":\"tahoe\",\"backend_type\":\"null\",\"quantization\":\"bf16\",\"precision_warning\":null,\"domain_status\":\"in_distribution\",\"prompt_sha256\":null,\"index_version\":\"v0.1\",\"concentration_um\":0.5,\"n_repeats\":5,\"cache_hit\":false,\"timesta..."
+      }
+    ],
+    "live_html_audit": {
+      "path": ".cache/s4b/reports/mode_a_mtor_live_explained.html",
+      "size_bytes": 121269,
+      "sha256": "c450417b246ab19a8ecff068566db18b901ee2f4ce8f2cd467f64250839f9a15",
+      "crlf_count": 0,
+      "stringdb_link_count": 7,
+      "stringdb_multigene_link_count": 7,
+      "svg_count": 2,
+      "passed": true,
+      "failures": []
+    },
+    "phenocel_steps_ok": true,
+    "biomcp_steps_ok_count": 6,
+    "biomcp_steps_total": 6,
+    "all_steps_ok": true
+  },
+  "html_audit_summary": {
+    "total_reports": 8,
+    "passed_reports": 8,
+    "all_passed": true,
+    "reports": {
+      "mode_a_mtor_stdio.html": {
+        "size_bytes": 112114,
+        "crlf_count": 0,
+        "stringdb_link_count": 7,
+        "svg_count": 2,
+        "passed": true
+      },
+      "mode_b_aml_stdio.html": {
+        "size_bytes": 161101,
+        "crlf_count": 0,
+        "stringdb_link_count": 11,
+        "svg_count": 2,
+        "passed": true
+      },
+      "mode_b_melanoma_stdio.html": {
+        "size_bytes": 143598,
+        "crlf_count": 0,
+        "stringdb_link_count": 11,
+        "svg_count": 2,
+        "passed": true
+      },
+      "mode_c_gpnmb_up_stdio.html": {
+        "size_bytes": 74716,
+        "crlf_count": 0,
+        "stringdb_link_count": 5,
+        "svg_count": 3,
+        "passed": true
+      },
+      "mode_c_gpnmb_down_softclamp_stdio.html": {
+        "size_bytes": 40890,
+        "crlf_count": 0,
+        "stringdb_link_count": 0,
+        "svg_count": 1,
+        "passed": true
+      },
+      "mode_c_egfr_http.html": {
+        "size_bytes": 102689,
+        "crlf_count": 0,
+        "stringdb_link_count": 10,
+        "svg_count": 3,
+        "passed": true
+      },
+      "mode_a_mtor_cli.html": {
+        "size_bytes": 112068,
+        "crlf_count": 0,
+        "stringdb_link_count": 7,
+        "svg_count": 2,
+        "passed": true
+      },
+      "mode_a_mtor_live_explained.html": {
+        "size_bytes": 121269,
+        "crlf_count": 0,
+        "stringdb_link_count": 7,
+        "svg_count": 2,
+        "passed": true
+      }
+    }
+  },
+  "all_core_passed": true,
+  "research_use_only_notice": "Research-Use-Only: PhenoCel outputs are in silico computational hypotheses generated from google/cellgemma-e4b (~49% biological signal ceiling) and are NOT intended for clinical diagnosis or medical decision-making. Experimental wet-lab validation is required."
+}

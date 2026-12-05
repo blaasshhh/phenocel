@@ -166,38 +166,131 @@ or **Biomni / ToolUniverse** without custom adapters.
   zero-API-key `Enrichr`/`g:Profiler` + `Europe PMC` quick context, local Broad Hub metadata,
   and self-contained HTML reporting.
 - **BioMCP / Biomni own:** `ClinicalTrials.gov`, `ClinVar`, `OncoKB`, `cBioPortal`, full
-  PubMed/PMC deep literature synthesis, pharmacovigilance, and clinical workflows.
+  PubMed/PMC/PubTator3 deep literature synthesis, OpenFDA pharmacovigilance/labels/approvals,
+  NCI trial registries, and clinical workflows.
 
-## Recipe 1 — Solid-Tumor Disease Signature Reversal (`PhenoCel + BioMCP`)
+## Verified `biomcp-python==0.7.3` Runtime Contract (Isolated via `uvx`)
+Run BioMCP in its own ephemeral environment — **never** install `biomcp-python` inside
+PhenoCel's core venv (`Zero-PyTorch`, lean dependency hygiene):
+
+```bash
+uvx --from biomcp-python==0.7.3 biomcp run
+```
+
+- **Inventory:** `36` tools and `2` read-only resources (`biomcp://instructions.md`,
+  `biomcp://researcher.md`).
+- **Interop note (`fastmcp>=4`):** On connect, `fastmcp` probes `server/discover`;
+  `biomcp-python==0.7.3` logs a harmless Pydantic warning to `stderr` and proceeds normally.
+- **Mandatory first step:** Per `biomcp://instructions.md`, call `biomcp:think` **before**
+  any BioMCP search or getter tool in a session:
+  `biomcp:think(thought="...", thoughtNumber=1, totalThoughts=1, nextThoughtNeeded=False)`
+
+### Verified Tool Groups & Exact Argument Names (`biomcp-python==0.7.3`)
+- **Core / unified (3):** `think(thought, thoughtNumber, totalThoughts, nextThoughtNeeded)`,
+  `search`, `fetch`.
+- **Literature PubMed / PubTator3 (2):**
+  `article_searcher(chemicals, diseases, genes, keywords, variants, include_preprints=True,
+  include_cbioportal=True, page=1, page_size=10)`, `article_getter(pmid)`.
+- **ClinicalTrials.gov (6):**
+  `trial_searcher(conditions, interventions, other_terms, recruiting_status, phase, study_type,
+  page=1, page_size=10, ...)`, `trial_getter(nct_id)`, `trial_protocol_getter(nct_id)`,
+  `trial_references_getter(nct_id)`, `trial_outcomes_getter(nct_id)`,
+  `trial_locations_getter(nct_id)`.
+- **Variants / AlphaGenome (3):**
+  `variant_searcher(gene, hgvs, hgvsp, hgvsc, rsid, region, significance,
+  include_cbioportal=True, include_oncokb=True, page=1, page_size=10, ...)`,
+  `variant_getter(variant_id, include_external=True)`,
+  `alphagenome_predictor(chromosome, position, reference, alternate, api_key)`
+  *(optional `api_key`)*.
+- **BioThings + Enrichr (4):** `gene_getter(gene_id_or_symbol)`, `drug_getter(drug_id_or_name)`,
+  `disease_getter(disease_id_or_name)`,
+  `enrichr_analyzer(genes, database="pathway", species="human")`.
+- **NCI Clinical Trials (6, optional `api_key`):** `nci_organization_searcher` /
+  `nci_organization_getter`, `nci_intervention_searcher` / `nci_intervention_getter`,
+  `nci_biomarker_searcher`, `nci_disease_searcher`.
+- **OpenFDA (12, optional `api_key`):**
+  `openfda_approval_searcher(drug, application_number, approval_year, limit, page, api_key)` /
+  `openfda_approval_getter`,
+  `openfda_adverse_searcher(drug, reaction, serious, limit, page, api_key)` /
+  `openfda_adverse_getter`,
+  `openfda_label_searcher(name, indication, boxed_warning, section, limit, page, api_key)` /
+  `openfda_label_getter`, `openfda_device_searcher` / `openfda_device_getter`,
+  `openfda_recall_searcher` / `openfda_recall_getter`,
+  `openfda_shortage_searcher` / `openfda_shortage_getter`.
+
+## Ready-to-Paste `mcpServers` Client Config
+Compatible with `claude_desktop_config.json`, `.cursor/mcp.json`, and T3 Code:
+
+```json
+{{
+  "mcpServers": {{
+    "phenocel": {{
+      "command": "phenocel-mcp",
+      "args": ["--transport", "stdio"]
+    }},
+    "biomcp": {{
+      "command": "uvx",
+      "args": ["--from", "biomcp-python==0.7.3", "biomcp", "run"]
+    }}
+  }}
+}}
+```
+
+## Recipe 1 — Mode B Melanoma / Solid-Tumor Signature Reversal (`PhenoCel + BioMCP`)
 1. Read `phenocel://docs/contexts` and `phenocel://docs/interpretation-guardrails`.
-2. Call `phenocel:reverse_disease_signature` with `context_id="tahoe_solid"`,
-   `exclude_high_toxicity=True`, `max_promiscuity=0.15`, and
-   `clinical_phases=["Launched", "Phase 3"]`.
+2. Call `phenocel:reverse_disease_signature(up_genes=..., down_genes=...,
+   context_id="tahoe_solid", exclude_high_toxicity=True, max_promiscuity=0.15,
+   clinical_phases=["Launched", "Phase 3"], top_k=5)`.
 3. Inspect `diagnostics.query_coverage`, `diagnostics.undersized_signature`,
-   `candidate_diagnostics` (`smiles_canonical`, `inchikey`, `aggravated_genes_*`), and
+   `candidate_diagnostics[*]` (`smiles_canonical`, `inchikey`, `aggravated_genes_*`), and
    `results[*].toxicity_alert`.
-4. For the top 3 candidates, call `phenocel:explain_match` (`enrichment_provider="enrichr"`,
-   `include_literature=True`) to inspect pathways, Broad Hub metadata, and Europe PMC PMIDs.
-5. Pass canonical drug names, targets, and PMIDs to **BioMCP** to verify active clinical
-   trials, oncology biomarkers, and safety liabilities.
-6. Check cross-lineage consistency in `k562_aligned`, then run `phenocel:export_report`.
+4. Call `phenocel:explain_match(candidate_id=<name>, up_genes=..., down_genes=...,
+   context_id="tahoe_solid", enrichment_provider="enrichr", include_literature=True,
+   literature_page_size=3)` to collect pathways, Broad Hub `inchikey`/`smiles_canonical`,
+   and Europe PMC `source == "MED"` `pmid` values.
+5. Start BioMCP reasoning with `biomcp:think(thought=..., thoughtNumber=1, totalThoughts=1,
+   nextThoughtNeeded=False)`, then chain PhenoCel's canonical outputs directly:
+   - `biomcp:drug_getter(drug_id_or_name=<name>)` *(resolves DrugBank/ChEMBL/PubChem/ChEBI IDs
+     from MyChem.info; in `0.7.3`, its Markdown summary omits the literal `InChIKey` string)*
+   - `biomcp:trial_searcher(conditions=["melanoma"], interventions=[<name>], page_size=5)`
+   - `biomcp:openfda_adverse_searcher(drug=<name>, limit=5)` and
+     `biomcp:openfda_label_searcher(name=<name>, boxed_warning=True, limit=3)`
+   - `biomcp:article_getter(pmid=<med_pmid>)` *(when `source == "MED"`)* or
+     `biomcp:article_searcher(chemicals=[<name>], diseases=["melanoma"], page_size=5)`
+6. Verify cross-lineage consistency in `k562_aligned`, then run `phenocel:export_report`
+   with `explanation=<explain_match_payload>`.
 
-## Recipe 2 — CAR-T / ADC Surface Antigen Modulation (`PhenoCel + BioMCP`)
-1. Call `phenocel:find_target_modulators(target_genes=["GPNMB"], direction="up",`
-   `context_id="tahoe_solid", exclude_high_toxicity=True)`.
-2. Inspect `target_basal_summaries` (basal expression and `lfc_min`/`lfc_max` range) and
+## Recipe 2 — Mode C CAR-T / ADC Surface Antigen Modulation (`GPNMB` up)
+1. Call `phenocel:find_target_modulators(target_genes=["GPNMB"], direction="up",
+   context_id="tahoe_solid", exclude_high_toxicity=True, top_k=5)`.
+2. Inspect `target_basal_summaries` (basal expression, `lfc_min`/`lfc_max`, and
+   `n_negative_lfc_rows` for soft-clamp basal-zero guards) plus
    `candidate_diagnostics[*].target_details`.
 3. For novel analogs outside the `v0.1` catalog, run
    `phenocel:simulate_perturbation(spec=..., search_index=True)` (`zero_shot_OOD`).
-4. Hand canonical drug names and targets to **BioMCP** for regulatory and trial history.
+4. After `biomcp:think(...)`, hand HGNC `GPNMB` and top candidate `name` / `inchikey` to BioMCP:
+   - `biomcp:gene_getter(gene_id_or_symbol="GPNMB")`
+   - `biomcp:openfda_approval_searcher(drug=<name>, limit=3)`
+   - `biomcp:trial_searcher(interventions=[<name>], other_terms=["GPNMB"], page_size=5)`
+5. Export the standalone dossier via `phenocel:export_report`.
 
-## Recipe 3 — Cross-Modality CRISPR Phenocopy (`PhenoCel + BioMCP`)
-1. Call `phenocel:search_phenocopies(gene_symbol="MTOR", context_id="k562_aligned",`
-   `direction="mimic", exclude_high_toxicity=True)`.
-2. Call `phenocel:explain_match(candidate_id=..., gene_symbol="MTOR",`
-   `context_id="k562_aligned", enrichment_provider="gprofiler")` for pathway confirmation.
-3. Hand top candidates (`name`, `smiles_canonical`, `inchikey`, `known_targets`) to
-   **BioMCP** for clinical and genetic validation.
+## Recipe 3 — Mode A Cross-Modality CRISPR Phenocopy (`MTOR`)
+1. Call `phenocel:search_phenocopies(gene_symbol="MTOR", context_id="k562_aligned",
+   direction="mimic", exclude_high_toxicity=True, top_k=5)`.
+2. Call `phenocel:explain_match(candidate_id=<name>, gene_symbol="MTOR",
+   context_id="k562_aligned", enrichment_provider="enrichr", include_literature=True,
+   literature_page_size=3)` (or `enrichment_provider="gprofiler"`) for pathway and literature
+   confirmation plus `broad_hub_metadata` (`smiles_canonical`, `inchikey`, `known_targets`).
+3. After `biomcp:think(...)`, hand normalized HGNC `"MTOR"`, canonical drug `name`, `inchikey`,
+   and Europe PMC `MED` `pmid` directly to BioMCP:
+   - `biomcp:gene_getter(gene_id_or_symbol="MTOR")`
+   - `biomcp:drug_getter(drug_id_or_name=<name>)` *(resolves DrugBank/ChEMBL/PubChem/ChEBI IDs;
+     `0.7.3` Markdown omits literal `InChIKey` — retain PhenoCel's `inchikey` for chemical joins)*
+   - `biomcp:variant_searcher(gene="MTOR", include_cbioportal=True, include_oncokb=True,
+     page_size=5)`
+   - `biomcp:article_getter(pmid=<med_pmid>)` *(fallback: `biomcp:article_searcher(
+     chemicals=[<name>], genes=["MTOR"], page_size=3)`)*
+4. Persist the explained HTML dossier with `phenocel:export_report`.
 """
 
 __all__ = [

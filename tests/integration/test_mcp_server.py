@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -134,8 +135,19 @@ async def test_mcp_catalog_of_tools_resources_and_templates(
         assert "nf4" in guard_md and "int8" in guard_md
 
         biomcp_md = (await client.read_resource(DOCS_BIOMCP_URI))[0].text
-        assert "BioMCP" in biomcp_md
-        assert "ClinicalTrials.gov" in biomcp_md
+        for token in (
+            "BioMCP",
+            "ClinicalTrials.gov",
+            "biomcp-python==0.7.3",
+            "think",
+            "gene_getter",
+            "drug_getter",
+            "trial_searcher",
+            "article_getter",
+            "openfda_approval_searcher",
+            "mcpServers",
+        ):
+            assert token in biomcp_md
 
         # Read template resources for both contexts.
         for ctx_id in ("tahoe_solid", "k562_aligned"):
@@ -733,31 +745,96 @@ async def test_mcp_chem_columns_missing_fallback_adjustment_4(tmp_path: Path) ->
 @pytest.mark.asyncio
 async def test_mcp_export_report_injected_renderer_and_s4b_boundary(
     integration_registry: IndexRegistry,
+    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Verify export_report S4A<->S4B boundary both without renderer and with injected renderer."""
-    # Without renderer -> actionable S4B ToolError.
+    """Verify export_report real S4B HTML export, custom renderer, and defensive S4B fallback."""
+    external_asset_patterns = (
+        re.compile(r"<script\b[^>]*\bsrc\s*=\s*['\"]?https?:", re.IGNORECASE),
+        re.compile(r"<link\b[^>]*\bhref\s*=\s*['\"]?https?:", re.IGNORECASE),
+        re.compile(r"<img\b[^>]*\bsrc\s*=\s*['\"]?https?:", re.IGNORECASE),
+    )
+
+    # 1) Default real HTML export E2E without stub (standalone + with offline explanation).
     svc_default = PhenoCelService(registry=integration_registry, offline=True)
     try:
         screening = svc_default.search_phenocopies(
             gene_symbol="ABL1", context_id="k562_aligned", top_k=3
         )
         server_default = create_mcp_server(svc_default)
+        standalone_html = tmp_path / "standalone.html"
+        explained_html = tmp_path / "explained.html"
         async with fastmcp.Client(server_default) as client:
-            err = await client.call_tool(
+            res_standalone = await client.call_tool(
                 "export_report",
                 {
                     "payload": screening.model_dump(mode="json"),
-                    "output_path": str(tmp_path / "out.html"),
+                    "output_path": str(standalone_html),
+                    "title": "ABL1 Standalone HTML Report",
                 },
-                raise_on_error=False,
             )
-            assert err.is_error
-            assert "S4B" in err.content[0].text
+            assert not res_standalone.is_error
+            exp_standalone = ExportReportResponse.model_validate(res_standalone.structured_content)
+            assert Path(exp_standalone.output_path) == standalone_html
+            assert standalone_html.is_file()
+            raw_standalone = standalone_html.read_bytes()
+            assert b"\r\n" not in raw_standalone
+            text_standalone = raw_standalone.decode("utf-8")
+            assert RESEARCH_USE_ONLY_NOTICE in text_standalone
+            assert "google/cellgemma-e4b" in text_standalone
+            assert "string-db.org/cgi/network" in text_standalone
+            assert "%0d" in text_standalone
+            assert "species=9606" in text_standalone
+            assert exp_standalone.n_results == len(screening.results)
+            assert exp_standalone.context_id == "k562_aligned"
+            assert exp_standalone.provenance_summary["model_id"] == "google/cellgemma-e4b"
+            assert exp_standalone.research_use_only_notice == RESEARCH_USE_ONLY_NOTICE
+            for pat in external_asset_patterns:
+                assert pat.search(text_standalone) is None
+
+            explain_res = await client.call_tool(
+                "explain_match",
+                {
+                    "candidate_id": screening.results[0].name,
+                    "gene_symbol": "ABL1",
+                    "context_id": "k562_aligned",
+                    "enrichment_provider": "enrichr",
+                    "include_literature": True,
+                },
+            )
+            assert not explain_res.is_error
+            explained_model = ExplainMatchResponse.model_validate(explain_res.structured_content)
+            assert explained_model.enrichment is not None
+            assert explained_model.enrichment["status"] == "offline"
+
+            res_explained = await client.call_tool(
+                "export_report",
+                {
+                    "payload": screening.model_dump(mode="json"),
+                    "output_path": str(explained_html),
+                    "title": "ABL1 Explained HTML Report",
+                    "explanation": explain_res.structured_content,
+                },
+            )
+            assert not res_explained.is_error
+            exp_explained = ExportReportResponse.model_validate(res_explained.structured_content)
+            assert Path(exp_explained.output_path) == explained_html
+            assert explained_html.is_file()
+            raw_explained = explained_html.read_bytes()
+            assert b"\r\n" not in raw_explained
+            text_explained = raw_explained.decode("utf-8")
+            assert RESEARCH_USE_ONLY_NOTICE in text_explained
+            assert "google/cellgemma-e4b" in text_explained
+            assert "string-db.org/cgi/network" in text_explained
+            assert "%0d" in text_explained
+            assert "species=9606" in text_explained
+            assert "offline" in text_explained.lower()
+            for pat in external_asset_patterns:
+                assert pat.search(text_explained) is None
     finally:
         svc_default.close()
 
-    # With injected renderer -> writes HTML and returns ExportReportResponse.
+    # 2) With injected custom report_renderer -> writes HTML and returns ExportReportResponse.
     captured: list[dict[str, Any]] = []
     svc_with_renderer = PhenoCelService(
         registry=integration_registry,
@@ -789,3 +866,22 @@ async def test_mcp_export_report_injected_renderer_and_s4b_boundary(
             assert captured[0]["payload_type"] == "ScreeningResponse"
     finally:
         svc_with_renderer.close()
+
+    # 3) Defensive NotImplementedError branch when html_export cannot be imported.
+    monkeypatch.setitem(sys.modules, "phenocel.reports.html_export", None)
+    svc_missing = PhenoCelService(registry=integration_registry, offline=True)
+    try:
+        server_missing = create_mcp_server(svc_missing)
+        async with fastmcp.Client(server_missing) as client:
+            err = await client.call_tool(
+                "export_report",
+                {
+                    "payload": screening.model_dump(mode="json"),
+                    "output_path": str(tmp_path / "missing.html"),
+                },
+                raise_on_error=False,
+            )
+            assert err.is_error
+            assert "S4B" in err.content[0].text
+    finally:
+        svc_missing.close()

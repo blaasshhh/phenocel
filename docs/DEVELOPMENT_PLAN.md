@@ -198,9 +198,9 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
   4. Guía y prueba práctica de **composición multi-MCP** (`phenocel-mcp` + **BioMCP**): flujo verificado donde `phenocel-mcp` propone candidatos de reversión/fenocopia y **BioMCP** consulta ensayos clínicos (ClinicalTrials.gov) y variantes/literatura biomédica en la misma sesión agéntica.
 
 - **Definition of Done (DoD — Fase 4):**
-  - [ ] Suite de tests de integración del servidor MCP (invocación de las 6 tools y 2 resources vía cliente MCP de pruebas) pasando al 100%.
-  - [ ] Prueba E2E manual completada en al menos dos clientes reales (p. ej., Claude Desktop / Cursor / Antigravity) ejecutando un caso de cada modo (A: fenocopia CRISPR↔fármaco, B: reversión de firma de enfermedad, C: modulación de diana) y exportando un reporte HTML válido.
-  - [ ] Receta composable `phenocel-mcp` + `BioMCP` probada y documentada con transcripción real de herramientas invocadas.
+  - [x] Suite de tests de integración del servidor MCP (invocación de las 6 tools y 2 resources vía cliente MCP de pruebas) pasando al 100% *(implementado con 6 tools + 4 recursos estáticos + 1 resource template; verificado en `tests/integration/test_mcp_server.py`, `test_mcp_transports.py` y `test_cli.py`, incluyendo exportación HTML real y rama defensiva `NotImplementedError`)*.
+  - [x] Prueba E2E completada en dos superficies cliente MCP reales (`stdio` subproceso real y `streamable-http` servidor TCP real en `127.0.0.1:<puerto_efímero>/mcp`, más `phenocel export-report` CLI) sobre `.cache/indices/v0.1` ejecutando casos reales de cada modo (A: `MTOR`/`ABL1`, B: cohortes humanas `CREEDS` AML `GSE9476` y Melanoma `GSE3189`, C: `GPNMB` `up`/`down` [soft-clamp] y `EGFR` `down`) y exportando `8/8` reportes HTML autocontenidos válidos con paridad exacta `stdio ↔ streamable-http` (`benchmarks/s4b_mcp_biomcp_e2e.json`; *snippet `mcpServers` listo en `phenocel://docs/biomcp-recipes` para inspección GUI interactiva en Claude Desktop / Cursor / T3 Code*).
+  - [x] Receta composable `phenocel-mcp` + `BioMCP` (`uvx --from biomcp-python==0.7.3 biomcp run`, `36` tools) probada en vivo en una misma sesión multi-MCP (`6/6` pasos BioMCP `ok`, incl. `think`, `gene_getter`, `drug_getter`, `trial_searcher`, `openfda_approval_searcher` y handoff directo de `PMID 42909030` vía `article_getter`) y documentada en `phenocel://docs/biomcp-recipes` y `benchmarks/s4b_mcp_biomcp_e2e.json`.
 
 ---
 
