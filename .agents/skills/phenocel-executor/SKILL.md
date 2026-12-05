@@ -5,7 +5,7 @@ description: "Runbook for the Executor thread in T3 Code (Antigravity, Claude Co
 
 # PhenoCel — Skill de Hilo Ejecutor (Implementación Disciplinada)
 
-Usa esta habilidad cuando operes como **hilo Ejecutor** en cualquiera de las 10 sesiones atómicas (`S1A`–`S5`, incl. `S3C`) de PhenoCel.
+Usa esta habilidad cuando operes como **hilo Ejecutor** en cualquiera de las 11 sesiones atómicas (`S1A`–`S5B`, incl. `S3C`, `S5A` y `S5B`) de PhenoCel.
 
 ## 1. Arranque Obligatorio (Antes de Proponer Nada)
 
@@ -14,7 +14,7 @@ Usa esta habilidad cuando operes como **hilo Ejecutor** en cualquiera de las 10 
 3. Activa las skills de apoyo que apliquen a la sesión:
    - `cellgemma-contract-check` si tocas prompts, Stage 2, renormalización UMI o cuantización.
    - `modal-batch-ops` si tocas scripts de Modal GPU (`S1B`, `S2B`, `S3B`, `S4A`).
-   - `scientific-release-gate` si tocas benchmarks finales, HTML/Space o empaquetado PyPI (`S3B`, `S3C`, `S4B`, `S5`).
+   - `scientific-release-gate` si tocas benchmarks finales, HTML/Space o empaquetado PyPI (`S3B`, `S3C`, `S4B`, `S5A`, `S5B`).
 4. **Verifica APIs reales antes del plan:** nunca adivines firmas ni exports de `transformers 5.x`, `fastmcp`, `modal`, `rdkit`, `safetensors.numpy` o `pyarrow`. Compruébalos en el entorno `uv` (o en la documentación/paquete instalado) y anota dónde los verificaste.
 
 ## 2. Plan-First Gate (Innegociable)

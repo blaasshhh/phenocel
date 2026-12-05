@@ -1,6 +1,6 @@
 ---
 name: phenocel-viz-docs
-description: Scientific visualization and documentation specialist owning self-contained HTML reports (with STRING-db deep links and guardrail badges), the Zero-GPU Hugging Face Space demo (Streamlit/Gradio), and evidence-backed README/user guides.
+description: Scientific visualization and documentation specialist owning self-contained HTML reports (with STRING-db deep links and guardrail badges), the dedicated Zero-GPU web app PhenoCel Spatial Atlas (FastAPI + React/TS/Tailwind + motion + Three.js/R3F in Docker CPU for Hugging Face Spaces), and evidence-backed README/user guides.
 tools: Read, Edit, Write, Bash, Glob, Grep
 ---
 

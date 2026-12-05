@@ -52,7 +52,7 @@ El paquete `src/phenocel/` impone un grafo acíclico dirigido (DAG) estricto de 
 | `[mcp]` | `pip install "phenocel[mcp]"` | `fastmcp`, servidor ASGI (`uvicorn`/`starlette` para `streamable-http`) | Servidor `phenocel-mcp` para agentes (Claude, Cursor, Biomni) |
 | `[inference-local]` | `pip install "phenocel[inference-local]"` | `torch`, `transformers` (con soporte `Gemma4ForCausalLM`), `accelerate`, `bitsandbytes>=0.45` (`nf4`/`int8` validados en Gate 5 manteniendo embeddings y PLE en `bfloat16`) | Ejecución local de `google/cellgemma-e4b` en GPU propia |
 | `[batch]` | `pip install "phenocel[batch]"` | `modal`, `rdkit`, `pandas`, `datasets`, `tqdm` | Pipelines offline de curación e indexación masiva en Modal |
-| `[ui]` | `pip install "phenocel[ui]"` | `streamlit`, `plotly` | Interfaz exploratoria web opcional (`app/`) |
+| `[ui]` | `pip install "phenocel[ui]"` | `fastapi`, `uvicorn` *(backend HTTP fino para `app/api.py`; el bundle estático frontend se compila aparte en `app/web/` vía `Dockerfile` multi-stage)* | Ejecución local o en contenedor de `PhenoCel Spatial Atlas` (`app/`) sin contaminar el core Zero-PyTorch |
 | `[dev]` | `pip install "phenocel[dev]"` | `pytest`, `pytest-asyncio`, `ruff`, `mypy`, `respx` | Tests, tipado estático, linting y mocks HTTP |
 
 ---
@@ -364,6 +364,37 @@ Implementado 100% en **stdlib Python + `phenocel.schemas`** (cero `jinja2`, `num
 
 ---
 
+### 3.7 `app/` — Aplicación Web Dedicada Zero-GPU (`PhenoCel Spatial Atlas`)
+
+La superficie web (`app/`) está estrictamente desacoplada del paquete core `src/phenocel/` (cero imports desde `src/phenocel/`, cero PyTorch, cero bases de datos vectoriales, cero cuentas/sesiones persistentes) y reutiliza el 100% de la lógica científica verificada:
+
+1. **Backend HTTP fino (`app/api.py`, `FastAPI`):**
+   - Envuelve directamente una instancia compartida de `PhenoCelService` (índices `tahoe_solid` y `k562_aligned` residentes en CPU, `<300 MiB` RAM combinada) y `phenocel.reports.html_export.render_html_report`.
+   - Expone ~7 endpoints JSON *stateless* (`GET /api/health`, `GET /api/catalog/{context_id}` [metadatos compactos + coordenadas 3D precomputadas], `POST /api/search`, `POST /api/reverse`, `POST /api/target`, `POST /api/explain`, `POST /api/export-html` y `GET /api/benchmarks` sirviendo el resumen auditable de `benchmarks/results_v0.1.json` + presets de las 7 cohortes `CREEDS/GEO`).
+   - Preserva íntegramente los esquemas Pydantic v2 (`ScreeningResponse`, `ExplainMatchResponse`), `ProvenanceBlock`, `ToxicityAlert`, alertas de *soft-clamp* basal en Modo C y el aviso *Research-Use-Only* sin duplicar ninguna ecuación de scoring.
+2. **Coordenadas 3D precomputadas en CPU (`scripts/build_spatial_embeddings.py`):**
+   - Calcula una sola vez en CPU (UMAP/PaCMAP determinista con semilla fija sobre el espacio dual de cada contexto) un artefacto ligero de proyección 3D (~150–300 KB por contexto: posiciones normalizadas `[x, y, z]`, `perturbation_id`, modalidad, grupo MoA, `viability_stress_score` y `promiscuity_score`), cargado en `<20 ms`.
+   - **Invariante de integridad:** los 5 artefactos congelados con ancla SHA-256 de `v0.1` (`manifest.json`, `metadata.parquet`, `stage1_ranks.npz`, `stage2_lfc.npy`, `null_distributions.npz`) permanecen bit-a-bit intactos.
+3. **Frontend contemporáneo (`app/web/`, `React + TypeScript + Vite + Tailwind CSS`):**
+   - **Sistema de diseño *computational editorial* (anti-cliché IA):** tokens CSS duales para **`Gallery Stone`** (`--bg: #F7F7F4`, `--surface: #FFFFFF`, `--ink: #0F0F10`, por defecto para capturas limpias de publicación) y **`Obsidian`** (`--bg: #0A0A0B`, `--surface: #121214`, `--ink: #F3F3EF`, grafito mate puro sin tinte azul ni morado). Disciplina monocroma con un único acento biológico (**verde clorofila** `#0A7F5A` / `#2DD4A0`) y **bermellón clínico** (`#D12E26` / `#F25C54`) reservado exclusivamente para citotoxicidad Szalai y polo de enfermedad.
+   - ***Progressive Disclosure* en 3 capas:** lienzo 3D a sangre completa + barra superior mínima + Command Palette (`⌘K`) + índice rankeado derecho en Capa 1; *Slide-Over Monograph Dossier* bajo demanda en Capa 2 (química 2D/3D, genes *leading-edge*, Enrichr/Europe PMC/STRING-db, guardrails, Copy CLI/Python/MCP y descarga HTML); vistas despejadas de Constelación 3D de Genes y Monografía de Benchmarks en Capa 3.
+4. **Capa de animaciones premium (`motion` / `framer-motion`):**
+   - Física basada en **muelles críticamente amortiguados** (`type: "spring", stiffness: 320, damping: 32, mass: 0.8`) y curvas *expo-out* (`[0.19, 1, 0.22, 1]`) — cero rebotes artificiales.
+   - `layoutId` compartido para transiciones de pestañas, paleta `⌘K` y **reordenación física fluida en vivo** de la lista de candidatos al activar filtros (`Safe only` / promiscuidad / fase clínica).
+   - *Stagger* sutil (`20–25 ms`) en barras *leading-edge* y cifras de benchmarks, tipografía `tabular-nums` y respeto estricto de `prefers-reduced-motion`.
+5. **Motor 3D escultórico a 60 fps (`Three.js` + `@react-three/fiber` + `@react-three/drei` + `maath`):**
+   - **Renderizado en un único *draw call*:** `InstancedMesh` / shader GLSL personalizado para los `3,191` nodos (`k562_aligned`) y `2,763` (`tahoe_solid`) a `<0.5 ms`/frame (60 fps fluidos incluso en portátiles sin GPU dedicada), resolución Retina `dpr={[1, 2]}`, sombreado mate tipo microscopía/porcelana (luz cenital suave + *Fresnel rim* sutil, cero glow neón) y niebla de profundidad (*depth cueing*) acoplada al color de fondo activo.
+   - **Coreografía de cámara:** `OrbitControls` con *damping* sedoso + *fly-to* interpolado (`maath/easing` *smooth-damp*) hacia el vecindario de consulta manteniendo el foco ligeramente descentrado a la izquierda; micro-deriva orbital en reposo que cede control inmediato al usuario.
+   - **Morphing GPU y filtrado reactivo:** interpolación continua en el loop de render (`~700 ms`) entre el manifold UMAP 3D (Modos A/B) y el **Cubo de Decisión 3D** de Modo C (`X = Target LFC`, `Y = Especificidad off-target`, `Z = Estrés Szalai`), más atenuación de escala y opacidad en shader para nodos pan-tóxicos (`Szalai Z > 3.0`) al activar `Safe only`.
+   - **Trayectorias y Constelación 3D de Genes:** curvas Bézier 3D reales (`CatmullRomCurve3` / `Line2`) con grosor calibrado y un único pulso sobrio recorriendo el match seleccionado; *cross-fade* hacia la Constelación 3D de Genes *Leading-Edge* (compuesto en el núcleo, Top-50 genes agrupados por dirección/estrés, etiquetas `<Html>` restringidas a los genes principales para evitar saturación).
+6. **Química 2D/3D en cliente (cero carga en servidor):**
+   - **`SmilesDrawer`** renderiza estructuras 2D limpias estilo *ChemDraw* de forma instantánea y 100% offline a partir de `smiles_canonical`.
+   - **`3Dmol.js`** ofrece toggle interactivo a conformero 3D *ball-and-stick* mate bajo demanda descargando SDF 3D desde PubChem en el navegador (sin API keys, cacheado en memoria del cliente y con degradación transparente a 2D en modo offline o compuestos sin conformero 3D en PubChem).
+7. **Despliegue portable y gratuito (`app/Dockerfile`):**
+   - Un único `Dockerfile` multi-stage compila `app/web/` con Node/Vite y sirve los estáticos desde `FastAPI` (`uvicorn` en puerto `7860`), listo para **Hugging Face Spaces (Docker SDK, tier CPU gratuito 2 vCPU / 16 GB RAM)**, `docker run` local o cualquier hosting de contenedores, con *healthcheck* y descarga verificada de índices `v0.1` al arrancar.
+
+---
+
 ## 4. Topología del Repositorio
 
 ```text
@@ -427,7 +458,8 @@ phenocell/
 │   ├── build_index_modal.py        # Pipeline offline distribuido en Modal -> HF Datasets
 │   ├── build_null_distributions.py # Matriz nula empirica all-vs-all (Q=301) + Szalai
 │   ├── serve_modal_endpoint.py     # Despliegue opcional del endpoint HTTP serverless
-│   └── verify_s4b_mcp_e2e.py       # S4B: validacion E2E real MCP (stdio + HTTP TCP + CLI + BioMCP)
+│   ├── verify_s4b_mcp_e2e.py       # S4B: validacion E2E real MCP (stdio + HTTP TCP + CLI + BioMCP)
+│   └── build_spatial_embeddings.py # S5A: precomputo CPU de coordenadas 3D (UMAP/PaCMAP, ~200 KB)
 ├── benchmarks/
 │   ├── results_v0.1.json           # Evidencia cientifica canonica consolidada (B1+estratos, B2+LINCS, calibracion, Gate 5, B4 Modo B)
 │   ├── s1b_gates_1_2_3.json        # Resumen auditable Gates 1, 2 y 3 (serving Modal, k562_aligned, n_repeats/tokens)
@@ -438,8 +470,10 @@ phenocell/
 │   ├── s3c_mode_b_cohorts_v0.1.json # Fixture versionado: 7 cohortes humanas CREEDS/GEO + Open Targets 26.09 (CC-BY 4.0)
 │   ├── s3c_stratification_modeb_lincs.json # Resumen auditable S3C (estratificacion B1, Modo A/B vs SigCom LINCS)
 │   └── s4b_mcp_biomcp_e2e.json     # Resumen auditable S4B (E2E stdio + streamable-http TCP + CLI + BioMCP en vivo)
-├── app/
-│   └── streamlit_app.py            # Demo interactivo opcional (extra [ui], desacoplado del core)
+├── app/                            # S5A: PhenoCel Spatial Atlas (Zero-GPU, desacoplado del core)
+│   ├── api.py                      # Backend FastAPI fino envolviendo PhenoCelService + render_html_report
+│   ├── Dockerfile                  # Build multi-stage (Vite/React + FastAPI) para HF Spaces Docker CPU / local
+│   └── web/                        # Frontend React + TS + Tailwind + motion + Three.js/R3F + SmilesDrawer/3Dmol
 └── tests/
     ├── unit/                       # Tests 100% Zero-GPU (PromptBuilder, NumPy decoder, scoring, cache)
     ├── integration/                # Tests MCP (stdio/http), mocks httpx (respx), export HTML
@@ -483,4 +517,4 @@ Los siguientes parámetros arquitectónicos y de despliegue se mantienen **expl�
 | **3** | **Concentración estándar y estrategia de `k562_aligned`** | `0.5 uM` vs `1.0 uM`; `k562` renormalizado + `tahoe` vs `sciplex` | **`CLOSED (S1B)`** (`benchmarks/s1b_gates_1_2_3.json`): **`tahoe_renorm @ 0.5 uM`** (`12142.0 -> 1543.0` UMIs sobre `18,127` genes compartidos, `99.87%` masa UMI, `MRR_4_queries=0.3958`, `distractor_mean_z=0.909`). |
 | **4** | **Recuento exacto de perturbaciones v0.1** | Tamaño final del catálogo de fármacos y genes CRISPR | **`CLOSED (S2A)`** (`benchmarks/s2a_gate4_catalog_summary.json`): **`2,763` fármacos** (`2,759 core_clinical` + `4 benchmark_anchor`) y **`428` genes CRISPRi** (`5,954` perturbaciones × `5` réplicas = `29,770` generaciones, `100%` controles positivos). |
 | **5** | **Configuración segura de cuantización local** | `bf16` vs `8-bit` vs `4-bit NF4` (siempre manteniendo `lm_head`, embeddings y las 85 proyecciones PLE en `bfloat16`) | **`CLOSED (S3B)`** (`benchmarks/s3b_gate5_quantization.json`, `benchmarks/results_v0.1.json`): en `temperature=0.7, n=2`, el techo `bf16` vs `bf16` marca `RBO_0.9=0.4778` (`< 0.75` literal), pero por retención relativa (`>=90%` del techo `bf16` en PDS, RBO y $\Delta$-Spearman) aprueban `int8` y `nf4`. Política cerrada: **`nf4`** (`9.02 GB` VRAM, `1.15×` más rápido que `bf16` en sonda decode de 32 pasos; `175` vs `216–233 tok/s` en corrida completa de 4,096 tok) como cuantización local por defecto para moléculas pequeñas en GPU 12–16 GB con `BNB_SKIP_MODULES` obligatorio y `precision_warning` (advertencia explícita en cabeza ordinal CRISPRi); **`int8`** (`10.78 GB`, `2.88×` más lento) para máxima fidelidad local en CRISPRi (`greedy ABL1 RBO=0.848` vs `0.254` en `nf4`); **`bf16`** (`14.40 GB`) en GPU $\ge 24\text{ GB}$ o Modal Remote HTTP para publicaciones y `<12 GB`. `bitsandbytes>=0.45` añadido a `[inference-local]`. |
-| **6** | **Nombre definitivo en PyPI y plantilla HTML/UI** | `phenocel` vs `phenocell`; motor de plantilla HTML autocontenido / UI | **Pre-publicación (S5):** exportador HTML cerrado en S4B en **stdlib Python puro** (cero Jinja2/CDN). Pendiente en S5 confirmar disponibilidad en PyPI antes de fijar `[project].name` en `pyproject.toml` y cerrar Streamlit/Gradio para HF Space. |
+| **6** | **Nombre definitivo en PyPI y arquitectura HTML/UI** | `phenocel` vs `phenocell`; motor HTML / Web App Zero-GPU | **Parcialmente cerrado (pre-S5A) / Gate 6 pendiente en S5B:** exportador HTML cerrado en S4B en **stdlib Python puro** (cero Jinja2/CDN); dirección web cerrada como **`PhenoCel Spatial Atlas`** (`FastAPI + React/TS/Tailwind + motion + @react-three/fiber + SmilesDrawer/3Dmol` en Docker CPU para HF Spaces, ver §3.7). Pendiente en **S5B (Gate 6)** confirmar disponibilidad en PyPI antes de fijar `[project].name` en `pyproject.toml`. |

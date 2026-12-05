@@ -98,9 +98,9 @@ Ninguna fase consume cómputo masivo ni bloquea un compromiso público sin antes
 
 ---
 
-## 3. Mapa de Sesiones Atómicas (S1A–S5) y Plan por Fases
+## 3. Mapa de Sesiones Atómicas (S1A–S5B) y Plan por Fases
 
-Para evitar pérdida de contexto, mezcla de logs de GPU con código determinista y deriva respecto a los invariantes, las 5 fases del proyecto se ejecutan en **10 sesiones atómicas** (`S1A`–`S5`, incluyendo la validación externa CPU `S3C`; una conversación limpia por sesión, 30–90 min cada una). Regla central: **separar siempre las sesiones de código determinista en CPU local de las sesiones de ejecución empírica/GPU en Modal**.
+Para evitar pérdida de contexto, mezcla de logs de GPU con código determinista y deriva respecto a los invariantes, las 5 fases del proyecto se ejecutan en **11 sesiones atómicas** (`S1A`–`S5B`, incluyendo la validación externa CPU `S3C` y el desdoblamiento de Fase 5 en Web App dedicada `S5A` y Release `S5B`; una conversación limpia por sesión, 30–90 min cada una). Regla central: **separar siempre las sesiones de código determinista en CPU local de las sesiones de ejecución empírica/GPU en Modal**.
 
 ### 3.1 Mapa de Sesiones y Enrutamiento de Agentes
 
@@ -115,7 +115,8 @@ Para evitar pérdida de contexto, mezcla de logs de GPU con código determinista
 | **F3** | **S3C** | `scripts/run_s3c_external_benchmarks.py` (estratificación biológica a-priori de B1, cara a cara Modo A vs `SigCom LINCS` y nuevo Benchmark 4 Modo B sobre 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09`) | CPU local (`$0` GPU) | `phenocel-bio-math` → `phenocel-scientific-reviewer` | `benchmarks/results_v0.1.json` re-consolidado con B1 estratificado, B2 externo y Benchmark 4 Modo B |
 | **F4** | **S4A** | Servidor `FastMCP` (6 tools + 2 resources), CLI `Typer` (6 subcomandos), `remote_http.py`, `local_hf.py` y tests de integración | CPU local | `phenocel-mcp-platform` + `phenocel-inference-gpu` | Suite integración MCP + CLI 100% en verde |
 | **F4** | **S4B** | `reports/html_export.py` (HTML autocontenido + badges + STRING-db) + prueba E2E real en cliente MCP + receta **BioMCP** | CPU local | `phenocel-viz-docs` + `phenocel-mcp-platform` → `phenocel-scientific-reviewer` | Reporte HTML offline + receta BioMCP validada |
-| **F5** | **S5** | Mini-app Zero-GPU en HF Spaces (`app/`), `README.md` con tablas verbatim de `results_v0.1.json`, auditoría anti-hype y release PyPI | CPU local | `phenocel-viz-docs` + `phenocel-mcp-platform` → `phenocel-scientific-reviewer` | **Gate 6 cerrado** + release `v0.1.0` publicada |
+| **F5** | **S5A** | **`PhenoCel Spatial Atlas` (`app/`):** precomputo CPU de embeddings 3D (`scripts/build_spatial_embeddings.py`), API fina `FastAPI` sobre `PhenoCelService`, frontend `React/TS/Tailwind + motion + @react-three/fiber + SmilesDrawer/3Dmol` (*Gallery Stone / Obsidian*, *Progressive Disclosure* en 3 capas, 60 fps), tests de API/build y `Dockerfile` multi-stage validado en local | CPU local (`$0` GPU) | `phenocel-viz-docs` + `phenocel-mcp-platform` → `phenocel-scientific-reviewer` | Web app Zero-GPU + `Dockerfile` verificados contra `.cache/indices/v0.1/` |
+| **F5** | **S5B** | Publicación HF Datasets (`--stage publish`), deploy del Docker Space en HF CPU gratuita, `README.md` con tablas verbatim de `results_v0.1.json` + capturas/GIF (web app y MCP), auditoría `scientific-release-gate` y release PyPI `v0.1.0` | CPU local (`$0` GPU) | `phenocel-viz-docs` + `phenocel-mcp-platform` → `phenocel-scientific-reviewer` | **Gate 6 cerrado** + HF Datasets + HF Space + release `v0.1.0` publicada |
 
 > **Protocolo de relevo entre sesiones:** Cada sesión comienza leyendo `AGENTS.md`, `docs/SESSION_LOG.md` y su bloque de fase en este documento, y **termina actualizando `docs/SESSION_LOG.md`** con los archivos tocados, comandos verificados y cualquier Gate cerrado con sus números medidos.
 
@@ -204,24 +205,32 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
 
 ---
 
-### Fase 5 (Día 5): App Zero-GPU en HF Spaces, Packaging PyPI y Lanzamiento v0.1
-**Objetivo:** Facilitar prueba instantánea sin instalación en navegador, documentar evidencia empírica real (cero promesas vacías) y publicar la versión `v0.1.0` bajo Apache 2.0. Cierra el **Gate 6**.
+### Fase 5 (Día 5 — Sesiones S5A y S5B): `PhenoCel Spatial Atlas` Zero-GPU, Publicación HF, Packaging PyPI y Lanzamiento v0.1
+**Objetivo:** Construir una aplicación web dedicada Zero-GPU de nivel editorial/científico contemporáneo (`S5A`) y completar la publicación pública verificada en Hugging Face Datasets, Hugging Face Spaces (Docker CPU gratuita), GitHub y PyPI bajo Apache 2.0 (`S5B`). Cierra el **Gate 6**.
 
-- **Entregables principales:**
-  1. Mini-app interactiva ligera (Streamlit o Gradio, según decisión de Gate 6) desplegada en **Hugging Face Spaces** sobre tier CPU gratuita (**Zero-GPU**), consumiendo los índices de HF Datasets para probar Modos A, B y C al instante.
+- **Entregables principales — Sesión S5A (`PhenoCel Spatial Atlas`, Zero-GPU, `$0` GPU):**
+  1. `scripts/build_spatial_embeddings.py`: precomputo determinista en CPU de coordenadas 3D (UMAP/PaCMAP sobre el espacio dual de `tahoe_solid` y `k562_aligned`, ~150–300 KB/contexto) sin alterar los 5 artefactos congelados SHA-256 de `v0.1`.
+  2. `app/api.py`: backend `FastAPI` fino y *stateless* envolviendo directamente `PhenoCelService` y `render_html_report` (cero duplicación matemática, cero PyTorch, cero vector DB, preservando `ProvenanceBlock`, `ToxicityAlert`, alertas de *soft-clamp* basal y aviso RUO).
+  3. `app/web/`: frontend `React + TypeScript + Vite + Tailwind CSS` con estética *computational editorial* (**`Gallery Stone`** claro por defecto / **`Obsidian`** mate puro, monocromo + verde clorofila y bermellón clínico — cero degradados neón IA), *Progressive Disclosure* en 3 capas (`⌘K`, índice rankeado limpio, *Slide-Over Monograph Dossier* con `SmilesDrawer` 2D + `3Dmol.js` conformero 3D bajo demanda, genes *leading-edge*, Enrichr/STRING-db, Copy CLI/Python/MCP y descarga HTML, más pestaña Monografía de Benchmarks 1:1 con `benchmarks/results_v0.1.json`).
+  4. **Animaciones y 3D premium (ver `FUNCTIONAL_SPEC.md` §4.3 y `ARCHITECTURE.md` §3.7):** `motion` (`framer-motion`) con muelles críticamente amortiguados (`stiffness: 320, damping: 32, mass: 0.8`), `layoutId` para reordenación física en vivo al filtrar toxicidad/promiscuidad y `prefers-reduced-motion`; `Three.js` + `@react-three/fiber` + `@react-three/drei` + `maath` con `InstancedMesh`/shader GLSL mate (sombreado microscopía + *depth cueing* en `dpr={[1, 2]}`, 60 fps), cámara *fly-to* amortiguada, morphing GPU al Cubo de Decisión 3D (Modo C), trayectorias `CatmullRomCurve3` y Constelación 3D de Genes.
+  5. `app/Dockerfile`: build multi-stage portable (Node/Vite → `FastAPI` en puerto `7860`) verificado en local contra `.cache/indices/v0.1/` con suite de tests de API y build frontend limpios.
+
+- **Entregables principales — Sesión S5B (Publicación y Release `v0.1.0` — Cierre de Gate 6):**
+  1. Subida versionada de índices `v0.1` (`tahoe_solid` + `k562_aligned`) a **Hugging Face Datasets** (`scripts/build_index_modal.py --stage publish`) y despliegue de `PhenoCel Spatial Atlas` en **Hugging Face Spaces (Docker SDK, tier CPU gratuita 2 vCPU / 16 GB RAM)**.
   2. `README.md` orientado a adopción técnica y científica:
      - Propuesta de valor clara y diagrama resumido (enlazando a `docs/`).
-     - Quickstart en 3 comandos (`uvx` / `pip`, configuración MCP en 5 líneas).
-     - Tablas con los **resultados reales** de Fase 3 (`MoA Self-Retrieval` global y estratificado, controles positivos y cara a cara con `SigCom LINCS`, benchmark de cuantización Gate 5 y reversión Modo B en 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09`).
-     - GIF/vídeo corto (<45 s) mostrando una sesión real en cliente MCP y un reporte HTML generado.
-     - Declaración transparente de alcance y limitaciones de v0.1 (líneas celulares cubiertas, concentración única, naturaleza *in silico*).
-  3. Verificación de **Gate 6**: comprobación de nombre (`phenocel` vs `phenocell`), build de `sdist` + `wheel` (`uv build`), auditoría de dependencias del core (cero PyTorch, cero binarios pesados), publicación en TestPyPI y lanzamiento `v0.1.0` en PyPI + GitHub Release.
+     - Quickstart en 3 comandos (`uvx` / `pip`, configuración MCP en 5 líneas y enlace directo al HF Space).
+     - Tablas con los **resultados reales verbatim** de Fase 3 (`MoA Self-Retrieval` global y estratificado, controles positivos y cara a cara simétrico con `SigCom LINCS`, benchmark de cuantización Gate 5 y reversión Modo B en 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09`).
+     - Capturas/GIF corto (<45 s) mostrando `PhenoCel Spatial Atlas` (Modo A/B/C + 3D + guardrail Szalai) y una sesión real en cliente MCP + reporte HTML.
+     - Declaración transparente de alcance y limitaciones de v0.1 (techo ~49%, líneas celulares cubiertas, concentración única `0.5 uM`, naturaleza *in silico*).
+  3. Verificación de **Gate 6** y auditoría `scientific-release-gate`: comprobación de nombre (`phenocel` vs `phenocell`), build de `sdist` + `wheel` (`uv build`), auditoría de dependencias del core (cero PyTorch, cero binarios pesados, cero Node/frontend en la wheel Python), publicación en TestPyPI y lanzamiento `v0.1.0` en PyPI + GitHub Release.
 
 - **Definition of Done (DoD — Fase 5):**
-  - [ ] **Gate 6 cerrado** y paquete `v0.1.0` instalable desde PyPI en una máquina limpia en <60 segundos (`pip install` / `uvx`).
-  - [ ] Hugging Face Space activo y respondiendo consultas en CPU gratuita con latencia <1 s por consulta.
-  - [ ] `README.md` y documentación en `docs/` consistentes al 100% con los resultados reales de `benchmarks/results_v0.1.json` (sin métricas inventadas ni placeholders).
-  - [ ] Tag `v0.1.0` y licencia `Apache-2.0` publicados en el repositorio.
+  - [ ] **(S5A)** `PhenoCel Spatial Atlas` (`app/api.py`, `app/web/`, `app/Dockerfile`, `scripts/build_spatial_embeddings.py`) compilado y verificado en local contra `.cache/indices/v0.1/` (tests de API + build frontend + verificación visual *Gallery Stone / Obsidian* y 60 fps en 3D + cero impacto en la wheel core Zero-PyTorch).
+  - [ ] **(S5B)** Índices `v0.1` accesibles públicamente en Hugging Face Datasets con anclas SHA-256 verificadas desde entorno limpio.
+  - [ ] **(S5B)** Hugging Face Space (Docker CPU gratuita) activo y respondiendo consultas de los 3 Modos con latencia <1 s por consulta.
+  - [ ] **(S5B)** `README.md` y documentación en `docs/` consistentes al 100% con los resultados reales de `benchmarks/results_v0.1.json` (sin métricas inventadas ni placeholders).
+  - [ ] **(S5B)** **Gate 6 cerrado**, paquete `v0.1.0` instalable desde PyPI en una máquina limpia en <60 segundos (`pip install` / `uvx`), y tag `v0.1.0` + licencia `Apache-2.0` publicados.
 
 ---
 

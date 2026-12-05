@@ -1,11 +1,11 @@
 ---
 name: scientific-release-gate
-description: Pre-release scientific and engineering audit checklist before publishing PhenoCel indices to Hugging Face Datasets, deploying the Zero-GPU Hugging Face Space, or releasing to PyPI (S3B, S4B, S5 / Gate 6).
+description: Pre-release scientific and engineering audit checklist before publishing PhenoCel indices to Hugging Face Datasets, deploying the Zero-GPU Hugging Face Space, or releasing to PyPI (S3B, S4B, S5A, S5B / Gate 6).
 ---
 
 # Runbook: Auditoría Pre-Publicación Científica (`Release Gate`)
 
-Activa esta skill al cierre de `S3B`, `S3C`, `S4B` y `S5` (Gate 6) antes de publicar artefactos públicos en Hugging Face Datasets, Hugging Face Spaces, GitHub Releases o PyPI.
+Activa esta skill al cierre de `S3B`, `S3C`, `S4B`, `S5A` y `S5B` (Gate 6) antes de publicar artefactos públicos en Hugging Face Datasets, Hugging Face Spaces, GitHub Releases o PyPI.
 
 ## 1. Trazabilidad 1:1 de Evidencia (Anti-Hype)
 - [ ] `benchmarks/results_v0.1.json` existe, es reproducible y contiene parámetros exactos (`model_id`, `n_repeats`, `concentration_um`, contextos, fecha).
@@ -30,7 +30,7 @@ Comprueba que **CLI**, **Python API**, **MCP (`phenocel-mcp`)**, **Reporte HTML*
    .venv-smoke\Scripts\python.exe -c "import sys, phenocel; assert 'torch' not in sys.modules; print('OK Zero-PyTorch')"
    Remove-Item -Recurse -Force .venv-smoke
    ```
-3. Verifica que `phenocel --help` y una consulta de humo Zero-GPU funcionan con `< 150 MB` RAM y `< 50 ms` de scoring.
+3. Verifica que `phenocel --help` y una consulta de humo Zero-GPU funcionan con `< 150 MB` RAM y `< 50 ms` de scoring, y que el artefacto wheel Python no incluye activos frontend (`app/web/`, `node_modules`) ni dependencias de `torch`/`fastapi`.
 
 ## 4. Higiene de Repositorio Público y Windows
 - [ ] `LICENSE` es `Apache-2.0` y todos los datasets/referencias (`google/cellgemma-e4b`, Broad Drug Repurposing Hub, `CREEDS` CC-BY 4.0, `Open Targets 26.09` y `SigCom LINCS` / `LINCS2020`) tienen atribución explícita y licencia compatible.

@@ -1,6 +1,6 @@
 ---
 name: phenocel-architect
-description: "Runbook for the Architect/Reviewer thread in T3 Code (any provider: Claude Code, Codex, Antigravity). Prepares atomic session prompts (S1A-S5), audits Implementation Plans, audits Closing Reports against git diff, enforces PhenoCel scientific invariants, and maintains real-world traps."
+description: "Runbook for the Architect/Reviewer thread in T3 Code (any provider: Claude Code, Codex, Antigravity). Prepares atomic session prompts (S1A-S5B), audits Implementation Plans, audits Closing Reports against git diff, enforces PhenoCel scientific invariants, and maintains real-world traps."
 ---
 
 # PhenoCel — Skill de Hilo Arquitecto (Orquestación y Revisión)
@@ -14,7 +14,7 @@ Esta habilidad es una guía viva, no un formulario rígido. Lo único innegociab
 ## 1. Fuentes de Verdad (leer del disco, nunca de memoria)
 
 - `AGENTS.md` — Invariantes, fronteras DAG, flujo Plan-First y enrutamiento de especialistas.
-- `docs/DEVELOPMENT_PLAN.md` — Mapa de las 10 sesiones atómicas (`S1A`–`S5`, incl. `S3C`), DoD por fase y las 6 Puertas de Decisión Empírica (Gates 1–6).
+- `docs/DEVELOPMENT_PLAN.md` — Mapa de las 11 sesiones atómicas (`S1A`–`S5B`, incl. `S3C`, `S5A` y `S5B`), DoD por fase y las 6 Puertas de Decisión Empírica (Gates 1–6).
 - `docs/ARCHITECTURE.md` — Topología de capas, esquemas Pydantic v2, formatos de índice (`Parquet`, `CSR .npz`, `float16 .npy`) y herramientas MCP.
 - `docs/SCIENTIFIC_METHODOLOGY.md` — Contrato verbatim de `google/cellgemma-e4b`, alineamiento `k562_aligned`/`tahoe_solid`, matemática `XSum`/`XCos`/$\tau$/Szalai y protocolo de benchmarks 2026.
 - `docs/FUNCTIONAL_SPEC.md` — Modos A/B/C, contratos UX de CLI/MCP/HTML y guardrails obligatorios.
@@ -26,7 +26,7 @@ Nada importante se queda solo en el chat: cambios de contrato van a `ARCHITECTUR
 
 ## 2. Antes de la Sesión (Preparar el Prompt para el Hilo Ejecutor)
 
-1. Lee `docs/SESSION_LOG.md` y confirma qué sesión atómica toca (`S1A`, `S1B`, `S2A`, `S2B`, `S3A`, `S3B`, `S3C`, `S4A`, `S4B` o `S5`) según `docs/DEVELOPMENT_PLAN.md`. Si parte ya existe o conviene reordenar, dilo y explica por qué.
+1. Lee `docs/SESSION_LOG.md` y confirma qué sesión atómica toca (`S1A`, `S1B`, `S2A`, `S2B`, `S3A`, `S3B`, `S3C`, `S4A`, `S4B`, `S5A` o `S5B`) según `docs/DEVELOPMENT_PLAN.md`. Si parte ya existe o conviene reordenar, dilo y explica por qué.
 2. Escribe a Alejandro un resumen de **3–5 líneas** en lenguaje claro: qué se construye en esta sesión y para qué sirve.
 3. Revisa los **pendientes de `SESSION_LOG.md`** y las **Puertas Empíricas** que apliquen a la sesión e inclúyelos explícitamente.
 4. Redacta el prompt del Ejecutor en **un único bloque listo para copiar/pegar**, incluyendo:

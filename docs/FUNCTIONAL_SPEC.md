@@ -44,7 +44,7 @@ PhenoCel sigue una filosofía de **especialización quirúrgica y alta componibi
 | :--- | :--- | :--- | :--- |
 | **1. Bioinformático / Científico Computacional** *(Lab farma o academia)* | Dispone de firmas RNA-seq de enfermedad, *hits* de cribados CRISPR o dianas terapéuticas y necesita priorizar compuestos con métricas calibradas y trazables para discutir con biólogos experimentales. | Biblioteca Python (`phenocel`), CLI y Reporte HTML | Carga su firma en portátil (sin GPU), ejecuta `reverse`, `search` o `target` en milisegundos, filtra alertas de promiscuidad/estrés y genera un reporte HTML autocontenido con trazabilidad completa (`Provenance`) para el equipo de laboratorio húmedo. |
 | **2. Desarrollador / Investigador BioAI** *(Agentes científicos y pipelines)* | Construye agentes autónomos (Claude Desktop, Cursor, flujos con BioMCP o Biomni/ToolUniverse) que necesitan simular perturbaciones o buscar fármacos de forma determinista y estructurada. | Servidor MCP (`phenocel-mcp`) y SDK Python | Conecta `phenocel-mcp` (`stdio` o `streamable-http`), encadena búsquedas inversas con consultas de ensayos clínicos/literatura en BioMCP y consume respuestas JSON tipadas con procedencia verificable, sin operar infraestructura GPU. |
-| **3. Usuario Explorador Zero-GPU** *(Biólogo experimental, estudiante o evaluador)* | Quiere comprobar rápidamente si existe un fármaco que fenocopie un gen de interés, revierta una lista corta de genes o module una diana (e.g., antígeno CAR-T) sin escribir código ni configurar GPUs. | Mini-demo web (HF Space) y CLI básica | Accede al espacio interactivo en navegador (CPU) o ejecuta un comando CLI único, explora los 3 modos en segundos y revisa explicaciones biológicas claras acompañadas de advertencias científicas explícitas. |
+| **3. Usuario Explorador Zero-GPU** *(Biólogo experimental, estudiante o evaluador)* | Quiere comprobar rápidamente si existe un fármaco que fenocopie un gen de interés, revierta una lista corta de genes o module una diana (e.g., antígeno CAR-T) sin escribir código ni configurar GPUs. | Web app interactiva Zero-GPU (`PhenoCel Spatial Atlas` en HF Space) y CLI básica | Accede al atlas interactivo 3D en navegador (CPU gratuita), explora los 3 modos en segundos, inspecciona química 2D/3D y genes impulsores, exporta un reporte HTML autocontenido o copia el comando CLI/MCP exacto. |
 
 ---
 
@@ -157,25 +157,53 @@ El servidor expone recursos de solo lectura consultables por cualquier agente an
 - **Receta 3 — Integración en flujos autónomos (*Biomni / ToolUniverse*):**  
   `phenocel-mcp` actúa como módulo determinista de cribado virtual dentro del registro de herramientas del agente, aportando filtros cuantitativos rápidos (<10 ms) antes de lanzar búsquedas bibliográficas costosas o diseño experimental.
 
-### 4.3 Salidas Visuales Ligeras
+### 4.3 Salidas Visuales: Reporte Autocontenido y `PhenoCel Spatial Atlas`
 
-Para ofrecer legibilidad inmediata sin caer en la sobreingeniería de una plataforma web pesada, PhenoCel provee dos superficies visuales ligeras:
+PhenoCel ofrece dos superficies visuales desacopladas del núcleo Python (**Zero-GPU**, sin estado de usuario, sin bases de datos ni cuentas) diseñadas para que cualquier investigador o evaluador experimente en menos de 15 segundos el rigor y la velocidad (`<15 ms` en CPU) del motor:
 
 1. **Reporte HTML autocontenido (CLI y MCP):**  
    Archivo `.html` único sin dependencias de servidor externo que incluye:
    - Banner visible de uso exclusivo en investigación (*Research-Use-Only*).
    - Resumen ejecutivo de la consulta y del contexto celular empleado.
    - Tabla de candidatos con indicadores visuales (*badges*) para $\tau$-score, `promiscuity_score`, `viability_stress_score`, fase clínica y `domain_status`.
-   - Vista de genes *leading-edge* (concordantes/revertidos), rutas enriquecidas y enlaces a `Europe PMC`.
+   - Vista de genes *leading-edge* (concordantes/revertidos), rutas enriquecidas y enlaces a `Europe PMC` y **STRING-db**.
    - Bloque íntegro de `Provenance` y notas metodológicas sobre el techo de señal y verificación multi-línea.
-2. **Mini-demo web Zero-GPU (Streamlit o Gradio en Hugging Face Space):**  
-   Aplicación ligera desplegada en CPU sobre los índices públicos precalculados con tres pestañas correspondientes a los Modos A, B y C, ejemplos precargados listos en un clic (e.g., fenocopia en K562, firma patológica de muestra y modulación de `GPNMB`) y descarga directa del reporte HTML.
+
+2. **Aplicación web interactiva Zero-GPU (`PhenoCel Spatial Atlas`, desplegable en HF Spaces Docker CPU y en local):**  
+   En lugar de una mini-app genérica de Streamlit/Gradio, PhenoCel expone una aplicación web dedicada *stateless* con estándar de diseño contemporáneo de ciencia de frontera (inspirada en el lenguaje *computational editorial* de **Isomorphic Labs / Pentagram**, **Arc Institute**, **EvolutionaryScale**, **Noetik**, **Bioptimus** y **Cradle Bio**):
+
+   - **Identidad visual anti-cliché (cero estética genérica de "web de IA"):**
+     - **Prohibidos** los degradados neón azul/violeta sobre fondo azul marino, los halos difusos artificiales, el *glassmorphism* recargado y la "sopa de tarjetas" anidadas.
+     - **Disciplina monocroma + un solo acento biológico:** dos temas sobrios conmutables en 1 clic — **`Gallery Stone`** (claro por defecto, `#F7F7F4` / tinta `#0F0F10`, pensado para que cualquier captura sirva directamente en un paper o presentación) y **`Obsidian`** (oscuro mate puro `#0A0A0B` / `#F3F3EF` sin tinte azulado ni morado). El color se reserva estrictamente para significado científico: **verde clorofila** (`#0A7F5A` / `#2DD4A0`) para señal biológica válida y **bermellón clínico** (`#D12E26` / `#F25C54`) exclusivamente para alertas de citotoxicidad Szalai o polo de enfermedad.
+     - **Tipografía editorial + tabular:** contraste claro entre ancla tipográfica de consulta (e.g., `MTOR`, `AML GSE9476`, `GPNMB ↑`) con coordenadas de contexto y cifras tabulares monoespaciadas (`tabular-nums`) para `τ`, `Z`, `LFC` e `InChIKey`.
+
+   - **Arquitectura UX de *Progressive Disclosure* en 3 capas (minimalista sin ocultar datos):**
+     - **Capa 1 — Espacio principal calmado (al entrar):** ~80% del viewport dedicado al lienzo 3D a sangre completa, una barra superior mínima (`Atlas` / `Benchmarks`, disparador de **Command Palette `⌘K`**, filtro rápido `Safe only`, selector `Stone / Obsidian`), presets rápidos de 1 clic (`MTOR`, `PSMB5`, `AML GSE9476`, `Melanoma GSE3189`, `GPNMB ↑/↓`, `EGFR ↓`), ancla tipográfica asimétrica abajo a la izquierda e índice rankeado limpio a la derecha con nombre, MoA, rango, `τ`, micro-barra proporcional y punto semántico Szalai.
+     - **Capa 2 — Hoja lateral deslizable (*Slide-Over Monograph Dossier*):** al seleccionar cualquier compuesto se despliega suavemente un dossier completo con:
+       - Estructura química **2D estilo *ChemDraw*** (100% offline desde `smiles_canonical`) con toggle a **conformero 3D interactivo** en cliente.
+       - Genes *leading-edge* en gráfico divergente (concordantes/rescatados vs. agravados vs. genes de estrés Szalai) y enlace directo a **STRING-db**.
+       - Botón bajo demanda **"Explain (Enrichr + Europe PMC)"** sobre el cliente cacheado existente.
+       - Guardrails íntegros (`viability_stress_score`, `promiscuity_score`, `ProvenanceBlock`, aviso RUO).
+       - **Puente directo hacia adopción:** botón **"Copy CLI / Python / MCP"** (incluyendo bloque `mcpServers` listo para Claude Desktop / Cursor / T3 Code + BioMCP) y botón **"Download HTML Report"** conectado directamente al exportador autocontenido.
+     - **Capa 3 — Vistas especializadas despejadas:**
+       - **Selector de modo y carga de firmas:** autocompletado de los 428 genes CRISPRi (`k562_aligned`), carga de firmas RNA-seq (pegar listas UP/DOWN, arrastrar CSV/TSV o cargar en 1 clic cualquiera de las **7 cohortes humanas `CREEDS/GEO`** congeladas), comprobación *cross-lineage* (`tahoe_solid ↔ k562_aligned`) y modulación de diana sobre ~19.720 genes con aviso en vivo de *soft-clamp* basal (`GPNMB ↓`, `EGFR ↓` en K562).
+       - **Monografía interactiva de Benchmarks:** pestaña dedicada alimentada 1:1 desde `benchmarks/results_v0.1.json` (ablación de linaje `17.2×`, cara a cara simétrico frente a `SigCom LINCS`, caída de alertas citotóxicas `21.1% → 4.0% / 0.0%`, estratificación biológica y Gate 5), declarando con la misma visibilidad dónde lidera L1000.
+       - **Simulación *Zero-Shot* transparente:** sección informativa con opción *"Bring your own Modal endpoint (`PHENOCEL_REMOTE_URL`)"* o uso local sin exponer infraestructura GPU de pago a internet abierto.
+
+   - **Las 3 visualizaciones 3D con significado científico real (cero decoración vacía):**
+     1. **Universo 3D de Perturbaciones (`3,191` nodos en `k562_aligned` / `2,763` en `tahoe_solid`):** embedding 3D real del catálogo. En **Modo A**, la cámara hace *fly-to* al gen CRISPRi y traza arcos 3D hacia los fármacos fenocopia; al activar `Safe only`, los compuestos pan-tóxicos (`Szalai Z > 3.0`, p. ej. `Bortezomib Z=5.37` en `PSMB5`) se atenúan en vivo en el espacio 3D mientras `Carfilzomib` asciende al puesto `#4`. En **Modo B**, la firma patológica aparece como polo de enfermedad proyectando **vectores antiparalelos (`τ < 0`)** hacia el hemisferio opuesto de reversión. En **Modo C**, la nube hace **morphing continuo a 60 fps** hacia un **Cubo de Decisión 3D real** (`X = Target LFC`, `Y = Especificidad off-target`, `Z = Estrés Szalai`) donde el *soft-clamp* basal resulta visualmente inmediato.
+     2. **Constelación 3D de Genes *Leading-Edge*:** al inspeccionar un candidato en 3D, el compuesto ocupa el núcleo y los Top-50 genes impulsores orbitan en una esfera geodésica agrupados por dirección y panel de estrés Szalai.
+     3. **Visor Molecular 2D ↔ 3D en navegador:** conmutación instantánea entre trazo *ChemDraw* 2D y conformero *ball-and-stick* 3D mate en el dossier del compuesto.
+
+   - **Estándar de animaciones y sensación táctil (*Motion Craft*):**
+     - Animaciones fluidas basadas en **muelles críticamente amortiguados** (sin rebotes infantiles ni saltos bruscos), reordenación física animada de candidatos al cambiar filtros (`Safe only`, promiscuidad, fase clínica), *stagger* sutil en métricas y soporte estricto de `prefers-reduced-motion`.
+     - Sombreado 3D mate tipo microscopía óptica en resolución Retina con *depth cueing* suave y rendimiento sostenido a **60 fps** incluso en portátiles sin GPU dedicada.
 
 ---
 
 ## 5. Guardrails Científicos Obligatorios (Requisitos No Negociables)
 
-Los siguientes requisitos son **obligatorios en todas las superficies del producto** (API Python, CLI, servidor MCP, reporte HTML y mini-demo web). Ninguna respuesta o artefacto de PhenoCel puede omitirlos ni ocultarlos silenciosamente.
+Los siguientes requisitos son **obligatorios en todas las superficies del producto** (API Python, CLI, servidor MCP, reporte HTML y aplicación web `PhenoCel Spatial Atlas`). Ninguna respuesta o artefacto de PhenoCel puede omitirlos ni ocultarlos silenciosamente.
 
 ### 5.1 Uso Exclusivo de Investigación (*Research-Use-Only*)
 
@@ -222,7 +250,7 @@ Para entregar una `v0.1` científicamente rigurosa, rápida y mantenible, el alc
 | Servidor `phenocel-mcp` (FastMCP, `stdio` y `streamable-http`) con 6 herramientas core + recursos de documentación y recetas de composición con BioMCP. | Reimplementar gateways completos de PubMed, ClinicalTrials.gov, variantes clínicas o literatura profunda (delegado a BioMCP / Biomni). |
 | Los 3 Modos core (A: Fenocopias, B: Reversión, C: Modulación de diana) + simulación *on-demand* (GPU local o serverless en Modal). | Plataforma web SaaS multiusuario, cuentas/autenticación, colas persistentes complejas o gestión de proyectos de laboratorio. |
 | Guardrails científicos obligatorios en toda salida (`Provenance`, $\tau$ calibrado, `promiscuity_score`, `viability_stress_score`, aviso RUO y techo de señal). | Predicción clínica, dosificación terapéutica, modelado farmacocinético/ADMET completo o *fine-tuning* de pesos de CellGemma. |
-| Enriquecimiento ligero sin API keys (`Enrichr`/`g:Profiler`, `Europe PMC`, Broad Repurposing Hub local) + Reporte HTML autocontenido + Mini-demo HF Space. | Visualizaciones bioinformáticas pesadas personalizadas (e.g., navegadores genómicos completos o visores 3D de *docking* molecular). |
+| Enriquecimiento ligero sin API keys (`Enrichr`/`g:Profiler`, `Europe PMC`, Broad Repurposing Hub local) + Reporte HTML autocontenido + Aplicación web *stateless* Zero-GPU (`PhenoCel Spatial Atlas` en HF Spaces Docker CPU con visualización 3D de perturbaciones/genes y visor molecular 2D/3D en cliente). | Visualizaciones bioinformáticas pesadas dependientes de servidor o simulación física (e.g., navegadores genómicos completos, dinámica molecular o *docking* proteína–ligando 3D). |
 | Suite de validación científica v0.1 (`MoA self-retrieval` global y estratificado, controles positivos en linaje alineado, cuantización Gate 5, reversión Modo B en 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09` y cara a cara frente a `SigCom LINCS`). | Publicación de *benchmarks* clínicos prospectivos o validación experimental húmeda automatizada. |
 
 ---
@@ -236,4 +264,4 @@ Con el fin de evitar sobre-especificación prematura, las siguientes decisiones 
 3. **Concentración estándar exacta del catálogo (`0.5 uM` vs `1.0 uM`) y configuración del brazo farmacológico en `k562_aligned`:** Se validará mediante un piloto de ~15 compuestos con controles positivos en K562 (e.g., Imatinib, Vorinostat, Everolimus) comparando `tahoe` renormalizado frente a `sciplex`.
 4. **Tamaño final exacto del catálogo `v0.1`:** El número definitivo de compuestos del Broad Drug Repurposing Hub y de genes CRISPR (COSMIC / OpenTargets) se cerrará tras la canonicalización SMILES con RDKit y la intersección exacta con `kg_sentences.json`.
 5. **Política de soporte de cuantización local (`8-bit` vs `4-bit NF4`):** La recomendación oficial para usuarios con GPU local limitada dependerá del benchmark empírico de cuantización evaluado con **PDS**, **DES / delta-Pearson en LFC** y **Jaccard/RBO Top-50** en Stage 1 (manteniendo embeddings génicos en `bf16`).
-6. **Nombre definitivo en PyPI y librería visual ligera:** Confirmación final de disponibilidad del nombre de paquete (`phenocel` vs `phenocell`) y selección entre Streamlit o Gradio (y plantilla ligera del reporte HTML) antes del empaquetado de `v0.1`.
+6. **Nombre definitivo en PyPI (Gate 6):** Confirmación final de disponibilidad del nombre de paquete (`phenocel` vs `phenocell`) antes del empaquetado público de `v0.1.0` *(la plantilla HTML autocontenida en stdlib puro quedó cerrada en S4B y la dirección web dedicada `PhenoCel Spatial Atlas` quedó definida antes de S5A)*.

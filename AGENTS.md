@@ -13,12 +13,12 @@ Before planning or modifying any file, read the relevant project documentation i
 - `docs/FUNCTIONAL_SPEC.md` — Product vision, personas, the 3 core screening modes (A/B/C), CLI/MCP UX contracts, and mandatory scientific guardrails (`WHAT` & `WHY`).
 - `docs/ARCHITECTURE.md` — System topology, module DAG boundaries, Pydantic schemas, storage formats, Zero-GPU First design, and Modal infrastructure (`HOW`).
 - `docs/SCIENTIFIC_METHODOLOGY.md` — Verified `google/cellgemma-e4b` prompt & Stage 2 `ExpressionDecoder` contract, lineage alignment (`tahoe_solid` & `k562_aligned`), dual-space `XSum`/`XCos`/$\tau$ math, Szalai cytotoxicity guardrail, and 2026 validation benchmarks (`SCIENCE & MATH`).
-- `docs/DEVELOPMENT_PLAN.md` — Phased 5-day execution plan, 9 atomic sessions (`S1A`–`S5`), Definition of Done (DoD), and the 6 Empirical Decision Gates (`WHEN & GATES`).
+- `docs/DEVELOPMENT_PLAN.md` — Phased 5-day execution plan, 11 atomic sessions (`S1A`–`S5B`), Definition of Done (DoD), and the 6 Empirical Decision Gates (`WHEN & GATES`).
 - `docs/SESSION_LOG.md` — Verified state from prior sessions, closed Empirical Decision Gates with measured numbers, and handoff notes (`LIVE STATE`).
 
 ## 3. Workflow Contract (Provider-Agnostic Architect ↔ Executor Loop)
 
-1. **One Atomic Session per Thread:** Work strictly inside one atomic session (`S1A`–`S5`) per thread. Never implement features belonging to future sessions or add unapproved Python dependencies.
+1. **One Atomic Session per Thread:** Work strictly inside one atomic session (`S1A`–`S5B`) per thread. Never implement features belonging to future sessions or add unapproved Python dependencies.
 2. **Plan-First Gate (Mandatory for Executors):** NEVER create or edit source files until an **Implementation Plan** (exact files, verified APIs/versions in the local `uv` environment, schemas/contracts touched, verification commands) has been presented and explicitly approved by the user / Architect thread.
 3. **No `git commit` or `git push` by Default:** Leave changes staged or unstaged in the working tree so Alejandro can inspect `git diff --stat --ignore-cr-at-eol` and commit cleanly himself.
 4. **Repository & OS Hygiene:** This repository is public (Apache 2.0) — never commit secrets, private tokens, or unverified third-party data. On Windows/PowerShell, preserve LF line endings per `.gitattributes` (`git config core.autocrlf input`) and ensure verification commands run cleanly on Windows PowerShell.
@@ -73,7 +73,7 @@ Load on demand according to the task:
 
 ## 7. Verification Before Closing Any Session or Phase
 
-Before marking a session (`S1A`–`S5`) or phase in `docs/DEVELOPMENT_PLAN.md` complete:
+Before marking a session (`S1A`–`S5B`) or phase in `docs/DEVELOPMENT_PLAN.md` complete:
 1. Run `uv run pytest`, `uv run ruff check .`, and `uv run mypy src/`.
 2. Verify that `python -c "import phenocel"` succeeds cleanly in a Zero-GPU environment without `torch` installed.
 3. Run an independent audit via `phenocel-scientific-reviewer` on the session's changes.
