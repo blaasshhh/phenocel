@@ -755,23 +755,25 @@ def _render_candidate_tau_svg(
         chart_title = f"Top-{len(shown)} Candidates: Signed τ Reversal Potency (−100 to +100)"
         chart_desc = (
             "Horizontal diverging bar chart of calibrated tau_score for the top candidates. "
-            "More negative tau (extending left in blue) indicates stronger therapeutic reversal."
+            "More negative tau (extending left in chlorophyll green) indicates stronger "
+            "therapeutic reversal."
         )
         left_note = "← −100 Stronger reversal potency"
-        left_color = "#1d4ed8"
+        left_color = "#0A7F5A"
         right_note = "+100 Non-reversing / mimic →"
-        right_color = "#64748b"
+        right_color = "#71717A"
     elif direction == "mimic":
         noun = "Target Modulation" if is_mode_c else "Mimic"
         chart_title = f"Top-{len(shown)} Candidates: Signed τ {noun} Potency (−100 to +100)"
         chart_desc = (
             "Horizontal diverging bar chart of calibrated tau_score for the top candidates. "
-            "More positive tau (extending right in teal) indicates stronger desired potency."
+            "More positive tau (extending right in chlorophyll green) indicates stronger "
+            "desired potency."
         )
         left_note = "← −100 Opposite sign"
-        left_color = "#64748b"
+        left_color = "#71717A"
         right_note = f"+100 Stronger {noun.lower()} potency →"
-        right_color = "#0e7490"
+        right_color = "#0A7F5A"
     else:
         chart_title = f"Top-{len(shown)} Candidates: Signed τ Connectivity (−100 to +100)"
         chart_desc = (
@@ -779,41 +781,41 @@ def _render_candidate_tau_svg(
             "and negative values denote reversal."
         )
         left_note = "← −100 Reverse (−)"
-        left_color = "#1d4ed8"
+        left_color = "#52525B"
         right_note = "+100 Mimic (+) →"
-        right_color = "#0e7490"
+        right_color = "#0A7F5A"
 
     parts: list[str] = [
         f'<svg class="chart-svg" role="img" aria-labelledby="{_esc(title_id)} {_esc(desc_id)}" '
         f'data-direction="{_esc(direction)}" viewBox="0 0 {width} {height}">',
         f'<title id="{_esc(title_id)}">{_esc(chart_title)}</title>',
         f'<desc id="{_esc(desc_id)}">{_esc(chart_desc)}</desc>',
-        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#ffffff" rx="6"/>',
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#FFFFFF" rx="2"/>',
         # Directional header hints
-        f'<text x="{left_pad}" y="20" font-size="11" font-weight="600" '
-        f'fill="{left_color}">{_esc(left_note)}</text>',
-        f'<text x="{left_pad + plot_w}" y="20" font-size="11" font-weight="600" '
-        f'text-anchor="end" fill="{right_color}">{_esc(right_note)}</text>',
+        f'<text x="{left_pad}" y="20" font-size="10.5" font-weight="600" '
+        f'fill="{left_color}" class="svg-mono">{_esc(left_note)}</text>',
+        f'<text x="{left_pad + plot_w}" y="20" font-size="10.5" font-weight="600" '
+        f'text-anchor="end" fill="{right_color}" class="svg-mono">{_esc(right_note)}</text>',
     ]
 
     # Highlight favorable half subtly
     if direction == "reverse":
         parts.append(
             f'<rect x="{left_pad:.1f}" y="{top_pad - 6}" width="{plot_w / 2.0:.1f}" '
-            f'height="{len(shown) * row_h + 6}" fill="#eff6ff" opacity="0.55"/>'
+            f'height="{len(shown) * row_h + 6}" fill="#0A7F5A" opacity="0.045"/>'
         )
     elif direction == "mimic":
         parts.append(
             f'<rect x="{zero_x:.1f}" y="{top_pad - 6}" width="{plot_w / 2.0:.1f}" '
-            f'height="{len(shown) * row_h + 6}" fill="#ecfeff" opacity="0.55"/>'
+            f'height="{len(shown) * row_h + 6}" fill="#0A7F5A" opacity="0.045"/>'
         )
 
     # Vertical reference gridlines
     for tick in (-100, -80, -50, 0, 50, 80, 100):
         tx = x_for_tau(float(tick))
-        stroke = "#334155" if tick == 0 else "#cbd5e1"
-        sw = "1.5" if tick == 0 else "1"
-        dash = "" if tick == 0 else ' stroke-dasharray="3,3"'
+        stroke = "#0F0F10" if tick == 0 else "#E4E4DF"
+        sw = "1.2" if tick == 0 else "1"
+        dash = "" if tick == 0 else ' stroke-dasharray="2,3"'
         parts.append(
             f'<line x1="{tx:.1f}" y1="{top_pad - 6}" x2="{tx:.1f}" '
             f'y2="{top_pad + len(shown) * row_h}" stroke="{stroke}" '
@@ -821,8 +823,8 @@ def _render_candidate_tau_svg(
         )
         tick_lbl = f"{tick:+d}" if tick != 0 else "0"
         parts.append(
-            f'<text x="{tx:.1f}" y="{top_pad - 12}" font-size="10" text-anchor="middle" '
-            f'fill="#475569" class="svg-mono">{tick_lbl}</text>'
+            f'<text x="{tx:.1f}" y="{top_pad - 12}" font-size="9.5" text-anchor="middle" '
+            f'fill="#71717A" class="svg-mono">{tick_lbl}</text>'
         )
 
     # Candidate rows
@@ -835,16 +837,16 @@ def _render_candidate_tau_svg(
         bw = max(1.5, abs(x_end - zero_x))
 
         if direction == "reverse":
-            fill = "#1e3a8a" if tau <= -80.0 else ("#1d4ed8" if tau < 0.0 else "#94a3b8")
+            fill = "#0A7F5A" if tau <= -80.0 else ("#3F9B7B" if tau < 0.0 else "#A1A1AA")
         elif direction == "mimic":
-            fill = "#155e75" if tau >= 80.0 else ("#0e7490" if tau > 0.0 else "#94a3b8")
+            fill = "#0A7F5A" if tau >= 80.0 else ("#3F9B7B" if tau > 0.0 else "#A1A1AA")
         else:
-            fill = "#0e7490" if tau >= 0.0 else "#1d4ed8"
+            fill = "#0A7F5A" if tau >= 0.0 else "#52525B"
 
         label = _truncate_label(f"{idx + 1}. {res.name}", 24)
         parts.append(
             f'<text x="{left_pad - 20}" y="{cy + 3.5:.1f}" font-size="11" '
-            f'text-anchor="end" fill="#0f172a">{_esc(label)}</text>'
+            f'text-anchor="end" fill="#0F0F10">{_esc(label)}</text>'
         )
 
         # Szalai severity marker beside candidate label
@@ -852,21 +854,24 @@ def _render_candidate_tau_svg(
         mx = left_pad - 10
         if sev == "high":
             parts.append(
-                f'<rect x="{mx - 4:.1f}" y="{cy - 4:.1f}" width="8" height="8" '
-                f'fill="#dc2626" rx="1">'
+                f'<rect x="{mx - 3.75:.1f}" y="{cy - 3.75:.1f}" width="7.5" height="7.5" '
+                f'fill="#D12E26" rx="1">'
                 f"<title>High Szalai alert (Z={_fmt_float(res.viability_stress_score, 2)})</title>"
                 "</rect>"
             )
         elif sev == "moderate":
-            pts = f"{mx:.1f},{cy - 4.5:.1f} {mx + 4.5:.1f},{cy + 4:.1f} {mx - 4.5:.1f},{cy + 4:.1f}"
+            pts = (
+                f"{mx:.1f},{cy - 4.2:.1f} "
+                f"{mx + 4.2:.1f},{cy + 3.8:.1f} {mx - 4.2:.1f},{cy + 3.8:.1f}"
+            )
             parts.append(
-                f'<polygon points="{pts}" fill="#d97706">'
+                f'<polygon points="{pts}" fill="#B45309">'
                 f"<title>Moderate Szalai alert (Z={_fmt_float(res.viability_stress_score, 2)})"
                 "</title></polygon>"
             )
         else:
             parts.append(
-                f'<circle cx="{mx:.1f}" cy="{cy:.1f}" r="3.2" fill="#16a34a" opacity="0.8">'
+                f'<circle cx="{mx:.1f}" cy="{cy:.1f}" r="3.0" fill="#0A7F5A" opacity="0.85">'
                 f"<title>No Szalai alert (Z={_fmt_float(res.viability_stress_score, 2)})</title>"
                 "</circle>"
             )
@@ -874,7 +879,7 @@ def _render_candidate_tau_svg(
         # Bar
         parts.append(
             f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bar_h}" '
-            f'fill="{fill}" rx="2.5" data-bar-tau="{_fmt_num_attr(tau)}">'
+            f'fill="{fill}" rx="1.5" data-bar-tau="{_fmt_num_attr(tau)}">'
             f"<title>{_esc(res.name)}: tau={_fmt_float(tau, 2, signed=True)}</title></rect>"
         )
 
@@ -884,24 +889,25 @@ def _render_candidate_tau_svg(
             annot += f" · sp={_fmt_float(res.target_specificity_score, 2)}"
         parts.append(
             f'<text x="{left_pad + plot_w + 10}" y="{cy + 3.5:.1f}" font-size="10.5" '
-            f'fill="#334155" class="svg-mono">{_esc(annot)}</text>'
+            f'fill="#52525B" class="svg-mono">{_esc(annot)}</text>'
         )
 
     # Bottom legend for Szalai markers
     ly = height - 16
     parts.extend(
         [
-            f'<text x="{left_pad}" y="{ly}" font-size="10" fill="#475569">Szalai markers:</text>',
-            f'<circle cx="{left_pad + 86}" cy="{ly - 3.5}" r="3.2" fill="#16a34a"/>',
-            f'<text x="{left_pad + 94}" y="{ly}" font-size="10" fill="#475569">'
+            f'<text x="{left_pad}" y="{ly}" font-size="9.5" fill="#71717A" '
+            'class="svg-mono">Szalai markers:</text>',
+            f'<circle cx="{left_pad + 96}" cy="{ly - 3.5}" r="3.0" fill="#0A7F5A"/>',
+            f'<text x="{left_pad + 104}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             "none (Z≤2.0)</text>",
-            f'<polygon points="{left_pad + 170},{ly - 7.5} {left_pad + 174.5},{ly + 0.5} '
-            f'{left_pad + 165.5},{ly + 0.5}" fill="#d97706"/>',
-            f'<text x="{left_pad + 179}" y="{ly}" font-size="10" fill="#475569">'
+            f'<polygon points="{left_pad + 188},{ly - 7.5} {left_pad + 192.5},{ly + 0.5} '
+            f'{left_pad + 183.5},{ly + 0.5}" fill="#B45309"/>',
+            f'<text x="{left_pad + 198}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             "moderate (2&lt;Z≤3)</text>",
-            f'<rect x="{left_pad + 279}" y="{ly - 7.5}" width="7.5" height="7.5" '
-            'fill="#dc2626" rx="1"/>',
-            f'<text x="{left_pad + 291}" y="{ly}" font-size="10" fill="#475569">'
+            f'<rect x="{left_pad + 306}" y="{ly - 7.5}" width="7.5" height="7.5" '
+            'fill="#D12E26" rx="1"/>',
+            f'<text x="{left_pad + 318}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             "high (Z&gt;3.0)</text>",
             "</svg>",
         ]
@@ -985,19 +991,19 @@ def _render_driver_genes_svg(
         f'<title id="{_esc(title_id)}">{_esc(heading)}</title>',
         f'<desc id="{_esc(desc_id)}">Candidate occurrence count for the top {len(ranked)} '
         f"driver genes across {len(pairs)} returned candidates.</desc>",
-        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#ffffff" rx="6"/>',
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#FFFFFF" rx="2"/>',
         f'<line x1="{zero_x:.1f}" y1="{top_pad - 6}" x2="{zero_x:.1f}" '
-        f'y2="{top_pad + len(ranked) * row_h}" stroke="#334155" stroke-width="1.3"/>',
+        f'y2="{top_pad + len(ranked) * row_h}" stroke="#0F0F10" stroke-width="1.2"/>',
     ]
 
     if has_agg:
         parts.append(
-            f'<text x="{zero_x - 8:.1f}" y="22" font-size="10.5" font-weight="600" '
-            'text-anchor="end" fill="#b45309">← Aggravated (n candidates)</text>'
+            f'<text x="{zero_x - 8:.1f}" y="22" font-size="10" font-weight="600" '
+            'text-anchor="end" fill="#D12E26" class="svg-mono">← Aggravated (n candidates)</text>'
         )
     parts.append(
-        f'<text x="{zero_x + 8:.1f}" y="22" font-size="10.5" font-weight="600" '
-        f'fill="#047857">{_esc(up_lbl)} / {_esc(dn_lbl)} (n candidates) →</text>'
+        f'<text x="{zero_x + 8:.1f}" y="22" font-size="10" font-weight="600" '
+        f'fill="#0A7F5A" class="svg-mono">{_esc(up_lbl)} / {_esc(dn_lbl)} (n candidates) →</text>'
     )
 
     for idx, gene in enumerate(ranked):
@@ -1009,7 +1015,7 @@ def _render_driver_genes_svg(
 
         parts.append(
             f'<text x="{left_pad - 10}" y="{cy + 3.5:.1f}" font-size="10.5" '
-            f'text-anchor="end" fill="#0f172a" class="svg-mono">'
+            f'text-anchor="end" fill="#0F0F10" class="svg-mono">'
             f"{_esc(_truncate_label(gene, 15))}</text>"
         )
 
@@ -1017,7 +1023,7 @@ def _render_driver_genes_svg(
             aw = (a / scale_max) * neg_span
             parts.append(
                 f'<rect x="{zero_x - aw:.1f}" y="{by:.1f}" width="{aw:.1f}" height="{bar_h}" '
-                'fill="#d97706" rx="2">'
+                'fill="#D12E26" rx="1.5">'
                 f"<title>{_esc(gene)}: aggravated in {a} candidate(s)</title></rect>"
             )
 
@@ -1026,7 +1032,7 @@ def _render_driver_genes_svg(
             uw = (u / scale_max) * pos_span
             parts.append(
                 f'<rect x="{cur_x:.1f}" y="{by:.1f}" width="{uw:.1f}" height="{bar_h}" '
-                'fill="#047857" rx="2">'
+                'fill="#0A7F5A" rx="1.5">'
                 f"<title>{_esc(gene)}: {_esc(up_lbl)} in {u} candidate(s)</title></rect>"
             )
             cur_x += uw
@@ -1034,7 +1040,7 @@ def _render_driver_genes_svg(
             dw = (d / scale_max) * pos_span
             parts.append(
                 f'<rect x="{cur_x:.1f}" y="{by:.1f}" width="{dw:.1f}" height="{bar_h}" '
-                'fill="#4338ca" rx="2">'
+                'fill="#52525B" rx="1.5">'
                 f"<title>{_esc(gene)}: {_esc(dn_lbl)} in {d} candidate(s)</title></rect>"
             )
 
@@ -1043,27 +1049,28 @@ def _render_driver_genes_svg(
             summary += f" (agg {a})"
         parts.append(
             f'<text x="{left_pad + plot_w + 10}" y="{cy + 3.5:.1f}" font-size="10" '
-            f'fill="#334155" class="svg-mono">{_esc(summary)}</text>'
+            f'fill="#52525B" class="svg-mono">{_esc(summary)}</text>'
         )
 
     ly = height - 13
     parts.extend(
         [
-            f'<rect x="{left_pad}" y="{ly - 8}" width="10" height="8" fill="#047857" rx="1"/>',
-            f'<text x="{left_pad + 14}" y="{ly}" font-size="10" fill="#475569">'
+            f'<rect x="{left_pad}" y="{ly - 8}" width="10" height="8" fill="#0A7F5A" rx="1"/>',
+            f'<text x="{left_pad + 14}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             f"{_esc(up_lbl)}</text>",
-            f'<rect x="{left_pad + 115}" y="{ly - 8}" width="10" height="8" '
-            'fill="#4338ca" rx="1"/>',
-            f'<text x="{left_pad + 129}" y="{ly}" font-size="10" fill="#475569">'
+            f'<rect x="{left_pad + 120}" y="{ly - 8}" width="10" height="8" '
+            'fill="#52525B" rx="1"/>',
+            f'<text x="{left_pad + 134}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             f"{_esc(dn_lbl)}</text>",
         ]
     )
     if has_agg:
         parts.extend(
             [
-                f'<rect x="{left_pad + 238}" y="{ly - 8}" width="10" height="8" '
-                'fill="#d97706" rx="1"/>',
-                f'<text x="{left_pad + 252}" y="{ly}" font-size="10" fill="#475569">'
+                f'<rect x="{left_pad + 248}" y="{ly - 8}" width="10" height="8" '
+                'fill="#D12E26" rx="1"/>',
+                f'<text x="{left_pad + 262}" y="{ly}" font-size="9.5" '
+                'fill="#52525B" class="svg-mono">'
                 "Aggravated</text>",
             ]
         )
@@ -1115,15 +1122,15 @@ def _render_mode_c_lfc_svg(
         f'<title id="{_esc(title_id)}">Mode C Per-Candidate Target Stage 2 LFC</title>',
         f'<desc id="{_esc(desc_id)}">Predicted Stage 2 log-fold-change per candidate and '
         "target gene; emerald bars match desired direction, amber bars oppose it.</desc>",
-        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#ffffff" rx="6"/>',
-        f'<text x="{left_pad}" y="20" font-size="10.5" fill="#475569" class="svg-mono">'
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#FFFFFF" rx="2"/>',
+        f'<text x="{left_pad}" y="20" font-size="10" fill="#71717A" class="svg-mono">'
         f"−{max_abs:.2f} LFC</text>",
-        f'<text x="{zero_x:.1f}" y="20" font-size="10.5" text-anchor="middle" '
-        'fill="#334155" class="svg-mono">0.00</text>',
-        f'<text x="{left_pad + plot_w}" y="20" font-size="10.5" text-anchor="end" '
-        f'fill="#475569" class="svg-mono">+{max_abs:.2f} LFC</text>',
+        f'<text x="{zero_x:.1f}" y="20" font-size="10" text-anchor="middle" '
+        'fill="#52525B" class="svg-mono">0.00</text>',
+        f'<text x="{left_pad + plot_w}" y="20" font-size="10" text-anchor="end" '
+        f'fill="#71717A" class="svg-mono">+{max_abs:.2f} LFC</text>',
         f'<line x1="{zero_x:.1f}" y1="{top_pad - 8}" x2="{zero_x:.1f}" '
-        f'y2="{top_pad + len(rows) * row_h}" stroke="#334155" stroke-width="1.4"/>',
+        f'y2="{top_pad + len(rows) * row_h}" stroke="#0F0F10" stroke-width="1.2"/>',
     ]
 
     for idx, (cand_name, gene, desired_sign, lfc) in enumerate(rows):
@@ -1133,33 +1140,33 @@ def _render_mode_c_lfc_svg(
         bx = min(zero_x, x_end)
         bw = max(1.5, abs(x_end - zero_x))
         concordant = (lfc > 0 and desired_sign == 1) or (lfc < 0 and desired_sign == -1)
-        fill = "#047857" if concordant else ("#94a3b8" if lfc == 0.0 else "#d97706")
+        fill = "#0A7F5A" if concordant else ("#A1A1AA" if lfc == 0.0 else "#B45309")
         arrow = "↑" if desired_sign == 1 else "↓"
         lbl = f"{_truncate_label(cand_name, 18)} · {gene} ({arrow})"
         parts.append(
             f'<text x="{left_pad - 10}" y="{cy + 3.5:.1f}" font-size="10.5" '
-            f'text-anchor="end" fill="#0f172a">{_esc(lbl)}</text>'
+            f'text-anchor="end" fill="#0F0F10">{_esc(lbl)}</text>'
         )
         parts.append(
             f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bar_h}" '
-            f'fill="{fill}" rx="2">'
+            f'fill="{fill}" rx="1.5">'
             f"<title>{_esc(cand_name)} / {_esc(gene)}: LFC={_fmt_float(lfc, 4, signed=True)}"
             "</title></rect>"
         )
         parts.append(
             f'<text x="{left_pad + plot_w + 10}" y="{cy + 3.5:.1f}" font-size="10" '
-            f'fill="#334155" class="svg-mono">{_esc(_fmt_float(lfc, 3, signed=True))}</text>'
+            f'fill="#52525B" class="svg-mono">{_esc(_fmt_float(lfc, 3, signed=True))}</text>'
         )
 
     ly = height - 12
     parts.extend(
         [
-            f'<rect x="{left_pad}" y="{ly - 8}" width="10" height="8" fill="#047857" rx="1"/>',
-            f'<text x="{left_pad + 14}" y="{ly}" font-size="10" fill="#475569">'
+            f'<rect x="{left_pad}" y="{ly - 8}" width="10" height="8" fill="#0A7F5A" rx="1"/>',
+            f'<text x="{left_pad + 14}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             "Matches desired sign</text>",
-            f'<rect x="{left_pad + 150}" y="{ly - 8}" width="10" height="8" '
-            'fill="#d97706" rx="1"/>',
-            f'<text x="{left_pad + 164}" y="{ly}" font-size="10" fill="#475569">'
+            f'<rect x="{left_pad + 162}" y="{ly - 8}" width="10" height="8" '
+            'fill="#B45309" rx="1"/>',
+            f'<text x="{left_pad + 176}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             "Opposes desired sign</text>",
             "</svg>",
         ]
@@ -1187,7 +1194,7 @@ def _render_basal_range_svg(
     xmin = x_pos(summary.lfc_min)
     xmed = x_pos(summary.lfc_median)
     xmax = x_pos(summary.lfc_max)
-    bar_color = "#dc2626" if summary.n_negative_lfc_rows == 0 else "#0f4c5c"
+    bar_color = "#D12E26" if summary.n_negative_lfc_rows == 0 else "#0A7F5A"
     tid = f"{svg_id}-t"
     did = f"{svg_id}-d"
     return (
@@ -1197,13 +1204,13 @@ def _render_basal_range_svg(
         f'<desc id="{_esc(did)}">Min {_fmt_float(summary.lfc_min, 3)}, median '
         f"{_fmt_float(summary.lfc_median, 3)}, max {_fmt_float(summary.lfc_max, 3)}.</desc>"
         f'<line x1="{pad:.1f}" y1="12" x2="{width - pad:.1f}" y2="12" '
-        'stroke="#e2e8f0" stroke-width="2"/>'
+        'stroke="#E4E4DF" stroke-width="2"/>'
         f'<line x1="{x0:.1f}" y1="3" x2="{x0:.1f}" y2="21" '
-        'stroke="#64748b" stroke-width="1" stroke-dasharray="2,2"/>'
+        'stroke="#71717A" stroke-width="1" stroke-dasharray="2,2"/>'
         f'<line x1="{xmin:.1f}" y1="12" x2="{xmax:.1f}" y2="12" '
-        f'stroke="{bar_color}" stroke-width="4" stroke-linecap="round"/>'
+        f'stroke="{bar_color}" stroke-width="3.5" stroke-linecap="round"/>'
         f'<polygon points="{xmed:.1f},6 {xmed + 4:.1f},12 {xmed:.1f},18 {xmed - 4:.1f},12" '
-        'fill="#0f172a"/>'
+        'fill="#0F0F10"/>'
         "</svg>"
     )
 
@@ -1239,17 +1246,18 @@ def _render_simulation_lfc_svg(
         f'viewBox="0 0 {width} {height}">',
         f'<title id="{_esc(tid)}">Top-{len(top_rows)} Simulated Stage 2 |LFC| Genes</title>',
         f'<desc id="{_esc(did)}">Diverging bar chart of top predicted log-fold-changes '
-        "from live zero_shot_OOD simulation (emerald = upregulated, indigo = downregulated)."
+        "from live zero_shot_OOD simulation (chlorophyll green = up, graphite = down)."
         "</desc>",
-        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#ffffff" rx="6"/>',
-        f'<text x="{left_pad}" y="20" font-size="10.5" fill="#4338ca" font-weight="600">'
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="#FFFFFF" rx="2"/>',
+        f'<text x="{left_pad}" y="20" font-size="10" fill="#52525B" font-weight="600" '
+        'class="svg-mono">'
         f"← −{max_abs:.2f} (Down LFC)</text>",
-        f'<text x="{zero_x:.1f}" y="20" font-size="10.5" text-anchor="middle" '
-        'fill="#334155" class="svg-mono">0.00</text>',
-        f'<text x="{left_pad + plot_w}" y="20" font-size="10.5" text-anchor="end" '
-        f'fill="#047857" font-weight="600">+{max_abs:.2f} (Up LFC) →</text>',
+        f'<text x="{zero_x:.1f}" y="20" font-size="10" text-anchor="middle" '
+        'fill="#71717A" class="svg-mono">0.00</text>',
+        f'<text x="{left_pad + plot_w}" y="20" font-size="10" text-anchor="end" '
+        f'fill="#0A7F5A" font-weight="600" class="svg-mono">+{max_abs:.2f} (Up LFC) →</text>',
         f'<line x1="{zero_x:.1f}" y1="{top_pad - 8}" x2="{zero_x:.1f}" '
-        f'y2="{top_pad + len(top_rows) * row_h}" stroke="#334155" stroke-width="1.4"/>',
+        f'y2="{top_pad + len(top_rows) * row_h}" stroke="#0F0F10" stroke-width="1.2"/>',
     ]
 
     for idx, (gene, lfc, _expr, _tag) in enumerate(top_rows):
@@ -1258,31 +1266,31 @@ def _render_simulation_lfc_svg(
         x_end = zero_x + (lfc / max_abs) * (plot_w / 2.0)
         bx = min(zero_x, x_end)
         bw = max(1.5, abs(x_end - zero_x))
-        fill = "#047857" if lfc >= 0.0 else "#4338ca"
+        fill = "#0A7F5A" if lfc >= 0.0 else "#52525B"
         parts.append(
             f'<text x="{left_pad - 10}" y="{cy + 3.5:.1f}" font-size="10.5" '
-            f'text-anchor="end" fill="#0f172a" class="svg-mono">'
+            f'text-anchor="end" fill="#0F0F10" class="svg-mono">'
             f"{_esc(_truncate_label(gene, 15))}</text>"
         )
         parts.append(
             f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bar_h}" '
-            f'fill="{fill}" rx="2">'
+            f'fill="{fill}" rx="1.5">'
             f"<title>{_esc(gene)}: LFC={_fmt_float(lfc, 4, signed=True)}</title></rect>"
         )
         parts.append(
             f'<text x="{left_pad + plot_w + 10}" y="{cy + 3.5:.1f}" font-size="10" '
-            f'fill="#334155" class="svg-mono">{_esc(_fmt_float(lfc, 3, signed=True))}</text>'
+            f'fill="#52525B" class="svg-mono">{_esc(_fmt_float(lfc, 3, signed=True))}</text>'
         )
 
     ly = height - 11
     parts.extend(
         [
-            f'<rect x="{left_pad}" y="{ly - 8}" width="10" height="8" fill="#047857" rx="1"/>',
-            f'<text x="{left_pad + 14}" y="{ly}" font-size="10" fill="#475569">'
+            f'<rect x="{left_pad}" y="{ly - 8}" width="10" height="8" fill="#0A7F5A" rx="1"/>',
+            f'<text x="{left_pad + 14}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             "Predicted LFC &gt; 0 (Up)</text>",
-            f'<rect x="{left_pad + 158}" y="{ly - 8}" width="10" height="8" '
-            'fill="#4338ca" rx="1"/>',
-            f'<text x="{left_pad + 172}" y="{ly}" font-size="10" fill="#475569">'
+            f'<rect x="{left_pad + 170}" y="{ly - 8}" width="10" height="8" '
+            'fill="#52525B" rx="1"/>',
+            f'<text x="{left_pad + 184}" y="{ly}" font-size="9.5" fill="#52525B" class="svg-mono">'
             "Predicted LFC &lt; 0 (Down)</text>",
             "</svg>",
         ]
@@ -3599,37 +3607,39 @@ def _build_match_list_document(
 
 _EMBEDDED_CSS: Final[str] = """\
 :root {
-  --bg: #f4f6f9;
-  --surface: #ffffff;
-  --surface-alt: #f8fafc;
-  --border: #dbe2ea;
-  --border-strong: #cbd5e1;
-  --ink: #0f172a;
-  --ink-2: #334155;
-  --muted: #5b6b7f;
-  --brand: #0f4c5c;
-  --brand-soft: #e6f2f5;
-  --mimic: #0e7490;
-  --mimic-bg: #ecfeff;
-  --rev: #1d4ed8;
-  --rev-bg: #eff6ff;
-  --ood-ink: #7c2d12;
-  --ood-bg: #ffedd5;
-  --ood-border: #ea580c;
-  --ok-ink: #065f46;
-  --ok-bg: #d1fae5;
-  --ok-border: #6ee7b7;
-  --warn-ink: #92400e;
-  --warn-bg: #fef3c7;
-  --warn-border: #f59e0b;
-  --danger-ink: #991b1b;
-  --danger-bg: #fee2e2;
-  --danger-border: #ef4444;
-  --prom-ink: #6b21a8;
-  --prom-bg: #f3e8ff;
-  --prom-border: #c084fc;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --bg: #F7F7F4;
+  --surface: #FFFFFF;
+  --surface-alt: #EFEFEA;
+  --border: rgba(15, 15, 16, 0.10);
+  --border-strong: rgba(15, 15, 16, 0.22);
+  --ink: #0F0F10;
+  --ink-2: #3F3F46;
+  --muted: #52525B;
+  --subtle: #71717A;
+  --brand: #0A7F5A;
+  --brand-soft: rgba(10, 127, 90, 0.08);
+  --mimic: #0A7F5A;
+  --mimic-bg: rgba(10, 127, 90, 0.08);
+  --rev: #0A7F5A;
+  --rev-bg: rgba(10, 127, 90, 0.08);
+  --ood-ink: #B45309;
+  --ood-bg: rgba(180, 83, 9, 0.09);
+  --ood-border: #B45309;
+  --ok-ink: #0A7F5A;
+  --ok-bg: rgba(10, 127, 90, 0.08);
+  --ok-border: rgba(10, 127, 90, 0.30);
+  --warn-ink: #B45309;
+  --warn-bg: rgba(180, 83, 9, 0.09);
+  --warn-border: #B45309;
+  --danger-ink: #D12E26;
+  --danger-bg: rgba(209, 46, 38, 0.08);
+  --danger-border: #D12E26;
+  --prom-ink: #B45309;
+  --prom-bg: rgba(180, 83, 9, 0.09);
+  --prom-border: rgba(180, 83, 9, 0.35);
+  --serif: "Instrument Serif", Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -3638,423 +3648,570 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 code, pre, .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
 code {
-  background: #eef2f6;
-  color: #0f172a;
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-size: 0.9em;
+  background: rgba(15, 15, 16, 0.045);
+  color: var(--ink);
+  border: none;
+  padding: 1px 4px;
+  border-radius: 2px;
+  font-size: 0.88em;
 }
 .code-wrap, .sha256 {
   word-break: break-all;
   overflow-wrap: anywhere;
-  font-size: 0.82em;
+  font-size: 0.8em;
 }
 .pre-code {
-  background: #f1f5f9;
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 10px;
-  margin: 4px 0 0;
+  border-radius: 3px;
+  padding: 10px 12px;
+  margin: 6px 0 0;
   overflow-x: auto;
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 1.55;
 }
-.pre-code code { background: none; padding: 0; }
-.small { font-size: 12.5px; }
-.tiny { font-size: 11.2px; }
+.pre-code code { background: none; border: none; padding: 0; }
+.small { font-size: 12px; }
+.tiny { font-size: 11px; }
 .muted { color: var(--muted); }
 .warn-text { color: var(--warn-ink); font-weight: 600; }
 .mt-xxs { margin-top: 4px; }
 .mt-xs { margin-top: 8px; }
-.mt-sm { margin-top: 12px; }
-.mt-md { margin-top: 18px; }
-.mb-sm { margin-bottom: 12px; }
+.mt-sm { margin-top: 14px; }
+.mt-md { margin-top: 20px; }
+.mb-sm { margin-bottom: 14px; }
 .label-sm {
   display: inline-block;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink-2);
-  margin-bottom: 3px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  margin-bottom: 4px;
 }
 
-/* Research-Use-Only Banner */
+/* Research-Use-Only Archival Top Strip */
 .ruo-banner {
-  background: #1e293b;
-  color: #f8fafc;
-  border-left: 6px solid #f59e0b;
-  border-bottom: 1px solid #334155;
-  padding: 10px 18px;
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
 }
 .ruo-inner {
-  max-width: 1280px;
+  max-width: 1160px;
   margin: 0 auto;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 12px;
   flex-wrap: wrap;
+  border-left: 2px solid var(--warn-border);
+  padding-left: 12px;
 }
 .ruo-pill {
-  background: #f59e0b;
-  color: #0f172a;
-  font-weight: 800;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-family: var(--mono);
+  color: var(--warn-ink);
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   flex-shrink: 0;
 }
-.ruo-text { font-size: 12.3px; color: #e2e8f0; }
+.ruo-text { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 
-/* Layout */
+/* Open Monograph Layout (Zero Card-in-Card Bloat) */
 .page-wrap {
-  max-width: 1280px;
-  margin: 20px auto 44px;
-  padding: 0 18px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 28px;
 }
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 20px 22px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border-radius: 3px;
+  padding: 24px 28px;
 }
-.hero { border-top: 4px solid var(--brand); }
-.hero-ood, .card-ood {
-  border-top: 4px solid var(--ood-border);
-  border-color: #fdba74;
+.hero {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 4px 0 22px;
 }
-.card-dossier { border-top: 4px solid #4338ca; }
+.hero-ood {
+  border-bottom: 1px solid var(--ood-border);
+}
+.card-ood {
+  border-color: var(--border);
+  border-left: 2px solid var(--ood-border);
+}
+.card-dossier {
+  border-color: var(--border);
+  border-top: 2px solid var(--ink);
+}
 .hero-eyebrow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+.hero-eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 2px;
+  background: var(--brand);
+  flex-shrink: 0;
+}
+.hero-ood .hero-eyebrow::before {
+  background: var(--ood-border);
 }
 .brand-mark {
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.03em;
-  color: var(--brand);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink);
   text-transform: uppercase;
 }
 .mode-pill {
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-weight: 600;
-  font-size: 11.5px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid #b6dbe3;
+  font-family: var(--mono);
+  color: var(--subtle);
+  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 .mode-pill-ood {
-  background: #fff7ed;
+  background: var(--surface);
   color: var(--ood-ink);
-  border-color: #fdba74;
+  border-color: var(--ood-border);
 }
 .hero-title {
   margin: 0;
-  font-size: 24px;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
-.hero-meta { margin: 6px 0 0; font-size: 12.8px; color: var(--muted); }
+.hero-meta {
+  margin: 8px 0 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--subtle);
+}
 .sec-title {
-  margin: 0 0 8px;
-  font-size: 17px;
-  line-height: 1.3;
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
   color: var(--ink);
-  border-bottom: 1px solid #edf2f7;
-  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
 }
 .sec-head-row, .panel-head-row {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 12px;
   flex-wrap: wrap;
 }
-.sec-head-row .sec-title { border-bottom: none; padding-bottom: 0; margin-bottom: 2px; }
-.panel-head-row h3, .panel-head-row h4 { margin: 0; }
+.sec-head-row {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.sec-head-row .sec-title { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+.panel-head-row h3, .panel-head-row h4 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
 .query-summary {
-  margin: 8px 0 12px;
-  padding: 9px 12px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 13.5px;
+  margin: 10px 0 14px;
+  padding: 4px 0 4px 14px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--brand);
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
 /* Secondary catalog wrapper for NOTE-7 */
 .secondary-catalog-wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  background: #f1f5f9;
-  border: 2px dashed #94a3b8;
-  border-radius: 12px;
+  gap: 20px;
+  padding: 20px 0 0;
+  background: transparent;
+  border: none;
+  border-top: 2px solid var(--border-strong);
 }
 .secondary-banner {
-  background: #ffffff;
-  border: 1px solid var(--border-strong);
-  border-left: 5px solid var(--ood-border);
-  border-radius: 8px;
-  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--ood-border);
+  border-radius: 0;
+  padding: 2px 0 2px 16px;
 }
 .dual-domain-badges {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
-.arrow-sep { font-weight: 700; color: var(--ink-2); }
+.arrow-sep { font-family: var(--mono); font-weight: 600; color: var(--subtle); }
 
-/* KPI grid & jump nav */
+/* Open Hairline KPI Ledger & Editorial Jump Nav */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
-  gap: 10px;
-  margin-top: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 .kpi-card {
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px 14px;
 }
-.kpi-ood { background: #fff7ed; border-color: var(--ood-border); }
-.kpi-warn { background: #fffbeb; border-color: #fcd34d; }
-.kpi-prom { background: #faf5ff; border-color: #d8b4fe; }
+.kpi-card:last-child { border-right: none; }
+.kpi-ood { border-top: 2px solid var(--ood-border); }
+.kpi-warn { border-top: 2px solid var(--warn-border); }
+.kpi-prom { border-top: 2px solid var(--prom-border); }
 .kpi-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--subtle);
 }
-.kpi-value { font-size: 17px; font-weight: 700; margin-top: 3px; color: var(--ink); }
-.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.kpi-rev { color: var(--rev); }
-.kpi-mim { color: var(--mimic); }
+.kpi-value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15.5px;
+  font-weight: 500;
+  margin-top: 4px;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.kpi-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--subtle);
+  margin-top: 3px;
+}
+.kpi-rev { color: var(--brand); }
+.kpi-mim { color: var(--brand); }
 .jump-nav {
   display: flex;
-  gap: 6px;
+  gap: 18px;
   flex-wrap: wrap;
   margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid #edf2f7;
+  padding-top: 2px;
 }
 .nav-pill {
   text-decoration: none;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--brand);
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  padding: 3px 10px;
-  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  padding: 2px 0;
+  border-radius: 0;
+  transition: color 0.12s ease, border-color 0.12s ease;
 }
-.nav-pill:hover { background: var(--brand-soft); border-color: var(--brand); }
+.nav-pill:hover {
+  color: var(--ink);
+  border-bottom-color: var(--brand);
+}
 
-/* Badges & chips */
+/* Badges & Micro-Stamps */
 .badge-stack { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .badge {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  line-height: 1.4;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  line-height: 1.35;
   white-space: nowrap;
+  background: var(--bg);
+  color: var(--ink-2);
 }
-.badge-indist { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+.badge-indist {
+  background: var(--bg);
+  color: var(--ok-ink);
+  border-color: var(--ok-border);
+}
 .badge-ood {
   background: var(--ood-bg);
   color: var(--ood-ink);
-  border: 2px solid var(--ood-border);
-  letter-spacing: 0.02em;
+  border: 1px solid var(--ood-border);
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
-.badge-quant-ref { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+.badge-quant-ref {
+  background: var(--bg);
+  color: var(--ink-2);
+  border-color: var(--border-strong);
+}
 .badge-quant-warn {
   background: var(--warn-bg);
   color: var(--warn-ink);
   border-color: var(--warn-border);
 }
-.badge-tox-none { background: #dcfce7; color: #166534; border-color: #86efac; }
+.badge-tox-none {
+  background: var(--bg);
+  color: var(--ok-ink);
+  border-color: var(--ok-border);
+}
 .badge-tox-mod {
   background: var(--warn-bg);
   color: var(--warn-ink);
-  border-color: var(--warn-border);
+  border-color: rgba(180, 83, 9, 0.35);
 }
 .badge-tox-high {
   background: var(--danger-bg);
   color: var(--danger-ink);
-  border-color: var(--danger-border);
+  border-color: rgba(209, 46, 38, 0.35);
 }
 .badge-prom-alert {
   background: var(--prom-bg);
   color: var(--prom-ink);
   border-color: var(--prom-border);
 }
-.badge-neutral { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
-.chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.badge-neutral {
+  background: var(--bg);
+  color: var(--muted);
+  border-color: var(--border);
+}
+.chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .chip {
   display: inline-block;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   padding: 1px 6px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-}
-.chip-up { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
-.chip-down { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
-.chip-agg { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
-.chip-agg-dn { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
-.chip-neutral { background: #f1f5f9; color: #334155; border-color: #dbe2ea; }
-
-/* Callouts */
-.callout {
-  border-radius: 8px;
-  padding: 10px 14px;
+  border-radius: 3px;
   border: 1px solid var(--border);
-  border-left-width: 4px;
-  margin-top: 10px;
+  background: var(--bg);
+  color: var(--ink);
 }
-.callout p { margin: 4px 0 0; }
-.callout-title { font-weight: 700; font-size: 12.5px; }
+.chip-up { color: var(--brand); border-color: rgba(10, 127, 90, 0.28); background: var(--bg); }
+.chip-down { color: var(--ink-2); border-color: var(--border-strong); background: var(--bg); }
+.chip-agg {
+  color: var(--danger-ink);
+  border-color: rgba(209, 46, 38, 0.30);
+  background: var(--bg);
+}
+.chip-agg-dn {
+  color: var(--warn-ink);
+  border-color: rgba(180, 83, 9, 0.30);
+  background: var(--bg);
+}
+.chip-neutral { color: var(--muted); border-color: var(--border); background: var(--bg); }
+
+/* Open Architectural Hairline Notices (Zero Tinted Alert Boxes) */
+.callout {
+  border-radius: 0;
+  padding: 4px 0 4px 14px;
+  border: none;
+  border-left: 2px solid var(--border-strong);
+  background: transparent;
+  margin-top: 14px;
+  color: var(--muted);
+}
+.callout p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.callout-title {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
 .callout-warn, .callout-quant {
-  background: #fffbeb;
-  border-color: #fcd34d;
-  border-left-color: #d97706;
-  color: #78350f;
+  border-left-color: var(--warn-border);
+}
+.callout-warn .callout-title, .callout-quant .callout-title {
+  color: var(--warn-ink);
 }
 .callout-danger {
-  background: #fef2f2;
-  border-color: #fca5a5;
-  border-left-color: #dc2626;
-  color: #7f1d1d;
+  border-left-color: var(--danger-border);
+}
+.callout-danger .callout-title {
+  color: var(--danger-ink);
 }
 .callout-info {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  border-left-color: #2563eb;
-  color: #1e3a8a;
+  border-left-color: var(--brand);
+}
+.callout-info .callout-title {
+  color: var(--brand);
 }
 .callout-privacy {
-  background: #f5f3ff;
-  border-color: #ddd6fe;
-  border-left-color: #6d28d9;
-  color: #4c1d95;
+  border-left-color: var(--border-strong);
 }
-.compact-list { margin: 6px 0 0 18px; padding: 0; font-size: 12.5px; }
-.compact-list li { margin: 2px 0; }
+.compact-list { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--muted); }
+.compact-list li { margin: 3px 0; }
 
-/* Coverage bar & diagnostic key-value grids */
-.cov-block { margin-top: 6px; }
+/* Coverage bar & open specification key-value grids */
+.cov-block { margin-top: 8px; }
 .cov-head {
   display: flex;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12.8px;
-  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+  margin-bottom: 6px;
 }
 .cov-track {
-  height: 10px;
-  background: #e2e8f0;
-  border-radius: 999px;
+  height: 5px;
+  background: var(--surface-alt);
+  border-radius: 2px;
   overflow: hidden;
 }
-.cov-fill { height: 100%; border-radius: 999px; }
-.cov-good { background: #0d9488; }
-.cov-warn { background: #d97706; }
-.cov-low { background: #dc2626; }
+.cov-fill { height: 100%; border-radius: 2px; }
+.cov-good { background: var(--brand); }
+.cov-warn { background: var(--warn-border); }
+.cov-low { background: var(--danger-border); }
 .diag-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 8px 14px;
+  gap: 0 24px;
+  border-top: 1px solid var(--border);
 }
 .kv {
-  background: var(--surface-alt);
-  border: 1px solid #e6ecf2;
-  border-radius: 6px;
-  padding: 6px 9px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 9px 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .kv-wide { grid-column: 1 / -1; }
 .kv-k {
-  font-size: 10.6px;
-  font-weight: 700;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.12em;
+  color: var(--subtle);
+}
+.kv-v { font-size: 12px; color: var(--ink); }
+.kv-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
   color: var(--muted);
 }
-.kv-v { font-size: 12.6px; color: var(--ink); }
-.kv-inline { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 12.2px; }
-.hygiene-grid { display: flex; flex-direction: column; gap: 8px; }
+.hygiene-grid { display: flex; flex-direction: column; gap: 10px; }
 
 /* Charts */
 .chart-card {
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 16px 0 4px;
 }
-.chart-card h3 { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+.chart-card:first-of-type { border-top: none; padding-top: 4px; }
+.chart-card h3 {
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
 .chart-svg {
   width: 100%;
   height: auto;
   display: block;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
 }
-.svg-mono { font-family: var(--mono); }
+.svg-mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .range-svg { width: 150px; height: 22px; display: block; }
-.range-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.range-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 
-/* Toolbar & buttons */
+/* Toolbar & Controls */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 10px 14px;
   align-items: flex-end;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin: 10px 0 12px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px 0;
+  margin: 12px 0 14px;
 }
 .tool-field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--subtle);
 }
 .tool-field input, .tool-field select {
   font-family: var(--sans);
-  font-size: 12.5px;
+  font-size: 12px;
   padding: 5px 8px;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: #ffffff;
+  border-radius: 3px;
+  background: var(--bg);
   color: var(--ink);
 }
 .tool-check {
@@ -4068,142 +4225,204 @@ code {
 }
 .tool-actions { display: flex; gap: 6px; margin-left: auto; }
 .btn-ghost {
-  font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-2);
-  background: #ffffff;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--bg);
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 5px 10px;
   cursor: pointer;
 }
-.btn-ghost:hover { background: #e2e8f0; }
+.btn-ghost:hover { background: var(--surface-alt); }
 .btn-stringdb, .btn-link {
   display: inline-block;
   text-decoration: none;
-  font-size: 11.5px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 6px;
-  border: 1px solid #0f4c5c;
-  color: #0f4c5c;
-  background: #e6f2f5;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  background: var(--bg);
   white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
-.btn-stringdb:hover, .btn-link:hover { background: #0f4c5c; color: #ffffff; }
-.link-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.btn-stringdb:hover, .btn-link:hover {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.link-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
 /* Tables */
 .table-wrap { overflow-x: auto; }
 .data-table, .sub-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.6px;
+  font-size: 12.5px;
 }
 .data-table th, .sub-table th {
   text-align: left;
-  background: #f1f5f9;
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 700;
+  background: transparent;
+  color: var(--subtle);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  padding: 8px 9px;
-  border-bottom: 2px solid var(--border-strong);
+  letter-spacing: 0.12em;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-strong);
   white-space: nowrap;
 }
 .data-table td, .sub-table td {
-  padding: 8px 9px;
-  border-bottom: 1px solid #e6ecf2;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
-.cand-row:hover { background: #f8fafc; }
+.cand-row:hover { background: rgba(15, 15, 16, 0.025); }
 .cand-detail-row td {
-  background: #fbfdff;
-  padding: 2px 10px 8px;
+  background: var(--bg);
+  padding: 4px 14px 12px;
   border-bottom: 1px solid var(--border-strong);
 }
-.row-softclamp { background: #fef2f2; }
-.rank-col { font-weight: 700; color: var(--muted); }
-.cand-name { font-weight: 700; color: var(--ink); font-size: 13.2px; }
-.cand-sub { font-size: 11.4px; color: var(--muted); margin-top: 1px; }
+.row-softclamp { background: rgba(209, 46, 38, 0.045); }
+.rank-col { font-family: var(--mono); font-weight: 500; color: var(--subtle); }
+.cand-name { font-weight: 600; color: var(--ink); font-size: 13px; }
+.cand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .phase-tag {
   display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  color: #334155;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
 }
 .dual-mini {
   display: grid;
   grid-template-columns: 1fr;
-  font-size: 11px;
-  color: var(--ink-2);
-  line-height: 1.35;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.45;
 }
 .tau-cell { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
-.tau-pill { font-size: 12.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
-.tau-rev-strong { background: #1e3a8a; color: #ffffff; }
-.tau-rev-mod { background: #dbeafe; color: #1e40af; }
-.tau-rev-weak { background: #eff6ff; color: #1d4ed8; }
-.tau-mim-strong { background: #155e75; color: #ffffff; }
-.tau-mim-mod { background: #cffafe; color: #0e7490; }
-.tau-mim-weak { background: #ecfeff; color: #0e7490; }
-.tau-opposite { background: #f1f5f9; color: #64748b; }
-.tau-tag { font-size: 10.5px; color: var(--muted); }
-.lfc-pos { color: #047857; font-weight: 600; }
-.lfc-neg { color: #4338ca; font-weight: 600; }
-.no-filter-matches td { text-align: center; padding: 20px; color: var(--muted); }
+.tau-pill {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+.tau-rev-strong, .tau-mim-strong {
+  background: var(--brand);
+  color: #FFFFFF;
+}
+.tau-rev-mod, .tau-mim-mod {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: rgba(10, 127, 90, 0.25);
+}
+.tau-rev-weak, .tau-mim-weak {
+  background: var(--bg);
+  color: var(--ink-2);
+  border-color: var(--border);
+}
+.tau-opposite {
+  background: var(--bg);
+  color: var(--subtle);
+  border-color: var(--border);
+}
+.tau-tag { font-family: var(--mono); font-size: 9.5px; color: var(--subtle); }
+.lfc-pos { color: var(--brand); font-weight: 600; }
+.lfc-neg { color: var(--ink-2); font-weight: 600; }
+.no-filter-matches td { text-align: center; padding: 24px; color: var(--muted); }
 
-/* Expandable details */
+/* Expandable details (Open Hairline Dossier inside Table) */
 .row-details > summary {
   cursor: pointer;
-  font-size: 11.8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
   color: var(--brand);
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   padding: 4px 0;
   list-style: disclosure-closed inside;
 }
-.row-details[open] > summary { list-style: disclosure-open inside; margin-bottom: 8px; }
-.inline-more { margin-top: 4px; }
-.inline-more > summary { cursor: pointer; font-size: 11px; color: var(--brand); font-weight: 600; }
-.detail-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 6px; }
-.detail-panel {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 10px 12px;
+.row-details[open] > summary { list-style: disclosure-open inside; margin-bottom: 10px; }
+.inline-more { margin-top: 6px; }
+.inline-more > summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--brand);
+  font-weight: 500;
 }
-.detail-panel h4 { margin: 0 0 7px; font-size: 12.6px; color: var(--ink-2); }
+.detail-body { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 8px; }
+.detail-panel {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px 0 2px;
+}
+.detail-panel:first-child { border-top: none; padding-top: 2px; }
+.detail-panel h4 {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
 .score-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 .score-grid > div {
-  background: var(--surface-alt);
-  border: 1px solid #e6ecf2;
-  border-radius: 5px;
-  padding: 5px 8px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  font-size: 11.8px;
+  font-size: 12px;
 }
-.score-grid span { font-size: 10.2px; color: var(--muted); font-family: var(--sans); }
+.score-grid > div:last-child { border-right: none; }
+.score-grid span {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--subtle);
+}
 .gene-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px;
+  gap: 16px;
 }
-.chem-grid { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+.chem-grid { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+
+/* Szalai Viability Guardrail Strip (Open Hairline — Zero Tinted Box) */
 .tox-box {
-  border-radius: 7px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-left-width: 4px;
+  border-radius: 0;
+  padding: 4px 0 4px 14px;
+  border: none;
+  border-left: 2px solid var(--border-strong);
+  background: transparent;
 }
 .tox-box-head {
   display: flex;
@@ -4212,87 +4431,140 @@ code {
   gap: 8px;
   flex-wrap: wrap;
 }
-.tox-box p { margin: 5px 0 0; }
-.tox-box-none { background: #f0fdf4; border-color: #bbf7d0; border-left-color: #16a34a; }
-.tox-box-moderate { background: #fffbeb; border-color: #fde68a; border-left-color: #d97706; }
-.tox-box-high { background: #fef2f2; border-color: #fecaca; border-left-color: #dc2626; }
+.tox-box-head strong {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.tox-box p { margin: 6px 0 0; color: var(--muted); }
+.tox-box-none { border-left-color: var(--brand); }
+.tox-box-moderate { border-left-color: var(--warn-border); }
+.tox-box-high { border-left-color: var(--danger-border); }
 
 /* Literature list */
-.lit-list { margin: 8px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 9px; }
-.lit-item { padding-bottom: 8px; border-bottom: 1px solid #edf2f7; }
+.lit-list { margin: 10px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lit-item { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .lit-item:last-child { border-bottom: none; padding-bottom: 0; }
-.lit-title { font-weight: 600; font-size: 13px; color: var(--ink); }
-.lit-meta { font-size: 11.8px; color: var(--muted); margin-top: 2px; }
+.lit-title { font-weight: 600; font-size: 12.5px; color: var(--ink); }
+.lit-meta { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); margin-top: 3px; }
 
-/* Empty state & provenance */
+/* Empty state & open provenance ledger */
 .empty-state {
-  background: var(--surface-alt);
-  border: 1px dashed var(--border-strong);
-  border-radius: 8px;
-  padding: 20px;
-  text-align: center;
-  color: var(--ink-2);
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-strong);
+  border-radius: 0;
+  padding: 10px 0 10px 16px;
+  text-align: left;
+  color: var(--ink);
 }
-.empty-state p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
-.prov-stack { display: flex; flex-direction: column; gap: 12px; }
+.empty-state p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.prov-stack { display: flex; flex-direction: column; gap: 20px; }
 .prov-card {
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--brand);
-  border-radius: 8px;
-  padding: 12px 14px;
-  background: #ffffff;
+  border: none;
+  border-left: 2px solid var(--brand);
+  border-radius: 0;
+  padding: 2px 0 2px 16px;
+  background: transparent;
 }
-.prov-card-ood { border-left-color: var(--ood-border); background: #fffbf7; }
+.prov-card-ood { border-left-color: var(--ood-border); }
 .prov-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
   flex-wrap: wrap;
+  margin-bottom: 8px;
 }
 
-/* Methodology footer */
-.meth-footer { background: #f8fafc; border-top: 3px solid var(--border-strong); }
+/* Open Editorial Methodology Colophon (Directly on Gallery Stone --bg) */
+.meth-footer {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-strong);
+  border-radius: 0;
+  padding: 28px 0 12px;
+}
 .meth-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 14px;
+  gap: 24px 36px;
 }
-.meth-wide { grid-column: 1 / -1; }
-.meth-block {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
-  font-size: 12.3px;
-}
-.meth-block h3 { margin: 0 0 6px; font-size: 13.2px; color: var(--brand); }
-.meth-block h4 { margin: 0 0 4px; font-size: 12.2px; color: var(--ink-2); }
-.meth-block ul { margin: 0 0 0 18px; padding: 0; }
-.meth-block li { margin: 4px 0; color: var(--ink-2); }
-.sym-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-.attrib-bar {
-  margin-top: 14px;
-  padding-top: 10px;
+.meth-wide {
+  grid-column: 1 / -1;
   border-top: 1px solid var(--border);
-  font-size: 11.5px;
+  padding-top: 20px;
+}
+.meth-block {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: 12px;
   color: var(--muted);
-  line-height: 1.55;
+}
+.meth-block h3 {
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.meth-block h4 {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.meth-block ul { margin: 0 0 0 16px; padding: 0; }
+.meth-block li { margin: 6px 0; color: var(--muted); line-height: 1.55; }
+.sym-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px 32px;
+}
+.sym-grid > div:first-child {
+  border-left: 2px solid var(--brand);
+  padding-left: 14px;
+}
+.sym-grid > div:first-child h4 {
+  color: var(--brand);
+}
+.sym-grid > div:last-child {
+  border-left: 2px solid var(--border-strong);
+  padding-left: 14px;
+}
+.attrib-bar {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--subtle);
+  line-height: 1.65;
 }
 
 @media print {
-  body { background: #ffffff; font-size: 11.5px; }
+  body { background: #FFFFFF; font-size: 11px; }
   .no-print, .jump-nav { display: none !important; }
-  .page-wrap { margin: 0; padding: 0; max-width: 100%; gap: 10px; }
-  .card { box-shadow: none; border-color: #94a3b8; padding: 12px; }
+  .page-wrap { margin: 0; padding: 0; max-width: 100%; gap: 14px; }
+  .card { border-color: rgba(15, 15, 16, 0.25); padding: 14px; }
   .kpi-card, .chart-card, .prov-card, .meth-block, .callout { break-inside: avoid; }
   .ruo-banner {
-    background: #ffffff;
-    color: #0f172a;
-    border: 1px solid #0f172a;
-    border-left: 6px solid #0f172a;
+    background: #FFFFFF;
+    color: #0F0F10;
+    border-bottom: 1px solid #0F0F10;
+    padding: 8px 0;
   }
-  .ruo-text { color: #0f172a; }
+  .ruo-text { color: #0F0F10; }
 }
 """
 

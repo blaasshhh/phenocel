@@ -1,0 +1,35 @@
+# Version control & local environments
+.git
+.venv
+venv
+.cache
+
+# Frontend dependencies & build caches (rebuilt inside Docker build stage)
+app/web/node_modules
+app/web/dist
+app/web/.vite
+*.tsbuildinfo
+
+# Tests & packaging artifacts
+tests
+dist
+build
+*.egg-info
+htmlcov
+.coverage
+
+# Python bytecode & tool caches
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Local secrets, editor metadata & SQLite caches
+.env
+.env.*
+.vscode
+.idea
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

@@ -493,6 +493,11 @@ class PhenoCelService:
             return idx, scorer
         return idx, self._scorers[valid_ctx]
 
+    def get_context_index(self, context_id: ContextId) -> ContextIndex:
+        """Return the loaded read-only ``ContextIndex`` for ``context_id``."""
+        index, _scorer = self._get_context(context_id)
+        return index
+
     def _get_backend(self) -> InferenceBackend:
         if self._backend is None:
             self._backend = create_backend_from_env()

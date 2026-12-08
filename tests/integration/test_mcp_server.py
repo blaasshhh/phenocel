@@ -885,3 +885,31 @@ async def test_mcp_export_report_injected_renderer_and_s4b_boundary(
             assert "S4B" in err.content[0].text
     finally:
         svc_missing.close()
+
+
+def test_service_get_context_index_caches_and_validates(
+    integration_registry: IndexRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify PhenoCelService.get_context_index returns cached ContextIndex and validates IDs."""
+    load_calls = 0
+    original_load = ContextIndex.load
+
+    def _counting_load(*args: Any, **kwargs: Any) -> ContextIndex:
+        nonlocal load_calls
+        load_calls += 1
+        return original_load(*args, **kwargs)
+
+    monkeypatch.setattr(ContextIndex, "load", staticmethod(_counting_load))
+    svc = PhenoCelService(registry=integration_registry, offline=True)
+    try:
+        idx1 = svc.get_context_index("tahoe_solid")
+        idx2 = svc.get_context_index("tahoe_solid")
+        assert idx1 is idx2
+        assert idx1.context_id == "tahoe_solid"
+        assert load_calls == 1
+
+        with pytest.raises(ValueError, match="Unsupported context_id"):
+            svc.get_context_index("invalid_ctx")  # type: ignore[arg-type]
+    finally:
+        svc.close()
