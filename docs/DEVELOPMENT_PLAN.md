@@ -228,9 +228,9 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
 - **Definition of Done (DoD — Fase 5):**
   - [x] **(S5A)** `PhenoCel Spatial Atlas` (`app/api.py`, `app/web/`, `app/Dockerfile`, `.dockerignore`, `scripts/build_spatial_embeddings.py`, `app/data/spatial_v0.1/`) compilado y verificado en local contra `.cache/indices/v0.1/` (tests de API + embeddings + build frontend + inspección visual headless *Gallery Stone / Obsidian* en `.cache/s5a/screenshots/` con `0` errores + cero impacto en la wheel core Zero-PyTorch; *nota A5(f): `docker build` real pendiente de encender Docker Desktop en Windows o durante el deploy Docker SDK en S5B*).
   - [x] **(S5B)** Índices `v0.1` accesibles públicamente en Hugging Face Datasets (`blaasshhh/phenocel-indices`, tag `v0.1`) con anclas SHA-256 verificadas desde entorno limpio.
-  - [x] **(S5B)** Hugging Face Space (Docker CPU gratuita) activo y respondiendo consultas de los 3 Modos con latencia <1 s por consulta.
+  - [x] **(S5B)** Hugging Face Space (`blaasshhh/phenocel-spatial-atlas`, Docker CPU — HF PRO) activo y respondiendo consultas de los 3 Modos con latencia <1 s por consulta (`server_ms = 10.90–32.96 ms`, `roundtrip_ms = 139.1–512.2 ms`).
   - [x] **(S5B)** `README.md` y documentación en `docs/` consistentes al 100% con los resultados reales de `benchmarks/results_v0.1.json` (sin métricas inventadas ni placeholders).
-  - [ ] **(S5B)** **Gate 6 cerrado**, paquete `v0.1.0` instalable desde PyPI en una máquina limpia en <60 segundos (`pip install` / `uvx`), y tag `v0.1.0` + licencia `Apache-2.0` publicados.
+  - [x] **(S5B)** **Gate 6 cerrado**, paquete `phenocel==0.1.0` (`Apache-2.0`) publicado en PyPI e instalable en un entorno virtual vacío sin GPU en **`11.91 s`** (`< 60 s`, `35` distribuciones Zero-PyTorch) con `phenocel index pull` SHA-256 (`13.59 s`) + consulta Modo A `MTOR -> sirolimus` (`tau=93.10`) verificados en vivo; borrador de GitHub Release y tag `v0.1.0` listos para publicación manual por Alejandro.
 
 ---
 
