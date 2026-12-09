@@ -8,7 +8,9 @@ from typing import Any
 
 import pytest
 
+from phenocel.index import DEFAULT_INDEX_REPO_ID as INDEX_PKG_DEFAULT_REPO_ID
 from phenocel.index.registry import (
+    DEFAULT_INDEX_REPO_ID,
     DEFAULT_INDEX_VERSION,
     ENV_CACHE_DIR,
     ENV_INDEX_REPO_ID,
@@ -149,29 +151,86 @@ def test_local_size_mismatch_raises_integrity_error(synthetic_indices_root: Path
     assert any("metadata.parquet:size_mismatch" in m for m in report.mismatches)
 
 
-def test_offline_and_missing_repo_id_fail_actionably(
+def test_repo_id_default_precedence_and_explicit_opt_out(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Missing files raise actionable ``IndexNotAvailableError`` when offline or unconfigured."""
+    """``repo_id`` resolves with precedence arg > ``PHENOCEL_INDEX_REPO_ID`` > default."""
     monkeypatch.delenv(ENV_INDEX_REPO_ID, raising=False)
     monkeypatch.delenv(ENV_OFFLINE, raising=False)
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
 
-    reg_offline = IndexRegistry(root=tmp_path, offline=True, repo_id="org/phenocel-indices")
+    assert DEFAULT_INDEX_REPO_ID == "blaasshhh/phenocel-indices"
+    assert INDEX_PKG_DEFAULT_REPO_ID == DEFAULT_INDEX_REPO_ID
+
+    # 1. Default fallback when neither arg nor env var is set.
+    reg_default = IndexRegistry(root=tmp_path)
+    assert reg_default.repo_id == DEFAULT_INDEX_REPO_ID == "blaasshhh/phenocel-indices"
+
+    # 2. Environment variable overrides default.
+    monkeypatch.setenv(ENV_INDEX_REPO_ID, "  custom-org/custom-indices  ")
+    reg_env = IndexRegistry(root=tmp_path)
+    assert reg_env.repo_id == "custom-org/custom-indices"
+
+    # 3. Explicit repo_id argument overrides environment variable.
+    reg_arg = IndexRegistry(root=tmp_path, repo_id="  arg-org/arg-indices  ")
+    assert reg_arg.repo_id == "arg-org/arg-indices"
+
+    # 4. Blank explicit repo_id fails loudly.
+    with pytest.raises(ValueError, match="repo_id must not be blank"):
+        IndexRegistry(root=tmp_path, repo_id="   ")
+
+    # 5. Explicit opt-out values disable remote repo without setting offline=True.
+    for opt_out in ("", "   ", "none", "NONE", "disabled", "Off"):
+        monkeypatch.setenv(ENV_INDEX_REPO_ID, opt_out)
+        reg_disabled = IndexRegistry(root=tmp_path)
+        assert reg_disabled.repo_id is None
+        assert not reg_disabled.offline
+
+    # Explicit repo_id still wins even when env var opts out.
+    monkeypatch.setenv(ENV_INDEX_REPO_ID, "")
+    assert IndexRegistry(root=tmp_path, repo_id="arg-org/indices").repo_id == "arg-org/indices"
+
+
+def test_offline_and_missing_repo_id_fail_actionably(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing files raise actionable ``IndexNotAvailableError`` when offline or opted out."""
+    monkeypatch.delenv(ENV_INDEX_REPO_ID, raising=False)
+    monkeypatch.delenv(ENV_OFFLINE, raising=False)
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+
+    calls: list[dict[str, Any]] = []
+
+    def _forbid_download(**kwargs: Any) -> str:
+        calls.append(kwargs)
+        raise AssertionError("Download must not be invoked when offline or opted out")
+
+    # offline=True prevents any download even with DEFAULT_INDEX_REPO_ID active.
+    reg_offline = IndexRegistry(root=tmp_path, offline=True, download_fn=_forbid_download)
+    assert reg_offline.repo_id == DEFAULT_INDEX_REPO_ID
     with pytest.raises(IndexNotAvailableError, match="offline mode"):
         reg_offline.ensure_local("tahoe_solid")
 
+    # PHENOCEL_OFFLINE=1 also blocks network calls with DEFAULT_INDEX_REPO_ID active.
     monkeypatch.setenv(ENV_OFFLINE, "1")
-    reg_env_offline = IndexRegistry(root=tmp_path, repo_id="org/phenocel-indices")
+    reg_env_offline = IndexRegistry(root=tmp_path, download_fn=_forbid_download)
+    assert reg_env_offline.repo_id == DEFAULT_INDEX_REPO_ID
     assert reg_env_offline.offline
     with pytest.raises(IndexNotAvailableError, match="offline mode"):
         reg_env_offline.ensure_local("tahoe_solid")
 
+    # Explicit env opt-out ("" and "none") disables remote repo and fails actionably.
     monkeypatch.delenv(ENV_OFFLINE, raising=False)
-    reg_no_repo = IndexRegistry(root=tmp_path)
-    with pytest.raises(IndexNotAvailableError, match="PHENOCEL_INDEX_REPO_ID"):
-        reg_no_repo.ensure_local("tahoe_solid")
+    for opt_out in ("", "none"):
+        monkeypatch.setenv(ENV_INDEX_REPO_ID, opt_out)
+        reg_no_repo = IndexRegistry(root=tmp_path, download_fn=_forbid_download)
+        assert reg_no_repo.repo_id is None
+        with pytest.raises(IndexNotAvailableError, match=ENV_INDEX_REPO_ID):
+            reg_no_repo.ensure_local("tahoe_solid")
+
+    assert calls == []
 
 
 def test_d2_trust_anchor_blocks_unpinned_manifest_before_download(

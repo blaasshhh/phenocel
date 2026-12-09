@@ -3127,6 +3127,13 @@ def generate_dataset_card(
         lines.append("")
     lines.extend(
         [
+            "## Links",
+            "",
+            "- Repository: https://github.com/blaasshhh/phenocel",
+            "- Interactive Zero-GPU Space: "
+            "https://huggingface.co/spaces/blaasshhh/phenocel-spatial-atlas",
+            "- Python package (PyPI): https://pypi.org/project/phenocel/",
+            "",
             "## License & Attribution",
             "",
             "- License: Apache 2.0",

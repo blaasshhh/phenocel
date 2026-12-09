@@ -1014,8 +1014,8 @@ const CameraRig: React.FC<CameraRigProps> = ({
       targetGoalRef.current.set(0.18, 0, 0);
       cameraGoalRef.current.set(0.35, 0.45, 2.85);
     } else if (isCubeMode) {
-      targetGoalRef.current.set(0.05, -0.06, 0);
-      cameraGoalRef.current.set(3.25, 2.05, 3.75);
+      targetGoalRef.current.set(-0.08, 0.08, 0);
+      cameraGoalRef.current.set(3.65, 2.2, 4.45);
     } else {
       // Shift OrbitControls target slightly right (+0.22 X) so focal cluster sits left of right rail
       const fx = focusPoint[0];
@@ -1050,7 +1050,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
       autoRotate={!userInteractingRef.current && flyTimerRef.current <= 0}
       autoRotateSpeed={0.28}
       minDistance={1.1}
-      maxDistance={6.2}
+      maxDistance={7.0}
       onStart={() => {
         userInteractingRef.current = true;
         flyTimerRef.current = 0;
@@ -1241,6 +1241,7 @@ export const SpatialCanvas: React.FC<SpatialCanvasProps> = ({
 }) => {
   const [hovered, setHovered] = useState<HoveredNodeInfo | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
 
   const isCubeMode =
     plateMode === "atlas" &&
@@ -1329,6 +1330,7 @@ export const SpatialCanvas: React.FC<SpatialCanvasProps> = ({
 
   return (
     <div
+      ref={canvasContainerRef}
       className="relative h-full w-full select-none overflow-hidden"
       style={{ backgroundColor: "var(--bg)" }}
     >
@@ -1601,12 +1603,25 @@ export const SpatialCanvas: React.FC<SpatialCanvasProps> = ({
       )}
 
       {/* A6b Hover Optical Crosshair + Hairline Leader Callout */}
-      {hovered && (
+      {hovered && (() => {
+        const containerWidth =
+          canvasContainerRef.current?.clientWidth ?? window.innerWidth;
+        const containerHeight =
+          canvasContainerRef.current?.clientHeight ?? window.innerHeight;
+        const tooltipLeft = Math.max(
+          12,
+          Math.min(hovered.screenX, Math.max(12, containerWidth - 252)),
+        );
+        const tooltipTop = Math.max(
+          12,
+          Math.min(hovered.screenY, Math.max(12, containerHeight - 140)),
+        );
+        return (
         <div
           className="pointer-events-none absolute z-30"
           style={{
-            left: `${Math.max(12, Math.min(hovered.screenX, window.innerWidth - 280))}px`,
-            top: `${Math.max(12, Math.min(hovered.screenY, window.innerHeight - 140))}px`,
+            left: `${tooltipLeft}px`,
+            top: `${tooltipTop}px`,
           }}
         >
           <div className="relative -translate-x-2 -translate-y-2">
@@ -1676,7 +1691,8 @@ export const SpatialCanvas: React.FC<SpatialCanvasProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Subtle modality_centering Legend Micro-Note (A4 — non-overlapping top-right) */}
       {centeringNote && plateMode === "atlas" && !isCubeMode && (

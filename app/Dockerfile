@@ -16,7 +16,7 @@ RUN useradd -m -u 1000 -s /bin/bash user
 
 WORKDIR /app
 
-COPY pyproject.toml LICENSE ./
+COPY pyproject.toml LICENSE README.md ./
 COPY src/ ./src/
 RUN pip install --no-cache-dir ".[ui]"
 
@@ -37,7 +37,7 @@ USER 1000
 
 EXPOSE 7860
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/api/health', timeout=5)"]
 
 CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "7860"]

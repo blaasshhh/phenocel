@@ -19,6 +19,7 @@ from typing import Any, Final, Literal
 from phenocel.schemas import ContextId
 
 DEFAULT_INDEX_VERSION: Final[str] = "v0.1"
+DEFAULT_INDEX_REPO_ID: Final[str] = "blaasshhh/phenocel-indices"
 
 INDEX_ARTIFACT_FILES: Final[tuple[str, ...]] = (
     "manifest.json",
@@ -51,6 +52,7 @@ PINNED_MANIFEST_SHA256: Final[Mapping[str, Mapping[str, str]]] = {
 
 _SHA256_HEX_RE: Final[re.Pattern[str]] = re.compile(r"^[0-9a-f]{64}$")
 _TRUTHY_ENV_VALUES: Final[frozenset[str]] = frozenset({"1", "true", "yes", "on"})
+_DISABLED_REPO_ENV_VALUES: Final[frozenset[str]] = frozenset({"", "none", "disabled", "off"})
 
 
 class IndexNotAvailableError(FileNotFoundError):
@@ -223,7 +225,15 @@ def _collect_sha256_mismatches(ctx_dir: Path, manifest: Mapping[str, Any]) -> li
 
 
 class IndexRegistry:
-    """Manages local versioned PhenoCel indices with trust-anchored lazy downloads."""
+    """Manages local versioned PhenoCel indices with trust-anchored lazy downloads.
+
+    Remote repository resolution follows deterministic precedence:
+    1. Explicit ``repo_id`` argument (non-blank string).
+    2. ``$PHENOCEL_INDEX_REPO_ID`` environment variable (setting ``""``, ``"none"``,
+       ``"disabled"``, or ``"off"`` explicitly opts out of remote downloads without
+       requiring ``offline=True``).
+    3. ``DEFAULT_INDEX_REPO_ID`` (``"blaasshhh/phenocel-indices"``).
+    """
 
     def __init__(
         self,
@@ -245,9 +255,14 @@ class IndexRegistry:
             if not cleaned_repo:
                 raise ValueError("repo_id must not be blank when explicitly provided")
             self._repo_id: str | None = cleaned_repo
+        elif ENV_INDEX_REPO_ID in os.environ:
+            raw_env = os.environ[ENV_INDEX_REPO_ID].strip()
+            if raw_env.lower() in _DISABLED_REPO_ENV_VALUES:
+                self._repo_id = None
+            else:
+                self._repo_id = raw_env
         else:
-            env_repo = os.environ.get(ENV_INDEX_REPO_ID, "").strip()
-            self._repo_id = env_repo or None
+            self._repo_id = DEFAULT_INDEX_REPO_ID
 
         self._offline_override: bool | None = None if offline is None else bool(offline)
         self._token: str | None = token
@@ -269,7 +284,7 @@ class IndexRegistry:
 
     @property
     def repo_id(self) -> str | None:
-        """Configured Hugging Face Datasets repository identifier, if any."""
+        """Configured Hugging Face Datasets repo ID (defaults to ``DEFAULT_INDEX_REPO_ID``)."""
         return self._repo_id
 
     @property
@@ -451,8 +466,10 @@ class IndexRegistry:
         if self._repo_id is None:
             raise IndexNotAvailableError(
                 f"Index '{self._version}/{validated}' is missing local artifacts "
-                f"({', '.join(missing)}) and no Hugging Face dataset repository is configured. "
-                f"Pass repo_id='<owner>/<repo>' to IndexRegistry, set {ENV_INDEX_REPO_ID}, "
+                f"({', '.join(missing)}) and remote Hugging Face downloads are disabled "
+                f"(repo_id is None). Pass repo_id='<owner>/<repo>' to IndexRegistry, "
+                f"unset or configure {ENV_INDEX_REPO_ID} (default: {DEFAULT_INDEX_REPO_ID!r}; "
+                f"opt out via {ENV_INDEX_REPO_ID}='' or offline=True), "
                 f"or set {ENV_INDEX_ROOT} to a complete local index directory."
             )
 
@@ -578,6 +595,7 @@ class IndexRegistry:
 
 
 __all__ = [
+    "DEFAULT_INDEX_REPO_ID",
     "DEFAULT_INDEX_VERSION",
     "ENV_CACHE_DIR",
     "ENV_INDEX_REPO_ID",

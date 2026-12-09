@@ -162,7 +162,7 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
   - [x] **Gate 4 cerrado** con conteos exactos de compuestos y genes documentados y 100% de controles positivos presentes.
   - [x] Índices `tahoe_solid` y `k562_aligned` generados al 100% sin fallos silenciosos (tasa de error de inferencia <1% y cada fallo auditado en log).
   - [x] Verificación de integridad: carga completa en memoria local (CPU) en <2 segundos, huella RAM ≤150 MB por índice y ausencia de `NaN`/`Inf` en `stage1_ranks.npz`, `stage2_lfc.npy` y `null_distributions.npz`.
-  - [ ] Artefactos accesibles públicamente (o en repo staging listo para hacer público) en Hugging Face Datasets con descarga verificada desde máquina limpia *(índices `v0.1` verificados localmente con anclas SHA-256; `--stage publish` diferido hasta `hf auth login` en Fase 5)*.
+  - [x] Artefactos accesibles públicamente en Hugging Face Datasets ([`blaasshhh/phenocel-indices`](https://huggingface.co/datasets/blaasshhh/phenocel-indices), tag `v0.1`, Apache-2.0) con anclas SHA-256 `10/10` verificadas tras descarga limpia.
 
 ---
 
@@ -227,9 +227,9 @@ Cada fase culmina con una **Definition of Done (DoD)** objetiva y verificable me
 
 - **Definition of Done (DoD — Fase 5):**
   - [x] **(S5A)** `PhenoCel Spatial Atlas` (`app/api.py`, `app/web/`, `app/Dockerfile`, `.dockerignore`, `scripts/build_spatial_embeddings.py`, `app/data/spatial_v0.1/`) compilado y verificado en local contra `.cache/indices/v0.1/` (tests de API + embeddings + build frontend + inspección visual headless *Gallery Stone / Obsidian* en `.cache/s5a/screenshots/` con `0` errores + cero impacto en la wheel core Zero-PyTorch; *nota A5(f): `docker build` real pendiente de encender Docker Desktop en Windows o durante el deploy Docker SDK en S5B*).
-  - [ ] **(S5B)** Índices `v0.1` accesibles públicamente en Hugging Face Datasets con anclas SHA-256 verificadas desde entorno limpio.
-  - [ ] **(S5B)** Hugging Face Space (Docker CPU gratuita) activo y respondiendo consultas de los 3 Modos con latencia <1 s por consulta.
-  - [ ] **(S5B)** `README.md` y documentación en `docs/` consistentes al 100% con los resultados reales de `benchmarks/results_v0.1.json` (sin métricas inventadas ni placeholders).
+  - [x] **(S5B)** Índices `v0.1` accesibles públicamente en Hugging Face Datasets (`blaasshhh/phenocel-indices`, tag `v0.1`) con anclas SHA-256 verificadas desde entorno limpio.
+  - [x] **(S5B)** Hugging Face Space (Docker CPU gratuita) activo y respondiendo consultas de los 3 Modos con latencia <1 s por consulta.
+  - [x] **(S5B)** `README.md` y documentación en `docs/` consistentes al 100% con los resultados reales de `benchmarks/results_v0.1.json` (sin métricas inventadas ni placeholders).
   - [ ] **(S5B)** **Gate 6 cerrado**, paquete `v0.1.0` instalable desde PyPI en una máquina limpia en <60 segundos (`pip install` / `uvx`), y tag `v0.1.0` + licencia `Apache-2.0` publicados.
 
 ---

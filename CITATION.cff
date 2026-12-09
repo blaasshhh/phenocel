@@ -1,0 +1,91 @@
+cff-version: 1.2.0
+title: "PhenoCel: Zero-GPU First Inverse Pharmacotranscriptomics Engine and MCP Server Built on CellGemma"
+message: "If you use PhenoCel or its v0.1 reference indices in academic or preclinical research, please cite this software alongside google/cellgemma-e4b and the underlying methodological references."
+type: software
+version: "0.1.0"
+date-released: "2026-12-09"
+license: Apache-2.0
+repository-code: "https://github.com/blaasshhh/phenocel"
+url: "https://huggingface.co/spaces/blaasshhh/phenocel-spatial-atlas"
+keywords:
+  - pharmacotranscriptomics
+  - single-cell
+  - cellgemma
+  - drug-repurposing
+  - bioinformatics
+  - mcp
+  - virtual-cell
+  - connectivity-map
+authors:
+  - given-names: "Alejandro"
+    alias: "blaasshhh"
+references:
+  - type: software
+    title: "CellGemma (google/cellgemma-e4b)"
+    authors:
+      - name: "Google DeepMind"
+    year: 2026
+    license: Apache-2.0
+    url: "https://huggingface.co/google/cellgemma-e4b"
+    repository-code: "https://huggingface.co/google/cellgemma-e4b"
+  - type: article
+    title: "A Next Generation Connectivity Map: L1000 Platform and the First 1,000,000 Profiles"
+    authors:
+      - family-names: "Subramanian"
+        given-names: "Aravind"
+      - family-names: "Narayan"
+        given-names: "Rajiv"
+      - family-names: "Corsello"
+        given-names: "Steven M."
+      - family-names: "Golub"
+        given-names: "Todd R."
+    journal: "Cell"
+    volume: 171
+    issue: 6
+    start: 1437
+    end: 1452
+    year: 2017
+    doi: "10.1016/j.cell.2017.10.049"
+    notes: "Connectivity Map L1000 framework and empirical tau-score calibration."
+  - type: article
+    title: "Signatures of cell death and proliferation in perturbation transcriptomics data—from confounding factor to effective prediction"
+    authors:
+      - family-names: "Szalai"
+        given-names: "Bence"
+      - family-names: "Subramanian"
+        given-names: "Vigneshwari"
+      - family-names: "Holland"
+        given-names: "Christian H."
+      - family-names: "Alföldi"
+        given-names: "Róbert"
+      - family-names: "Puskás"
+        given-names: "László G."
+      - family-names: "Saez-Rodriguez"
+        given-names: "Julio"
+    journal: "Nucleic Acids Research"
+    volume: 47
+    issue: 19
+    start: 10010
+    end: 10026
+    year: 2019
+    doi: "10.1093/nar/gkz805"
+    notes: "Viability and cytotoxicity transcriptional confounding signature."
+  - type: article
+    title: "Extraction and analysis of signatures from the Gene Expression Omnibus by the crowd"
+    authors:
+      - family-names: "Wang"
+        given-names: "Zichen"
+      - family-names: "Monteiro"
+        given-names: "C. D."
+      - family-names: "Jagodnik"
+        given-names: "K. M."
+      - family-names: "Ma'ayan"
+        given-names: "Avi"
+    journal: "Nature Communications"
+    volume: 7
+    start: 12846
+    year: 2016
+    doi: "10.1038/ncomms12846"
+    license: CC-BY-4.0
+    url: "https://maayanlab.cloud/CREEDS/"
+    notes: "CREEDS human disease signatures (CC-BY-4.0) used in Benchmark 4 Mode B validation."

@@ -227,7 +227,7 @@ Almacena los tokens Stage 1 crudos, motivo de parada, conteo de tokens, latencia
 
 Los índices se publican en Hugging Face Datasets con versionado semántico (`v0.1`, etc.). `IndexRegistry` (`src/phenocel/index/registry.py`) resuelve la raíz local con precedencia determinista: argumento explícito `root` > variable de entorno `$PHENOCEL_INDEX_ROOT` > `$PHENOCEL_CACHE_DIR/indices` > `~/.cache/phenocel/indices`, bajo el layout `<root>/<version>/<context_id>/` (donde los 5 artefactos obligatorios son `manifest.json`, `metadata.parquet`, `stage1_ranks.npz`, `stage2_lfc.npy` y `null_distributions.npz`).
 
-- **Sin `repo_id` hardcodeado y ejecución offline estricta:** El repositorio remoto se configura mediante `repo_id` o `$PHENOCEL_INDEX_REPO_ID`. Si los 5 archivos ya existen localmente, `ensure_local()` no realiza tráfico de red y valida tamaños contra `manifest.json` (`file_sizes_bytes`). El modo offline (`offline=True`, `$PHENOCEL_OFFLINE` o `$HF_HUB_OFFLINE`) impide cualquier llamada remota; `huggingface_hub` se importa de forma *lazy* únicamente dentro de la rama de descarga.
+- **Repositorio público por defecto (`DEFAULT_INDEX_REPO_ID`) y ejecución offline estricta:** `registry.py` define `DEFAULT_INDEX_REPO_ID = "blaasshhh/phenocel-indices"` (re-exportado en `phenocel.index`) y resuelve el origen remoto con precedencia determinista: argumento explícito `repo_id` > variable de entorno `$PHENOCEL_INDEX_REPO_ID` > `DEFAULT_INDEX_REPO_ID`. Asignar `PHENOCEL_INDEX_REPO_ID` a cadena vacía (`""`), `"none"`, `"disabled"` u `"off"` desactiva explícitamente las descargas remotas (`repo_id = None`) sin activar `offline=True`. Si los 5 archivos ya existen localmente, `ensure_local()` no realiza tráfico de red y valida tamaños contra `manifest.json` (`file_sizes_bytes`). El modo offline (`offline=True`, `$PHENOCEL_OFFLINE` o `$HF_HUB_OFFLINE`) impide cualquier llamada remota; `huggingface_hub` se importa de forma *lazy* únicamente dentro de la rama de descarga.
 - **Ancla criptográfica de confianza en descarga remota (`PINNED_MANIFEST_SHA256`):** `manifest.json` no puede firmarse a sí mismo dentro de `sha256_map`. Para `v0.1`, `registry.py` fija los digests SHA-256 verificados de `manifest.json` (`tahoe_solid`: `187427285eb4da09f7e2d0d49b5f419a9ed72fa64da69e6637cbc53ab0e945b5`; `k562_aligned`: `004f87204adfc7a3b01aa6f65fc3f6bed40a76a54c3841759079ca424c1091ec`). Al descargar artefactos faltantes, `ensure_local()` baja primero `manifest.json`, exige coincidencia exacta con el ancla fijada (o `expected_manifest_sha256`), y rechaza versiones sin ancla con `IndexIntegrityError` salvo `allow_unpinned_manifest=True` explícito. Cada artefacto descargado se verifica por SHA-256 contra `sha256_map` y se elimina inmediatamente del disco si falla. En carga local directa (`ContextIndex.from_dir(...)` o `verify(..., verify_pinned_manifest=False)`), se validan tamaños y `sha256_map` contra el `manifest.json` del directorio sin bloquear fixtures sintéticos.
 
 #### 3.3.2 Los Dos Contextos Celulares Alineados (v0.1)
@@ -370,7 +370,7 @@ La superficie web (`app/`) está estrictamente desacoplada del paquete core `src
 
 1. **Backend HTTP fino (`app/api.py`, `FastAPI`):**
    - Envuelve directamente una instancia compartida de `PhenoCelService` (índices `tahoe_solid` y `k562_aligned` residentes en CPU vía `get_context_index()`, `<300 MiB` RAM combinada, con cierre `await service.aclose()` seguro en Windows) y `phenocel.reports.html_export.build_html_report` (renderizado estrictamente **en memoria**, sin archivos temporales en disco ni superficie de *path traversal*, con límite streaming `<= 2 MiB` en `POST /api/export-html`).
-   - Expone 8 endpoints HTTP *stateless* (`GET /api/health` con degradación controlada si faltan índices sin `PHENOCEL_INDEX_REPO_ID`, `GET /api/catalog/{context_id}` [metadatos compactos + coordenadas 3D precomputadas], `POST /api/search`, `POST /api/reverse` [con proyección transparente `disease_pole` por conectividad + chequeo *cross-lineage* opcional], `POST /api/target` [con `decision_cube` mono-decodificador `is_eligible_modality` y `x_zero_norm`], `POST /api/explain` [con `gene_constellation` + `build_stringdb_url`], `POST /api/export-html` y `GET /api/benchmarks` sirviendo el resumen auditable 1:1 de `benchmarks/results_v0.1.json` + presets de las 7 cohortes `CREEDS/GEO`).
+   - Expone 8 endpoints HTTP *stateless* (`GET /api/health` con degradación controlada si faltan índices y la descarga remota está deshabilitada mediante `offline=True` / `PHENOCEL_OFFLINE=1` o `PHENOCEL_INDEX_REPO_ID` en modo opt-out, `GET /api/catalog/{context_id}` [metadatos compactos + coordenadas 3D precomputadas], `POST /api/search`, `POST /api/reverse` [con proyección transparente `disease_pole` por conectividad + chequeo *cross-lineage* opcional], `POST /api/target` [con `decision_cube` mono-decodificador `is_eligible_modality` y `x_zero_norm`], `POST /api/explain` [con `gene_constellation` + `build_stringdb_url`], `POST /api/export-html` y `GET /api/benchmarks` sirviendo el resumen auditable 1:1 de `benchmarks/results_v0.1.json` + presets de las 7 cohortes `CREEDS/GEO`).
    - Preserva íntegramente los esquemas Pydantic v2 (`ScreeningResponse`, `ExplainMatchResponse`), `ProvenanceBlock`, `ToxicityAlert`, alertas de *soft-clamp* basal en Modo C y el aviso *Research-Use-Only* sin duplicar ninguna ecuación de scoring ni exponer proxies SSRF de simulación GPU.
 2. **Coordenadas 3D precomputadas en CPU (`scripts/build_spatial_embeddings.py`):**
    - Calcula una sola vez en CPU (`umap-learn==0.6.0` efímero con semilla `42` sobre SVD dual `96-D` Stage 1 `0.65` + Stage 2 robust-Z `0.35`, con auditoría A4 de centrado intra-modalidad en `k562_aligned`) dos artefactos JSON compactos en `app/data/spatial_v0.1/` (`tahoe_solid`: `212.2 KiB`; `k562_aligned`: `236.1 KiB`, excluidos de la wheel Python `src/phenocel/`), anclados a `source_manifest_sha256` y cargados en `<20 ms`.
@@ -398,11 +398,16 @@ La superficie web (`app/`) está estrictamente desacoplada del paquete core `src
 ## 4. Topología del Repositorio
 
 ```text
-phenocell/
-├── pyproject.toml                  # Metadatos, entrypoints (phenocel, phenocel-mcp) y extras
-├── README.md
+phenocel/
+├── pyproject.toml                  # Metadatos PyPI, entrypoints (phenocel, phenocel-mcp), extras y sdist allowlist
+├── README.md                       # Puerta de entrada publica (EN, GitHub + PyPI, tablas 1:1 de results_v0.1.json)
+├── CHANGELOG.md                    # Registro publico Keep a Changelog (v0.1.0)
+├── CITATION.cff                    # Metadatos de cita reproducibles (CFF 1.2.0)
 ├── LICENSE                         # Apache 2.0 (alineado con google/cellgemma-e4b)
 ├── docs/
+│   ├── BENCHMARKS.md               # Monografia publica de validacion (EN, 1:1 con results_v0.1.json)
+│   ├── MCP_AND_AGENTS.md           # Guia publica de phenocel-mcp + BioMCP 0.7.3 + zero-shot (EN)
+│   ├── assets/                     # 4 capturas optimizadas (<300 KB c/u, excluidas de wheel y sdist)
 │   ├── ARCHITECTURE.md             # Este documento (HOW)
 │   ├── FUNCTIONAL_SPEC.md          # Personas, modos A/B/C, UX (WHAT/WHO)
 │   ├── SCIENTIFIC_METHODOLOGY.md   # Fundamento bioinformatico y validacion (WHY)
@@ -459,7 +464,8 @@ phenocell/
 │   ├── build_null_distributions.py # Matriz nula empirica all-vs-all (Q=301) + Szalai
 │   ├── serve_modal_endpoint.py     # Despliegue opcional del endpoint HTTP serverless
 │   ├── verify_s4b_mcp_e2e.py       # S4B: validacion E2E real MCP (stdio + HTTP TCP + CLI + BioMCP)
-│   └── build_spatial_embeddings.py # S5A: precomputo CPU de coordenadas 3D (UMAP/PaCMAP, ~200 KB)
+│   ├── build_spatial_embeddings.py # S5A: precomputo CPU de coordenadas 3D (UMAP/PaCMAP, ~200 KB)
+│   └── deploy_hf_space.py          # S5B: staging determinista y deploy a HF Spaces (Docker SDK)
 ├── benchmarks/
 │   ├── results_v0.1.json           # Evidencia cientifica canonica consolidada (B1+estratos, B2+LINCS, calibracion, Gate 5, B4 Modo B)
 │   ├── s1b_gates_1_2_3.json        # Resumen auditable Gates 1, 2 y 3 (serving Modal, k562_aligned, n_repeats/tokens)
@@ -470,9 +476,11 @@ phenocell/
 │   ├── s3c_mode_b_cohorts_v0.1.json # Fixture versionado: 7 cohortes humanas CREEDS/GEO + Open Targets 26.09 (CC-BY 4.0)
 │   ├── s3c_stratification_modeb_lincs.json # Resumen auditable S3C (estratificacion B1, Modo A/B vs SigCom LINCS)
 │   └── s4b_mcp_biomcp_e2e.json     # Resumen auditable S4B (E2E stdio + streamable-http TCP + CLI + BioMCP en vivo)
-├── app/                            # S5A: PhenoCel Spatial Atlas (Zero-GPU, desacoplado del core)
+├── app/                            # S5A/S5B: PhenoCel Spatial Atlas (Zero-GPU, desacoplado del core)
 │   ├── api.py                      # Backend FastAPI fino envolviendo PhenoCelService + render_html_report
 │   ├── Dockerfile                  # Build multi-stage (Vite/React + FastAPI) para HF Spaces Docker CPU / local
+│   ├── SPACE_README.md             # Tarjeta YAML (sdk: docker, app_port: 7860) para HF Spaces
+│   ├── data/spatial_v0.1/          # Coordenadas 3D precomputadas en CPU (~212-236 KiB/contexto)
 │   └── web/                        # Frontend React + TS + Tailwind + motion + Three.js/R3F + SmilesDrawer/3Dmol
 └── tests/
     ├── unit/                       # Tests 100% Zero-GPU (PromptBuilder, NumPy decoder, scoring, cache)

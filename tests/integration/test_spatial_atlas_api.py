@@ -23,7 +23,9 @@ from app.api import (  # noqa: E402
     DISEASE_POLE_RADIUS,
     MAX_EXPORT_HTML_BYTES,
     SECURITY_CSP_VALUE,
+    VALID_MOA_GROUPS,
     SpatialData,
+    _derive_moa_group,
     create_app,
 )
 
@@ -200,7 +202,7 @@ async def test_catalog_and_spatial_sha_verification(
         "x": [float(i) / max(1, n_t) for i in range(n_t)],
         "y": [0.1] * n_t,
         "z": [-0.2] * n_t,
-        "moa_group": ["Kinase"] * n_t,
+        "moa_group": ["kinase_signaling"] * n_t,
     }
     (spatial_dir / "tahoe_solid_spatial_3d.json").write_text(
         json.dumps(valid_spatial), encoding="utf-8"
@@ -238,7 +240,65 @@ async def test_catalog_and_spatial_sha_verification(
         assert cat_k["spatial_meta"]["spatial_source"] == "runtime_svd_fallback"
         assert sorted(cat_k["crispr_genes"]) == ["ABL1", "BCR", "HDAC1", "MTOR"]
         assert len(cat_k["x"]) == cat_k["n_points"]
+        # Regression check: runtime_svd_fallback moa_group uses canonical 11-class snake_case
+        canonical_moa_groups = {
+            "crispr_knockdown",
+            "kinase_signaling",
+            "epigenetic_chromatin",
+            "proteasome_stress",
+            "cell_cycle_dna",
+            "nuclear_receptor_hormone",
+            "gpcr_neuro_cardio",
+            "ion_channel_transporter",
+            "anti_infective",
+            "metabolic_immune",
+            "other_or_unannotated",
+        }
+        assert set(VALID_MOA_GROUPS) == canonical_moa_groups
+        assert set(cat_k["moa_group"]).issubset(canonical_moa_groups)
+        assert "crispr_knockdown" in cat_k["moa_group"]
         _assert_all_finite(cat_k)
+
+
+def test_derive_moa_group_matches_canonical_snake_case_taxonomy() -> None:
+    expected = {
+        "crispr_knockdown",
+        "kinase_signaling",
+        "epigenetic_chromatin",
+        "proteasome_stress",
+        "cell_cycle_dna",
+        "nuclear_receptor_hormone",
+        "gpcr_neuro_cardio",
+        "ion_channel_transporter",
+        "anti_infective",
+        "metabolic_immune",
+        "other_or_unannotated",
+    }
+    assert set(VALID_MOA_GROUPS) == expected
+    samples = [
+        ("crispr_knockdown", None, "crispr_knockdown"),
+        ("small_molecule", "mTOR inhibitor", "kinase_signaling"),
+        ("small_molecule", "HDAC inhibitor", "epigenetic_chromatin"),
+        ("small_molecule", "proteasome inhibitor", "proteasome_stress"),
+        ("small_molecule", "topoisomerase inhibitor", "cell_cycle_dna"),
+        ("small_molecule", "glucocorticoid receptor agonist", "nuclear_receptor_hormone"),
+        ("small_molecule", "adrenergic receptor antagonist", "gpcr_neuro_cardio"),
+        (
+            "small_molecule",
+            "selective serotonin reuptake inhibitor (SSRI)",
+            "ion_channel_transporter",
+        ),
+        ("small_molecule", "bacterial DNA gyrase inhibitor", "anti_infective"),
+        ("small_molecule", "HMGCR inhibitor", "metabolic_immune"),
+        ("small_molecule", None, "other_or_unannotated"),
+        ("small_molecule", "   ", "other_or_unannotated"),
+    ]
+    observed = set()
+    for modality, moa, want in samples:
+        got = _derive_moa_group(modality, moa)  # type: ignore[arg-type]
+        assert got == want
+        observed.add(got)
+    assert observed == expected
 
 
 # ---------------------------------------------------------------------------

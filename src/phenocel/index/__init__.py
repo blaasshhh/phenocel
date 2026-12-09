@@ -27,6 +27,7 @@ from phenocel.index.alignment import (
     verify_source_ordinal_invariance,
 )
 from phenocel.index.registry import (
+    DEFAULT_INDEX_REPO_ID,
     DEFAULT_INDEX_VERSION,
     ENV_CACHE_DIR,
     ENV_INDEX_REPO_ID,
@@ -50,6 +51,7 @@ __all__ = [
     "CandidateMetadata",
     "ContextIndex",
     "ControlsDataset",
+    "DEFAULT_INDEX_REPO_ID",
     "DEFAULT_INDEX_VERSION",
     "DEFAULT_UMI_TOLERANCE",
     "ENV_CACHE_DIR",

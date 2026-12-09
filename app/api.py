@@ -356,55 +356,145 @@ class SpatialData:
     moa_group: list[str]
 
 
+VALID_MOA_GROUPS: Final[tuple[str, ...]] = (
+    "crispr_knockdown",
+    "kinase_signaling",
+    "epigenetic_chromatin",
+    "proteasome_stress",
+    "cell_cycle_dna",
+    "nuclear_receptor_hormone",
+    "gpcr_neuro_cardio",
+    "ion_channel_transporter",
+    "anti_infective",
+    "metabolic_immune",
+    "other_or_unannotated",
+)
+
+# Priority-ordered deterministic macro-class regexes aligned 1:1 with
+# scripts/build_spatial_embeddings.py (anti_infective first so bacterial DNA
+# gyrase / HIV protease / bacterial antifolate never leak into oncology).
 _MOA_GROUP_PATTERNS: Final[tuple[tuple[str, re.Pattern[str]], ...]] = (
     (
-        "Kinase",
+        "anti_infective",
         re.compile(
-            r"\bkinase\b|\btk\b|bcr-abl|egfr|mtor|pi3k|akt|cdk|auror|jak|raf|mek",
-            re.I,
+            r"\b(?:"
+            r"bacterial|antibiotic|antibacterial|antiviral|antifungal|antimalarial|"
+            r"antiprotozoal|anthelmintic|anticestodal|antiparasitic|antiseptic|"
+            r"antimycobacterial|antimicrobial|anti-infective|hiv|hcv|hbv|hsv|influenza|"
+            r"neuraminidase|reverse transcriptase|integrase inhibitor|beta lactamase|"
+            r"viral|fungal|plasmodium|sterol demethylase|squalene epoxidase|"
+            r"cell wall synthesis|dna gyrase|30s ribosomal|50s ribosomal|antifolate|"
+            r"paba antagonist|membrane integrity"
+            r")\b",
+            flags=re.IGNORECASE,
         ),
     ),
     (
-        "Epigenetic",
+        "epigenetic_chromatin",
         re.compile(
-            r"\bhdac\b|bromodomain|\bbet\b|methyltransferase|demethylase|dnmt|parp",
-            re.I,
+            r"\b(?:"
+            r"hdac|histone|bromodomain|bet|epigenetic|demethylase|methyltransferase|"
+            r"sirtuin|dna methyltransferase|ezh2|dot1l|kdm|chromatin"
+            r")\b",
+            flags=re.IGNORECASE,
         ),
     ),
     (
-        "Proteasome / Chaperone",
-        re.compile(r"proteasome|hsp90|ubiquitin|nedd8|chaperone", re.I),
-    ),
-    (
-        "DNA / Cell Cycle",
+        "proteasome_stress",
         re.compile(
-            r"topoisomerase|dna|tubulin|microtubule|mitotic|"
-            r"antimetabolite|dhfr|nucleoside|alkylating",
-            re.I,
+            r"\b(?:"
+            r"proteasome|hsp|heat shock|chaperone|ubiquitin|nedd8|apoptosis|bcl|"
+            r"mcl-1|iap|caspase|mdm2|p53|exportin|xpo1|crm1|unfolded protein|"
+            r"autophagy|ferroptosis|er stress"
+            r")\b",
+            flags=re.IGNORECASE,
         ),
     ),
     (
-        "Nuclear Receptor / Hormone",
+        "cell_cycle_dna",
         re.compile(
-            r"glucocorticoid|estrogen|androgen|progesterone|"
-            r"retinoid|ppar|hormone|steroid",
-            re.I,
+            r"\b(?:"
+            r"topoisomerase|tubulin|microtubule|mitotic|kinesin|spindle|vinca|taxane|"
+            r"cdk|aurora|plk|chk|wee1|atm|atr|dna synthesis|dna alkylating|"
+            r"dna intercalat|dna crosslink|dna damage|dna repair|dna polymerase|"
+            r"dna inhibitor|antimetabolite|ribonucleotide reductase|thymidylate synthase|"
+            r"dhfr|dihydrofolate reductase|purine|pyrimidine|nucleoside analog|"
+            r"parp|poly\(adp-ribose\)|survivin|cell cycle|rna polymerase"
+            r")\b",
+            flags=re.IGNORECASE,
         ),
     ),
     (
-        "GPCR / Neuro / Ion Channel",
+        "kinase_signaling",
         re.compile(
-            r"adrenergic|dopamine|serotonin|histamine|muscarinic|"
-            r"opioid|gaba|glutamate|channel|receptor",
-            re.I,
+            r"\b(?:"
+            r"kinase|vegfr|pdgfr|egfr|fgfr|erbb|her2|bcr-abl|abl|src|jak|syk|btk|"
+            r"flt3|kit|met|ret|alk|braf|raf|mek|erk|mapk|pi3k|akt|mtor|pkc|pka|rock|"
+            r"tgf-beta|hedgehog|smoothened|notch|wnt|phosphodiesterase|phosphatase|"
+            r"matrix metalloprotease|mmp|farnesyltransferase|geranylgeranyl"
+            r")\b",
+            flags=re.IGNORECASE,
         ),
     ),
     (
-        "Anti-infective",
+        "nuclear_receptor_hormone",
         re.compile(
-            r"antibacterial|antiviral|antifungal|antiparasitic|"
-            r"bacterial|viral|fungal|beta-lactam",
-            re.I,
+            r"\b(?:"
+            r"glucocorticoid|estrogen|androgen|progesterone|progestogen|"
+            r"mineralocorticoid|retinoid|retinoic acid|vitamin d|thyroid hormone|"
+            r"ppar|nuclear receptor|aromatase|steroid|serm|selective estrogen receptor|"
+            r"gnrh|gonadotropin|corticosteroid|hormone|5-alpha reductase"
+            r")\b",
+            flags=re.IGNORECASE,
+        ),
+    ),
+    (
+        "ion_channel_transporter",
+        re.compile(
+            r"\b(?:"
+            r"calcium channel|sodium channel|potassium channel|chloride channel|"
+            r"ion channel|channel blocker|channel opener|channel modulator|"
+            r"channel activator|atpase|proton pump|cotransporter|symporter|antiporter|"
+            r"transporter|reuptake inhibitor|ssri|snri|local anesthetic|"
+            r"general anesthetic|anesthetic|gaba|benzodiazepine|nicotinic|glutamate|"
+            r"nmda|ampa|diuretic|carbonic anhydrase|aquaporin"
+            r")\b",
+            flags=re.IGNORECASE,
+        ),
+    ),
+    (
+        "gpcr_neuro_cardio",
+        re.compile(
+            r"\b(?:"
+            r"adrenergic|dopamine|serotonin|histamine|antihistamine|acetylcholine|"
+            r"cholinergic|muscarinic|acetylcholinesterase|cholinesterase|monoamine|"
+            r"opioid|cannabinoid|adenosine|purinergic|melatonin|neurokinin|tachykinin|"
+            r"oxytocin|vasopressin|orexin|sigma receptor|angiotensin|renin|aldosterone|"
+            r"endothelin|prostanoid|prostacyclin|thromboxane|vasodilator|"
+            r"vasoconstrictor|antiarrhythmic|antihypertensive|beta-blocker|"
+            r"alpha-blocker|gpcr|guanylate cyclase|nitric oxide|bradykinin|cgrp|"
+            r"calcitonin|somatostatin|chemokine|anticonvulsant|antiepileptic|"
+            r"antipsychotic|antidepressant|anxiolytic|sedative|hypnotic|"
+            r"muscle relaxant|neuromuscular|analgesic|antitussive"
+            r")\b",
+            flags=re.IGNORECASE,
+        ),
+    ),
+    (
+        "metabolic_immune",
+        re.compile(
+            r"\b(?:"
+            r"cyclooxygenase|cox|nsaid|anti-inflammatory|immunosuppressant|"
+            r"immunomodulator|cytokine|interleukin|interferon|tnf|complement|"
+            r"leukotriene|lipoxygenase|hmgcr|statin|cholesterol|lipid|triglyceride|"
+            r"insulin|dipeptidyl peptidase|dpp-4|glp-1|sulfonylurea|biguanide|"
+            r"alpha-glucosidase|metabolic|cytochrome p450|cyp|antioxidant|"
+            r"free radical|vitamin|coagulation|thrombin|factor xa|anticoagulant|"
+            r"antiplatelet|platelet|p2y|fibrinolytic|bone resorption|xanthine oxidase|"
+            r"uric|gout|bile acid|lipase|glucosidase|glucokinase|amylin|thyroid|"
+            r"allergy|mast cell"
+            r")\b",
+            flags=re.IGNORECASE,
         ),
     ),
 )
@@ -412,13 +502,16 @@ _MOA_GROUP_PATTERNS: Final[tuple[tuple[str, re.Pattern[str]], ...]] = (
 
 def _derive_moa_group(modality: Modality, moa: str | None) -> str:
     if modality == "crispr_knockdown":
-        return "CRISPRi"
-    if not moa or not moa.strip():
-        return "Unannotated"
+        return "crispr_knockdown"
+    if moa is None:
+        return "other_or_unannotated"
+    cleaned = moa.strip()
+    if not cleaned:
+        return "other_or_unannotated"
     for label, pattern in _MOA_GROUP_PATTERNS:
-        if pattern.search(moa):
+        if pattern.search(cleaned) is not None:
             return label
-    return "Other"
+    return "other_or_unannotated"
 
 
 def _compute_svd_3d_fallback(index: ContextIndex) -> SpatialData:

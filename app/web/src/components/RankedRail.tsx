@@ -55,11 +55,16 @@ export const RankedRail: React.FC<RankedRailProps> = ({
   const isModeB = activeQuery.kind === "mode_b";
   const isModeC = activeQuery.kind === "mode_c";
 
-  const softClampBlocked = basalSummaries.some(
-    (s) =>
-      (s.desired_direction === "down" && s.n_negative_lfc_rows === 0) ||
-      (s.desired_direction === "up" && s.n_positive_lfc_rows === 0),
+  const blockedDownSummaries = basalSummaries.filter(
+    (s) => s.desired_direction === "down" && s.n_negative_lfc_rows === 0,
   );
+  const blockedUpSummaries = basalSummaries.filter(
+    (s) => s.desired_direction === "up" && s.n_positive_lfc_rows === 0,
+  );
+  const softClampBlocked =
+    blockedDownSummaries.length > 0 || blockedUpSummaries.length > 0;
+  const hasBlockedDown = blockedDownSummaries.length > 0;
+  const hasBlockedUp = blockedUpSummaries.length > 0;
 
   const lowBasalSummaries = basalSummaries.filter(
     (s) =>
@@ -222,7 +227,9 @@ export const RankedRail: React.FC<RankedRailProps> = ({
                   className="font-mono-tabular text-[9.5px] uppercase tracking-[0.14em]"
                   style={{ color: "var(--accent-danger)" }}
                 >
-                  Basal-Zero Soft-Clamp Block
+                  {hasBlockedDown
+                    ? "Basal-Zero Soft-Clamp Block"
+                    : "Stage 2 Direction Block"}
                 </span>
               </div>
               {basalSummaries.map((s) => {
@@ -349,9 +356,13 @@ export const RankedRail: React.FC<RankedRailProps> = ({
               0 eligible candidates returned
             </p>
             <p className="mt-1 mb-0 text-[11px]">
-              {softClampBlocked
-                ? "Target is biologically unexpressed at baseline in this context; downregulation is impossible under the Stage 2 non-negative soft-clamp."
-                : "Adjust clinical phase, promiscuity, or toxicity filters to broaden results."}
+              {hasBlockedDown && hasBlockedUp
+                ? "Selected targets include both a basal-zero gene blocked from downregulation under the Stage 2 non-negative soft-clamp and a target with zero positive Stage 2 LFC rows in this context."
+                : hasBlockedDown
+                  ? "Target is biologically unexpressed at baseline in this context; downregulation is impossible under the Stage 2 non-negative soft-clamp."
+                  : hasBlockedUp
+                    ? "No catalog compounds produce positive Stage 2 LFC for this target in the selected context."
+                    : "Adjust clinical phase, promiscuity, or toxicity filters to broaden results."}
             </p>
           </div>
         ) : (
