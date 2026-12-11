@@ -1,267 +1,204 @@
-# PhenoCel — Especificación Funcional (PRD)
+# PhenoCel — Especificación Funcional de Producto (`v0.2`)
 
 > **Documento:** Especificación Funcional de Producto (`WHAT` & `WHY`)  
-> **Versión objetivo:** `v0.1` (Open-Source, Licencia Apache 2.0)  
-> **Modelo base:** `google/cellgemma-e4b` (Apache 2.0)  
-> **Documentos relacionados:** [SCIENTIFIC_METHODOLOGY.md](./SCIENTIFIC_METHODOLOGY.md) (algoritmos, métricas y calibración) · [ARCHITECTURE.md](./ARCHITECTURE.md) (diseño técnico, módulos y artefactos) · [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md) (hoja de ruta y validación empírica)
+> **Versión objetivo:** `v0.2.0` (Open-Source, Licencia Apache 2.0) — *la especificación congelada de `v0.1.0` permanece en el tag git `v0.1.0` (`acd7ff3`)*  
+> **Documentos relacionados (sin solapamiento):** [DESIGN_DECISIONS_v0.2.md](./DESIGN_DECISIONS_v0.2.md) (ADRs `ADR-001`–`ADR-008`) · [SCIENTIFIC_METHODOLOGY.md](./SCIENTIFIC_METHODOLOGY.md) (algoritmos, matemática Tara, consenso, espacio funcional y validación) · [ARCHITECTURE.md](./ARCHITECTURE.md) (Pack v2, DAG, esquemas, MCP endurecido y `Agent Plugins 1.0`) · [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md) (sesiones `V2-S0`–`V2-S8` y roadmap `v0.3–v1.0`)
 
 ---
 
-## 1. Visión, Propósito y Posicionamiento
+## 1. Visión, Posicionamiento e Identidad de Producto
 
-### 1.1 Qué es PhenoCel
+### 1.1 Qué es PhenoCel (`v0.2`)
 
-**PhenoCel** es un motor abierto (*open-source*, Apache 2.0) de **cribado farmacotranscriptómico inverso** y simulación de perturbaciones celulares construido sobre `google/cellgemma-e4b`, diseñado bajo el principio **Zero-GPU First**.
+**PhenoCel** es un motor abierto (*open-source*, Apache 2.0), ligero, local/privado, comercialmente limpio y agnóstico al modelo para **cribado farmacotranscriptómico inverso** (*Experimental-First, Virtual-Cell-Extended*).
 
-Mientras que los modelos fundacionales celulares predicen *hacia adelante* cómo cambia el transcriptoma de una célula ante una perturbación concreta (*perturbación → perfil transcripcional*), la investigación biomédica y el descubrimiento de fármacos requieren responder habitualmente a la pregunta *inversa*: **dado un gen, una firma patológica o una diana terapéutica, qué moléculas reproducen, revierten o modulan ese estado celular con rigor estadístico y seguridad biológica.**
+Frente a las plataformas históricas en la nube (atadas a APIs rotas, licencias no comerciales o dosis pan-tóxicas únicas de `10 uM`) y frente al espejismo de sustituir experimentos reales por predicciones sintéticas de *virtual cells* (cuyo SOTA en *Virtual Cell Challenge 2026* sigue en `0.440`), PhenoCel unifica bajo una única gramática determinista y calibrada:
 
-PhenoCel convierte las predicciones de `google/cellgemma-e4b` en una herramienta práctica, auditable y componible accesible desde Python, línea de comandos (CLI), servidores MCP (*Model Context Protocol*) y salidas visuales ligeras.
+1. **Capa 1 — Evidencia Experimental Directa (`experimental_direct`, protagonista de `v0.2`):** packs locales modulares sobre atlas experimentales de genoma completo y comercialmente limpios (**`Tahoe-100M` `CC0-1.0`** multi-dosis y multi-línea, **`Replogle K562 & RPE1` `CC-BY-4.0`**, **`EmeraldBay` `CC-BY-4.0`** con viabilidad real a 5 días), más importación local en 1 comando de **`LINCS L1000`** desde GEO (`phenocel pack import lincs`, 33K+ compuestos sin redistribuir CLUE) y compilación privada de los datos del propio laboratorio (`phenocel pack build`, compatible con `ArcInstitute/cell-eval2`).
+2. **Capa 2 — Transferencia Estadística CPU (`statistical_transfer_cpu`, planificada en `v0.3` tras `V3-Gate-G`):** transferencia lineal/estadística en milisegundos sin GPU (estilo `tahoebio/Rhaister`, `Apache-2.0`) a contextos celulares no medidos, reservada en el contrato de esquemas ya desde `v0.2`.
+3. **Capa 3 — *Virtual Cells* GPU Enchufables (`virtual_cell_gpu`, disponible en `v0.2` como plugin opcional):** modelos fundacionales como **`google/cellgemma-e4b` (`Apache-2.0`)**, estrictamente reservados a lo que ningún atlas experimental contiene todavía (moléculas nuevas/SMILES propietarios, curvas de dosis no ensayadas o combinaciones *on-demand*), y siempre etiquetados de forma explícita para no mezclarse nunca en silencio con datos de laboratorio húmedo.
 
-### 1.2 El problema que resuelve
+### 1.2 Principio Rector y Puntos Dulces Operativos
 
-El ecosistema actual presenta tres barreras críticas que impiden aprovechar `google/cellgemma-e4b` en flujos reales de bioinformática y agentes científicos:
+Toda funcionalidad de `v0.2` se evalúa bajo un único filtro: **«¿Esto mejora de verdad las decisiones biológicas que puede tomar un científico o un agente —o solo mejora una métrica técnica/estética?»**
 
-1. **CellGemma no es un modelo conversacional ni consultable inversamente:**  
-   `google/cellgemma-e4b` es un modelo causal altamente especializado que exige una plantilla de entrada rígida (preámbulo exacto sin modo *chat* ni *system prompt*, lista ordenada de los 1.000 genes basales de control, predicción media global y perturbaciones codificadas con `SMILES` o descripciones de `kg_sentences.json`) y emite un flujo residual ordenado de genes (`+GENE` / `-GENE`) que posteriormente debe decodificarse con un `ExpressionDecoder` específico por *dataset*. No es posible preguntarle directamente en lenguaje natural qué fármaco revierte una enfermedad ni realizar búsquedas inversas sobre miles de perturbaciones.
-2. **Barrera de GPU y fricción de infraestructura:**  
-   Los pesos de `google/cellgemma-e4b` ocupan ~15,46 GB en `bfloat16`, y ejecutar cribados masivos de miles de compuestos y genes requiere GPUs de centro de datos (e.g., L40S/A100). Exigir a cada investigador o agente instalar PyTorch (~2 GB), descargar modelos de 15 GB, levantar contenedores Docker o administrar bases de datos vectoriales bloquea la adopción inmediata. PhenoCel elimina esta barrera precalculando índices científicos compactos (~80–150 MB en RAM) distribuibles vía Hugging Face Datasets, que permiten puntuar todo el catálogo en **menos de 10 ms en CPU** (sin GPU, sin Docker y sin bases vectoriales), reservando el cómputo GPU (local o serverless en Modal) exclusivamente para simulaciones *on-demand* de perturbaciones fuera del catálogo.
-3. **Falta de rigor farmacotranscriptómico en búsquedas ingenuas:**  
-   Comparar perturbaciones mediante similitud de coseno ingenua sobre el transcriptoma completo o cruzar perfiles de linajes celulares incompatibles (por ejemplo, *knockdown* CRISPRi en leucemia mieloide K562 frente a perfiles farmacológicos exclusivos de tumor sólido donde marcadores clave como `EGFR` tienen expresión basal cero) genera falsos positivos severos. Además, sin calibración empírica ni control de toxicidad, los resultados se ven dominados por compuestos promiscuos y firmas genéricas de muerte celular. PhenoCel integra de fábrica alineamiento de linaje celular, calibración empírica tipo $\tau$-score y alertas automáticas de promiscuidad y citotoxicidad.
+- **CPU primero, GPU opcional:** explorar, puntuar con consenso multi-línea, inferir actividad de vías *offline* y auditar packs experimentales funciona en **CPU puro (`<1 s` estándar, `2–10 s` en análisis profundos)** en cualquier portátil de `16 GB` RAM sin PyTorch, Docker, DuckDB ni bases vectoriales externas.
+- **Privacidad *air-gapped* por defecto:** las firmas de pacientes, ensayos confidenciales de farma y listas de genes **nunca salen de la máquina local** salvo que el usuario active explícitamente enriquecimiento externo (`--enrichment enrichr|gprofiler|europepmc`).
+- **Comercialmente limpio por defecto:** toda descarga por defecto es **`commercial_safe`** (`CC0`/`CC-BY-4.0`/`MIT`/`Apache-2.0`/Dominio Público). Los recursos no comerciales (`Parse 10M PBMC`, `Broad Hub 20200324`, `STATE`, `AlphaFold Kinome`) quedan estrictamente aislados como `academic_nc` opt-in o recetas externas.
+- **Honestidad epistémica (Regla de Tara + Abstención):** distinguir siempre **`not_measured`** de **`0.0`**, nunca sustituir silenciosamente un dataset por otro, y emitir **`Abstain / Low Signal`** cuando la cobertura génica, el rango dinámico o la señal estadística no justifican un ranking.
 
-### 1.3 Posicionamiento composable en el ecosistema BioAI
+### 1.3 Posicionamiento Composable en el Ecosistema BioAI (2026)
 
-PhenoCel sigue una filosofía de **especialización quirúrgica y alta componibilidad**:
-
-- **Lo que PhenoCel SÍ posee:** simulación controlada de perturbaciones con CellGemma, indexación alineada por linaje, búsqueda inversa calibrada en los 3 modos core (fenocopias, reversión de enfermedad y modulación de diana), explicación biológica directa del emparejamiento (genes *leading-edge*, enriquecimiento funcional ligero sin API keys vía `Enrichr` / `g:Profiler`, referencias rápidas en `Europe PMC` y metadatos locales del Broad Drug Repurposing Hub) y exportación de reportes reproducibles.
-- **Lo que PhenoCel NO reinventa:** no duplica *gateways* exhaustivos de literatura biomédica, ensayos clínicos, farmacovigilancia o variantes genómicas ya resueltos por **BioMCP**, ni pretende sustituir plataformas multi-herramienta orquestadoras como **Biomni** o **ToolUniverse**.
-- **Sinergia natural:** `phenocel-mcp` está diseñado para convivir lado a lado con **BioMCP** y registrarse como proveedor especializado dentro de **Biomni / ToolUniverse**, aportando la capa de *conectividad transcriptómica y simulación de célula virtual* que complementa la evidencia clínica y bibliográfica.
+- **Lo que PhenoCel SÍ posee:** compilación y gestión de packs experimentales/privados (`Pack v2`), puente offline de IDs biológicos (`HGNC`/`Ensembl`/`UniProt`/`Entrez`), ingesta de tablas bioinformáticas reales (`.h5ad`, `DESeq2`, `edgeR`, `limma`, `scanpy`, `cell-eval2`), cribado inverso cuantitativo con consenso multi-línea, espacio funcional offline (`ULM`/`WMean`), guardrails de viabilidad/citotoxicidad/abstención, plugin opcional *virtual cell* (`CellGemma`), SDK Python, CLI compacto, MCP v2 endurecido y `SKILL.md` (`Agent Plugins 1.0`).
+- **Lo que PhenoCel NO reinventa:** no duplica gateways clínicos/bibliográficos/regulatorios (**BioMCP**), ni plataformas de fosfoproteómica estructural (**AlphaFold Kinome**), ni suites completas de preprocesamiento single-cell (`scanpy`/`Seurat`). En su lugar, entrega identificadores canónicos (`HGNC`, `Ensembl`, **`UniProt`**, `Entrez`, `SMILES`, `InChIKey`) y recetas listas para encadenarse con ellos.
 
 ---
 
 ## 2. Perfiles de Usuario (Personas) y Flujos de Valor
 
-| Persona | Contexto y necesidad principal | Superficie principal | Flujo de valor con PhenoCel |
+| Persona | Dolor diario real | Superficie principal | Flujo de valor con PhenoCel `v0.2` |
 | :--- | :--- | :--- | :--- |
-| **1. Bioinformático / Científico Computacional** *(Lab farma o academia)* | Dispone de firmas RNA-seq de enfermedad, *hits* de cribados CRISPR o dianas terapéuticas y necesita priorizar compuestos con métricas calibradas y trazables para discutir con biólogos experimentales. | Biblioteca Python (`phenocel`), CLI y Reporte HTML | Carga su firma en portátil (sin GPU), ejecuta `reverse`, `search` o `target` en milisegundos, filtra alertas de promiscuidad/estrés y genera un reporte HTML autocontenido con trazabilidad completa (`Provenance`) para el equipo de laboratorio húmedo. |
-| **2. Desarrollador / Investigador BioAI** *(Agentes científicos y pipelines)* | Construye agentes autónomos (Claude Desktop, Cursor, flujos con BioMCP o Biomni/ToolUniverse) que necesitan simular perturbaciones o buscar fármacos de forma determinista y estructurada. | Servidor MCP (`phenocel-mcp`) y SDK Python | Conecta `phenocel-mcp` (`stdio` o `streamable-http`), encadena búsquedas inversas con consultas de ensayos clínicos/literatura en BioMCP y consume respuestas JSON tipadas con procedencia verificable, sin operar infraestructura GPU. |
-| **3. Usuario Explorador Zero-GPU** *(Biólogo experimental, estudiante o evaluador)* | Quiere comprobar rápidamente si existe un fármaco que fenocopie un gen de interés, revierta una lista corta de genes o module una diana (e.g., antígeno CAR-T) sin escribir código ni configurar GPUs. | Web app interactiva Zero-GPU (`PhenoCel Spatial Atlas` en HF Space) y CLI básica | Accede al atlas interactivo 3D en navegador (CPU gratuita), explora los 3 modos en segundos, inspecciona química 2D/3D y genes impulsores, exporta un reporte HTML autocontenido o copia el comando CLI/MCP exacto. |
+| **1. Bioinformático / Científico Computacional** *(Academia o wet-lab partner)* | Tiene una tabla `DESeq2`/`edgeR` o un `.h5ad` con IDs `ENSG...` o alias antiguos y quiere buscar reversores o fenocopias sobre datos experimentales reales en local sin peleas de instalación ni subir datos confidenciales. | SDK Python (`import phenocel as pc`), CLI y Reporte HTML compacto | `pip install phenocel` (~12 s CPU), pasa su archivo `DESeq2`/`.h5ad` directamente (`pc.reverse("deseq2_results.csv", pack="tahoe_100m_full", indication="oncology")`), obtiene consenso entre líneas celulares, vías revertidas 100% offline, viabilidad real (`EmeraldBay`/`PRISM`) y un `.to_dataframe()` o reporte HTML listo para revisar con biólogos. |
+| **2. Equipo Biotech / Farma (`commercial_safe`)** | Necesita auditar licencias comerciales sin contaminación `CC-BY-NC`/`CC-BY-SA`, proteger IP (*air-gapped*) y combinar atlas públicos con pantallas internas privadas o moléculas químicas inéditas. | `phenocel pack build`, SDK Python, CLI `--json` y Plugin Capa 3 opt-in | Usa exclusivamente packs `commercial_safe` (`Tahoe`, `Replogle`, `EmeraldBay`, `Open Targets`, `FDA Orange Book`, `DepMap/PRISM`), compila sus propios datos privados en local con `phenocel pack build`, opera 100% *air-gapped* y conecta un endpoint privado de Capa 3 solo para análogos SMILES inéditos. |
+| **3. Desarrollador / Agente BioAI** *(Claude Code, Cursor, T3 Code, Biomni, ToolUniverse)* | Los MCPs pesados saturan su ventana de contexto con cientos de miles de tokens, devuelven falsos positivos sobre ruido y carecen de skills de cribado inverso confiables. | `SKILL.md` (`Agent Plugins 1.0`), `phenocel-mcp` v2 y CLI `--json` | Instala el plugin en 1 comando, consulta `list_packs`, ejecuta búsquedas inversas con respuestas compactas (handles en vez de arrays de 19K genes), respeta `ConfidenceStatus` (`abstain` sin inventar candidatos) y encadena automáticamente hacia **BioMCP** y **AlphaFold Kinome** vía `UniProt`/`InChIKey`. |
+
+> **Nota sobre `PhenoCel Spatial Atlas` (`app/`):** La aplicación web 3D de `v0.1` permanece en el repositorio en estado **`frozen-v0.1`** (y desplegada en HF Spaces sobre `phenocel==0.1.0`) como escaparate visual legado, fuera del alcance de desarrollo activo y del CI de `v0.2` (`ADR-008`).
 
 ---
 
-## 3. Los 3 Modos de Cribado Core (Requisitos Funcionales)
+## 3. Capacidades Funcionales Core (`v0.2`)
 
-PhenoCel estructura su propuesta funcional alrededor de **tres modos de cribado inverso** y una capacidad transversal de **simulación directa** (*forward*) para perturbaciones fuera de catálogo. Las formulaciones matemáticas detalladas, el emparejamiento en espacio dual (Stage 1 ranqueado y Stage 2 continuo) y los algoritmos de calibración se especifican en [SCIENTIFIC_METHODOLOGY.md](./SCIENTIFIC_METHODOLOGY.md).
+### 3.1 Gestión de Packs (`pack list`, `pack pull`, `pack build`, `pack import`)
 
-### 3.1 Modo A — Descubrimiento de Fenocopias (`CRISPR → Fármaco`, $\tau > 0$)
+- **Registro dinámico sin contextos *hardcodeados*:** sustituye el literal fijo `ContextId = Literal["tahoe_solid", "k562_aligned"]` por un registro abierto de **Packs v2** descubribles vía `list_packs`.
+- **Packs oficiales `commercial_safe` (`v0.2`):**
+  - `tahoe_100m_full` (`CC0-1.0`): genoma completo (`pdex`/`PyDESeq2` `log2FC`), multi-dosis (`0.05`, `0.5`, `5.0 uM`) y estadísticas multi-línea sobre 50 líneas celulares de tumor sólido.
+  - `replogle_k562` (`CC-BY-4.0`): Perturb-seq CRISPRi en leucemia mieloide K562 (tumoral).
+  - `replogle_rpe1` (`CC-BY-4.0`): Perturb-seq CRISPRi en epitelio retiniano RPE1 (no tumoral, para contexto de ventana terapéutica/selectividad).
+  - `emeraldbay` (`CC-BY-4.0`): 52 líneas × 91 tratamientos incluyendo combinaciones y fenotipo de **viabilidad real a 5 días**.
+- **Amplitud local y BYO:**
+  - `phenocel pack import lincs`: descarga y compila localmente desde GEO público (`GSE92742`/`GSE70138`) un pack v2 de `33K+` compuestos (`license_tier="local_import_only"`), resolviendo la brecha de 379 fármacos de Tahoe sin redistribuir CLUE.
+  - `phenocel pack build`: compila cualquier tabla DE propia del laboratorio (incluyendo tablas DE sin umbral estándar de **`ArcInstitute/cell-eval2`** o salidas `DESeq2`/`edgeR`/`.h5ad`) en un Pack v2 local con validación de esquemas, puente de IDs y matriz nula empírica propia.
+- **Compatibilidad hacia atrás:** lectura transparente de los índices `v0.1` (`tahoe_solid`, `k562_aligned`) etiquetados automáticamente como `evidence_tier="virtual_cell_gpu"` y `license_tier="academic_nc"` (por su procedencia de metadatos Broad Hub).
 
-- **Objetivo funcional:** Dado un gen objetivo perturbado mediante *knockdown* CRISPRi, identificar moléculas pequeñas cuyo perfil transcripcional inducido imite (*fenocopie*) el efecto del silenciamiento genético.
-- **Requisito de alineamiento de linaje (crítico):** Las comparaciones entre CRISPRi y fármacos deben ejecutarse en el contexto alineado **`k562_aligned`**, donde tanto la perturbación genética (decodificador `k562`) como la respuesta farmacológica (las mismas células control `k562` renormalizadas al dominio de `tahoe` sobre los 18.127 genes compartidos) comparten exactamente el mismo estado celular basal. El sistema **nunca** debe cruzar ingenuamente perfiles CRISPRi de K562 contra un catálogo exclusivamente de tumor sólido.
-- **Entradas:**
-  - Símbolo HGNC del gen a fenocopiar (validado contra la intersección de vocabulario y `kg_sentences.json`) o una firma CRISPR precalculada/simulada.
-  - Parámetros opcionales: `top_k`, filtro por fase clínica (e.g., fármacos aprobados `Launched` o `Phase 3` del Broad Drug Repurposing Hub), umbral máximo de promiscuidad y filtro de estrés/citotoxicidad.
-- **Salidas requeridas:**
-  - Lista ordenada de compuestos con **conectividad positiva calibrada ($\tau > 0$)**, donde valores más altos indican mayor similitud fenotípica tras calibrar contra la distribución empírica del catálogo.
-  - Genes *leading-edge* concordantes (regulados al alza o a la baja en la misma dirección en CRISPRi y fármaco).
-  - Metadatos farmacológicos (nombre, SMILES canónico, mecanismo de acción conocido `MoA`, fase clínica, concentración evaluada).
-  - Indicadores de `promiscuity_score`, `viability_stress_score`, alertas automáticas y bloque `Provenance` completo.
-- **Criterio de validación funcional:** Capacidad de recuperar ejes biológicos conocidos en K562 (e.g., perturbaciones en `BCR/ABL1`, `HDAC1`, `MTOR` o `MYC` emparejadas con sus inhibidores de referencia).
+### 3.2 Ingesta Bioinformática Real y Puente Offline de Identificadores (`phenocel.ids` + `phenocel.io`)
 
-### 3.2 Modo B — Reversión de Firma Patológica (`Enfermedad → Fármaco`, $\tau < 0$)
+- **Entradas soportadas de fábrica:**
+  1. Listas planas (`up_genes`, `down_genes`).
+  2. Tablas cuantitativas (`CSV`/`TSV`/`Parquet`) de **`DESeq2`**, **`edgeR`**, **`limma`**, **`scanpy.tl.rank_genes_groups`** y **`ArcInstitute/cell-eval2`** conservando `log2FC`, estadístico (`stat`/`t`) y `padj`.
+  3. Archivos **`.h5ad`** (`AnnData` moderno y legacy `var/__categories`, leídos vía `h5py` *lazy* sin requerir `scanpy`/`anndata` en el core).
+- **Puente offline de identificadores (`phenocel.ids`):** mapea de forma determinista y sin red entre **símbolos HGNC oficiales**, **alias históricos** (`PDL1` → `CD274`, `MLL` → `KMT2A`, `H3F3A` → `H3-3A`, etc.), **`Ensembl` (`ENSG...`)**, **`UniProt`** (clave para integración con `AlphaFold Kinome` y proteómica) y **`Entrez` (`NCBI Gene ID`)**. Reporta de manera auditable genes mapeados, ambiguos y no resueltos.
 
-- **Objetivo funcional:** Dada una firma transcriptómica externa asociada a una enfermedad o fenotipo indeseado, identificar moléculas capaces de inducir una respuesta transcripcional opuesta que tienda a revertir dicha firma.
-- **Contexto celular:** Por defecto **`tahoe_solid`** (células basales de tumor sólido de `tahoe`), con posibilidad explícita de consultar también **`k562_aligned`** para patologías hematológicas/mieloides o para comprobar consistencia entre linajes.
-- **Entradas aceptadas:**
-  1. **Modo lista de genes:** listas `up_genes` y `down_genes` en nomenclatura HGNC (sin pesos o priorizadas por orden).
-  2. **Modo cuantitativo (tabla LFC):** tabla estructurada (`gene`, `lfc`, opcionalmente `padj`) proveniente de análisis RNA-seq externos (hospitalarios, GEO, publicaciones), evaluable tanto en el espacio ranqueado como en el espacio continuo (Stage 2).
-  - Parámetros opcionales: contexto celular, `top_k`, filtros clínicos y de seguridad biológica (estrés/promiscuidad).
-- **Salidas requeridas:**
-  - Ranking ordenado por **conectividad negativa calibrada ($\tau < 0$)**, donde los valores más negativos representan mayor potencial de reversión.
-  - Diagnóstico de cobertura de la firma de entrada (porcentaje de genes de entrada reconocidos en el vocabulario del contexto y advertencia automática si la cobertura es insuficiente).
-  - Desglose de genes revertidos frente a genes agravados (efectos en la misma dirección que la patología).
-  - Alertas de citotoxicidad/estrés (cruciales en reversión para descartar fármacos que parecen revertir una firma proliferativa simplemente matando la célula), `promiscuity_score` y bloque `Provenance`.
+### 3.3 Los 3 Modos de Cribado Inverso (Evolucionados en `v0.2`)
 
-### 3.3 Modo C — Modulación de Diana Específica (estilo CAR-T / `GPNMB`)
+#### Modo A — Descubrimiento de Fenocopias (`Gen/Perturbación → Fármaco`, $\tau > 0$)
+- **Objetivo:** Dada una perturbación genética (CRISPRi de `replogle_k562` / `replogle_rpe1`, firma genética externa o perturbación BYO), identificar fármacos en un pack compatible cuya respuesta transcripcional reproduzca el fenotipo.
+- **Reglas funcionales `v0.2`:**
+  - Evaluación estricta sobre la intersección génica medida (Regla de Tara: los genes no medidos en la perturbación o en el pack químico se enmascaran, nunca se rellenan con `0.0`).
+  - Exposición del **consenso multi-línea** (`n_lines_measured`, `n_lines_supporting`, concordancia de signo), dosis evaluada (`0.05`/`0.5`/`5.0 uM`), **BH-FDR empírico** y opción de **colapso por *scaffold* Murcko / MoA** para evitar rankings saturados por análogos casi idénticos.
+  - Exposición explícita de `EvidenceTier`, `LicenseTier`, `ConfidenceStatus` y metadatos normalizados (`HGNC`, `Ensembl`, **`UniProt`**, `SMILES`, `InChIKey`, fase clínica `Open Targets`/`FDA Orange Book`).
 
-- **Objetivo funcional:** Dado uno o varios genes diana y una dirección deseada (`up` para sobreexpresar un antígeno de superficie como `GPNMB` y sensibilizar tumores a terapia CAR-T/ADC, o `down` para suprimir una oncoproteína como `EGFR` o `MYC`), identificar compuestos que produzcan un cambio fuerte en la diana con el menor impacto transcriptómico colateral (*off-target burden*) y sin inducir estrés tóxico genérico.
-- **Contexto celular:** Seleccionable entre **`tahoe_solid`** (referencia para tumores sólidos como `GPNMB`/`EGFR`) y **`k562_aligned`**. El sistema debe reportar siempre la **expresión basal de la diana** en las células control del contexto elegido y advertir explícitamente si la diana está ausente o cerca de cero (por ejemplo, buscar represión de `EGFR` en `k562`, donde `EGFR = 0.000`).
-- **Entradas:**
-  - `target_genes`: uno o más símbolos HGNC.
-  - `direction`: `up` (inducción) o `down` (represión).
-  - Preferencias opcionales: contexto celular, peso de penalización *off-target*, filtros de citotoxicidad y `top_k`.
-- **Salidas requeridas:**
-  - Ranking de compuestos priorizado por efecto en la diana balanceado por **`target_specificity_score`** (magnitud en la diana frente a la carga global *off-target* del transcriptoma).
-  - Detalle del cambio predicho en la(s) diana(s) tanto en posición residual de Stage 1 como en magnitud $\Delta$/LFC de Stage 2, junto con el nivel basal de referencia.
-  - Alertas de citotoxicidad (`viability_stress_score`) y promiscuidad, metadatos farmacológicos y bloque `Provenance`.
+#### Modo B — Reversión de Firma Patológica (`Enfermedad → Fármaco`, $\tau < 0$)
+- **Objetivo:** Dada una firma diferencial de enfermedad (lista o tabla cuantitativa `DESeq2`/`.h5ad`), priorizar moléculas que inviertan el programa transcripcional patológico.
+- **Reglas funcionales `v0.2`:**
+  - **Scoring cuantitativo continuo ponderado** que aprovecha magnitudes `LFC`/`t-stat` de la consulta (validado por `V2-Gate-F`) + modo complementario de **espacio funcional offline (`ULM`/`WMean`)** para mejorar transferencia *bulk RNA-seq paciente ↔ single-cell*.
+  - **Política de indicación explícita (`indication_context`):** `oncology` | `non_oncology` | `unspecified`. En `oncology`, las alertas de citotoxicidad/viabilidad se muestran de forma transparente sin eliminar por defecto antineoplásicos activos; en `non_oncology`, se advierte con mayor énfasis sobre pérdida de viabilidad (`EmeraldBay`/`PRISM`) y estrés agudo Szalai.
+  - **Consenso entre líneas celulares** (reportando explícitamente cuántas líneas del tejido/pan-sólido fueron medidas y cuántas soportan reversión; si el usuario pide un tejido con 0 líneas o < umbral mínimo, avisar o abstenerse — nunca sustituir silenciosamente).
+  - Desglose transparente de genes revertidos, genes agravados, vías funcionales revertidas (100% offline por defecto), `ConfidenceStatus` / `Abstain` y `ProvenanceBlock` raíz.
 
-### 3.4 Capacidad Transversal — Simulación Directa (*Forward*) y Explicación Biológica
+#### Modo C — Modulación de Diana Específica (estilo CAR-T / Antígeno de Superficie)
+- **Objetivo:** Dado uno o varios genes diana y dirección deseada (`up` o `down`), identificar moléculas con efecto fuerte y específico sobre la diana minimizando la carga colateral *off-target*.
+- **Reglas funcionales `v0.2` (cerradas en Gate D1):**
+  - Puntuación moderada con *shrinkage* $s_0 = \operatorname{mediana}(\text{RMS}_{\text{off}})$, umbral de efecto mínimo `|LFC| >= delta_min` y guarda de coherencia de signo (cuando exista Stage 1).
+  - Expresión basal `float16` embebida en todo Pack v2 con distinción explícita **Regla de Tara**: `basal_status="not_measured"` frente a `basal_status="measured"` con `basal_mean_expr=0.0` (p. ej. `EGFR` en K562).
+  - **`Abstain / Low Signal` automático** ante rango dinámico insuficiente (`low_dynamic_range_alert`, p. ej. `GPNMB:up` en condiciones sin señal real) — nunca devolver `tau = +100` sobre un compuesto inerte.
+  - **Aviso mecanicista obligatorio (Gate D1, `EGFR AUROC=0.5183`):** declarar explícitamente en toda salida Modo C que **la modulación de mRNA de un único gen NO equivale a inhibición enzimática directa (p. ej. TKIs como erlotinib/osimertinib/gefitinib)**; para inhibidores enzimáticos, recomendar Modo A (fenocopia del *knockdown*) o Modo B (reversión de la firma de vía downstream).
 
-Como complemento a los 3 modos de búsqueda inversa sobre el catálogo precalculado:
+### 3.4 Capacidades Transversales: Explicación Offline (`explain`) y Simulación Capa 3 (`simulate`)
 
-- **Simulación *on-demand* (`simulate`):** Permite evaluar perturbaciones no presentes en el índice precalculado —incluyendo moléculas novedosas a partir de `SMILES` y concentración, *knockdowns* CRISPR adicionales o **perturbaciones combinatorias**— ejecutando inferencia en GPU local o remota (Modal). Toda salida de simulación directa debe etiquetarse explícitamente en `Provenance` como `zero_shot_OOD` cuando aplique y puede encadenarse inmediatamente como consulta para los Modos A, B o C.
-- **Explicación de emparejamiento (`explain`):** Para cualquier par candidato (e.g., Gen–Fármaco o Enfermedad–Fármaco), expone los genes *leading-edge* responsables de la puntuación, ejecuta enriquecimiento funcional ligero sin API keys (`Enrichr` / `g:Profiler`), recupera metadatos conocidos del Broad Drug Repurposing Hub y aporta enlaces rápidos de literatura en `Europe PMC`.
-
----
-
-## 4. Superficies de Producto (Contratos de Experiencia de Usuario)
-
-### 4.1 Biblioteca Python (`phenocel`) y CLI
-
-> *Nota de empaquetado:* En esta especificación se utiliza `phenocel` como nombre de paquete Python y binario CLI; la confirmación definitiva entre `phenocel` y `phenocell` antes de la publicación en PyPI queda registrada como verificación menor en [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md).
-
-**Experiencia de usuario esperada:**
-
-- **Instalación ligera Zero-GPU:** La instalación base en CPU permite descargar índices precalculados desde Hugging Face Datasets y ejecutar los Modos A, B y C en milisegundos usando NumPy puro (incluso el `ExpressionDecoder` de Stage 2 se ejecuta sin requerir PyTorch). El soporte de inferencia GPU local se ofrece como extra opcional.
-- **API Python ergonómica:** Funciones y cliente de alto nivel simétricos a la CLI, devolviendo objetos estructurados convertibles a `dict`, `JSON` o `DataFrame`, siempre acompañados de su bloque `Provenance` y alertas.
-- **Comandos CLI de v0.1:**
-
-| Comando CLI | Modo / Función | Contrato de experiencia de usuario |
-| :--- | :--- | :--- |
-| `phenocel search` | **Modo A** (Fenocopias) | Recibe un gen HGNC (`--gene`), contexto (`k562_aligned` por defecto) y filtros; imprime tabla resumida con $\tau$, alertas y MoA o emite JSON (`--format json`). |
-| `phenocel reverse` | **Modo B** (Reversión) | Recibe listas `--up` / `--down` o archivo de firma LFC (`--signature-file`), contexto (`tahoe_solid` por defecto); reporta cobertura de genes y ranking de reversores ($\tau < 0$). |
-| `phenocel target` | **Modo C** (Diana específica) | Recibe `--gene(s)` y `--direction up\|down`; muestra expresión basal de la diana, efecto predicho, `target_specificity_score` y alertas de estrés. |
-| `phenocel simulate` | Simulación *forward* | Recibe SMILES + concentración, gen CRISPR o combinación; invoca backend GPU (local o remoto Modal), devuelve perfil Stage 1/Stage 2 y marca `domain_status` en `Provenance`. |
-| `phenocel serve-mcp` | Servidor MCP | Inicia `phenocel-mcp` en modo `--transport stdio` (local) o `--transport streamable-http` (red/remoto). |
-| `phenocel export-report` | Reporte visual HTML | Toma un resultado JSON guardado (o ejecuta un cribado directo) y genera un reporte HTML autocontenido listo para compartir por correo o navegador. |
-
-### 4.2 Servidor MCP (`phenocel-mcp`) y Recetas de Composición
-
-El servidor MCP (implementado sobre FastMCP con soporte para `stdio` y `streamable-http`) expone **6 herramientas especializadas** y **recursos de documentación de solo lectura** diseñados para maximizar la precisión de los agentes científicos sin inflar su ventana de contexto.
-
-#### Herramientas MCP (6)
-
-1. **`search_phenocopies`** — Ejecuta el Modo A (CRISPR → Fármaco) en contexto alineado de linaje y devuelve candidatos con $\tau > 0$, alertas y `Provenance`.
-2. **`reverse_disease_signature`** — Ejecuta el Modo B aceptando listas `up_genes`/`down_genes` o vectores/tablas LFC, devolviendo reversores ($\tau < 0$), cobertura génica y `Provenance`.
-3. **`find_target_modulators`** — Ejecuta el Modo C para una o más dianas y dirección (`up`/`down`), reportando expresión basal, efecto en diana, especificidad *off-target* y alertas de citotoxicidad.
-4. **`simulate_perturbation`** — Ejecuta simulación *forward* de un compuesto (SMILES + concentración), *knockdown* CRISPR o perturbación combinatoria (requiere backend GPU configurado o endpoint remoto Modal).
-5. **`explain_match`** — Genera la explicación biológica estructurada de un candidato: genes *leading-edge*, rutas enriquecidas (`Enrichr`/`g:Profiler`), metadatos del Broad Repurposing Hub y referencias rápidas de `Europe PMC`.
-6. **`export_report`** — Produce un archivo de reporte HTML autocontenido a partir de los resultados de cribado o simulación y devuelve su ruta y resumen ejecutivo.
-
-#### Recursos MCP de Documentación (*MCP Resources*)
-
-El servidor expone recursos de solo lectura consultables por cualquier agente antes o durante el análisis:
-- **Guía de contextos celulares disponibles:** descripción de `tahoe_solid` y `k562_aligned`, linaje, cobertura génica y cuándo elegir cada uno.
-- **Guía de interpretación científica y guardrails:** significado del $\tau$-score calibrado, umbrales de `promiscuity_score` y `viability_stress_score`, techo de señal (~49% en CellGemma) y reglas de interpretación `in_distribution` vs `zero_shot_OOD`.
-- **Recetas de composición MCP:** patrones recomendados para encadenar `phenocel-mcp` con BioMCP y entornos como Biomni/ToolUniverse.
-
-#### Recetas de Composición con BioMCP y Biomni / ToolUniverse
-
-- **Receta 1 — Reposicionamiento de firma clínica (*PhenoCel + BioMCP*):**
-  1. El agente invoca `phenocel-mcp:reverse_disease_signature` con la firma diferencial de un tumor sólido en `tahoe_solid`, filtrando candidatos con alerta de citotoxicidad o alta promiscuidad.
-  2. Para los 3 candidatos principales, invoca `phenocel-mcp:explain_match` para confirmar las rutas biológicas revertidas.
-  3. El agente pasa los compuestos seleccionados a **BioMCP** para consultar ensayos clínicos activos (`ClinicalTrials.gov`), seguridad/literatura en PubMed y biomarcadores asociados.
-  4. Finalmente, genera el dossier con `phenocel-mcp:export_report`.
-- **Receta 2 — Sensibilización de diana CAR-T (*PhenoCel + BioMCP*):**
-  1. El agente llama a `phenocel-mcp:find_target_modulators(target_genes=["GPNMB"], direction="up", cell_context="tahoe_solid")` priorizando alta especificidad (`target_specificity_score`) y bajo estrés.
-  2. Comprueba consistencia y evalúa un análogo novedoso mediante `phenocel-mcp:simulate_perturbation` (etiquetado `zero_shot_OOD`).
-  3. Usa **BioMCP** para validar toxicidad conocida, estado regulatorio y antecedentes en literatura de inmunoterapia.
-- **Receta 3 — Integración en flujos autónomos (*Biomni / ToolUniverse*):**  
-  `phenocel-mcp` actúa como módulo determinista de cribado virtual dentro del registro de herramientas del agente, aportando filtros cuantitativos rápidos (<10 ms) antes de lanzar búsquedas bibliográficas costosas o diseño experimental.
-
-### 4.3 Salidas Visuales: Reporte Autocontenido y `PhenoCel Spatial Atlas`
-
-PhenoCel ofrece dos superficies visuales desacopladas del núcleo Python (**Zero-GPU**, sin estado de usuario, sin bases de datos ni cuentas) diseñadas para que cualquier investigador o evaluador experimente en menos de 15 segundos el rigor y la velocidad (`<15 ms` en CPU) del motor:
-
-1. **Reporte HTML autocontenido (CLI y MCP):**  
-   Archivo `.html` único sin dependencias de servidor externo que incluye:
-   - Banner visible de uso exclusivo en investigación (*Research-Use-Only*).
-   - Resumen ejecutivo de la consulta y del contexto celular empleado.
-   - Tabla de candidatos con indicadores visuales (*badges*) para $\tau$-score, `promiscuity_score`, `viability_stress_score`, fase clínica y `domain_status`.
-   - Vista de genes *leading-edge* (concordantes/revertidos), rutas enriquecidas y enlaces a `Europe PMC` y **STRING-db**.
-   - Bloque íntegro de `Provenance` y notas metodológicas sobre el techo de señal y verificación multi-línea.
-
-2. **Aplicación web interactiva Zero-GPU (`PhenoCel Spatial Atlas`, desplegable en HF Spaces Docker CPU y en local):**  
-   En lugar de una mini-app genérica de Streamlit/Gradio, PhenoCel expone una aplicación web dedicada *stateless* con estándar de diseño contemporáneo de ciencia de frontera (inspirada en el lenguaje *computational editorial* de **Isomorphic Labs / Pentagram**, **Arc Institute**, **EvolutionaryScale**, **Noetik**, **Bioptimus** y **Cradle Bio**):
-
-   - **Identidad visual anti-cliché (cero estética genérica de "web de IA"):**
-     - **Prohibidos** los degradados neón azul/violeta sobre fondo azul marino, los halos difusos artificiales, el *glassmorphism* recargado y la "sopa de tarjetas" anidadas.
-     - **Disciplina monocroma + un solo acento biológico:** dos temas sobrios conmutables en 1 clic — **`Gallery Stone`** (claro por defecto, `#F7F7F4` / tinta `#0F0F10`, pensado para que cualquier captura sirva directamente en un paper o presentación) y **`Obsidian`** (oscuro mate puro `#0A0A0B` / `#F3F3EF` sin tinte azulado ni morado). El color se reserva estrictamente para significado científico: **verde clorofila** (`#0A7F5A` / `#2DD4A0`) para señal biológica válida y **bermellón clínico** (`#D12E26` / `#F25C54`) exclusivamente para alertas de citotoxicidad Szalai o polo de enfermedad.
-     - **Tipografía editorial + tabular:** contraste claro entre ancla tipográfica de consulta (e.g., `MTOR`, `AML GSE9476`, `GPNMB ↑`) con coordenadas de contexto y cifras tabulares monoespaciadas (`tabular-nums`) para `τ`, `Z`, `LFC` e `InChIKey`.
-
-   - **Arquitectura UX de *Progressive Disclosure* en 3 capas (minimalista sin ocultar datos):**
-     - **Capa 1 — Espacio principal calmado (al entrar):** ~80% del viewport dedicado al lienzo 3D a sangre completa, una barra superior mínima (`Atlas` / `Benchmarks`, disparador de **Command Palette `⌘K`**, filtro rápido `Safe only`, selector `Stone / Obsidian`), presets rápidos de 1 clic (`MTOR`, `PSMB5`, `AML GSE9476`, `Melanoma GSE3189`, `GPNMB ↑/↓`, `EGFR ↓`), ancla tipográfica asimétrica abajo a la izquierda e índice rankeado limpio a la derecha con nombre, MoA, rango, `τ`, micro-barra proporcional y punto semántico Szalai.
-     - **Capa 2 — Hoja lateral deslizable (*Slide-Over Monograph Dossier*):** al seleccionar cualquier compuesto se despliega suavemente un dossier completo con:
-       - Estructura química **2D estilo *ChemDraw*** (100% offline desde `smiles_canonical`) con toggle a **conformero 3D interactivo** en cliente.
-       - Genes *leading-edge* en gráfico divergente (concordantes/rescatados vs. agravados vs. genes de estrés Szalai) y enlace directo a **STRING-db**.
-       - Botón bajo demanda **"Explain (Enrichr + Europe PMC)"** sobre el cliente cacheado existente.
-       - Guardrails íntegros (`viability_stress_score`, `promiscuity_score`, `ProvenanceBlock`, aviso RUO).
-       - **Puente directo hacia adopción:** botón **"Copy CLI / Python / MCP"** (incluyendo bloque `mcpServers` listo para Claude Desktop / Cursor / T3 Code + BioMCP) y botón **"Download HTML Report"** conectado directamente al exportador autocontenido.
-     - **Capa 3 — Vistas especializadas despejadas:**
-       - **Selector de modo y carga de firmas:** autocompletado de los 428 genes CRISPRi (`k562_aligned`), carga de firmas RNA-seq (pegar listas UP/DOWN, arrastrar CSV/TSV o cargar en 1 clic cualquiera de las **7 cohortes humanas `CREEDS/GEO`** congeladas), comprobación *cross-lineage* (`tahoe_solid ↔ k562_aligned`) y modulación de diana sobre ~19.720 genes con aviso en vivo de *soft-clamp* basal (`GPNMB ↓`, `EGFR ↓` en K562).
-       - **Monografía interactiva de Benchmarks:** pestaña dedicada alimentada 1:1 desde `benchmarks/results_v0.1.json` (ablación de linaje `17.2×`, cara a cara simétrico frente a `SigCom LINCS`, caída de alertas citotóxicas `21.1% → 4.0% / 0.0%`, estratificación biológica y Gate 5), declarando con la misma visibilidad dónde lidera L1000.
-       - **Simulación *Zero-Shot* transparente:** sección informativa con opción *"Bring your own Modal endpoint (`PHENOCEL_REMOTE_URL`)"* o uso local sin exponer infraestructura GPU de pago a internet abierto.
-
-   - **Las 3 visualizaciones 3D con significado científico real (cero decoración vacía):**
-     1. **Universo 3D de Perturbaciones (`3,191` nodos en `k562_aligned` / `2,763` en `tahoe_solid`):** embedding 3D real del catálogo. En **Modo A**, la cámara hace *fly-to* al gen CRISPRi y traza arcos 3D hacia los fármacos fenocopia; al activar `Safe only`, los compuestos pan-tóxicos (`Szalai Z > 3.0`, p. ej. `Bortezomib Z=5.37` en `PSMB5`) se atenúan en vivo en el espacio 3D mientras `Carfilzomib` asciende al puesto `#4`. En **Modo B**, la firma patológica aparece como polo de enfermedad proyectando **vectores antiparalelos (`τ < 0`)** hacia el hemisferio opuesto de reversión. En **Modo C**, la nube hace **morphing continuo a 60 fps** hacia un **Cubo de Decisión 3D real** (`X = Target LFC`, `Y = Especificidad off-target`, `Z = Estrés Szalai`) donde el *soft-clamp* basal resulta visualmente inmediato.
-     2. **Constelación 3D de Genes *Leading-Edge*:** al inspeccionar un candidato en 3D, el compuesto ocupa el núcleo y los Top-50 genes impulsores orbitan en una esfera geodésica agrupados por dirección y panel de estrés Szalai.
-     3. **Visor Molecular 2D ↔ 3D en navegador:** conmutación instantánea entre trazo *ChemDraw* 2D y conformero *ball-and-stick* 3D mate en el dossier del compuesto.
-
-   - **Estándar de animaciones y sensación táctil (*Motion Craft*):**
-     - Animaciones fluidas basadas en **muelles críticamente amortiguados** (sin rebotes infantiles ni saltos bruscos), reordenación física animada de candidatos al cambiar filtros (`Safe only`, promiscuidad, fase clínica), *stagger* sutil en métricas y soporte estricto de `prefers-reduced-motion`.
-     - Sombreado 3D mate tipo microscopía óptica en resolución Retina con *depth cueing* suave y rendimiento sostenido a **60 fps** incluso en portátiles sin GPU dedicada.
+- **`explain` ($O(1)$, Modos A, B y C, *air-gapped* por defecto):**
+  - Explica cualquier par consulta–candidato (incluyendo **Modo C**, no soportado en `v0.1`) en $O(1)$ sin re-puntuar todo el catálogo.
+  - Ejecuta por defecto enriquecimiento funcional **100% offline** (`enrichment_provider="offline"`) mediante `phenocel.functional` (`ULM`/`WMean` sobre vías comercialmente limpias) + metadatos locales (`Open Targets` / `FDA Orange Book` / `DepMap PRISM` / `EmeraldBay`).
+  - Conectores externos (`enrichr`, `gprofiler`, `europepmc`) estrictamente **opt-in**, mostrando aviso de privacidad cuando se habilitan.
+- **`simulate` (Capa 3 `virtual_cell_gpu`, opt-in):**
+  - Desacoplado tras el protocolo agnóstico `PerturbationPredictor` con **`google/cellgemma-e4b` (`Apache-2.0`)** como Plugin #1 (remoto HTTP Modal o GPU local `[inference-local]`).
+  - Etiquetado siempre `evidence_tier="virtual_cell_gpu"` y `domain_status` explícito (`in_distribution` vs `zero_shot_OOD`), respetando las conclusiones de Gates B/C (dosis-respuesta en sólidos, `RPE1` CRISPRi, dual-drug con aviso *wet-lab* requerido) y la política derivada de **`V2-Gate-B3` (`COMPOUND_001`)** para SMILES anónimos.
 
 ---
 
-## 5. Guardrails Científicos Obligatorios (Requisitos No Negociables)
+## 4. Superficies de Producto y Recetas de Composición Agéntica
 
-Los siguientes requisitos son **obligatorios en todas las superficies del producto** (API Python, CLI, servidor MCP, reporte HTML y aplicación web `PhenoCel Spatial Atlas`). Ninguna respuesta o artefacto de PhenoCel puede omitirlos ni ocultarlos silenciosamente.
+### 4.1 SDK Python Ergonómico (`import phenocel as pc`) y CLI (`phenocel`)
 
-### 5.1 Uso Exclusivo de Investigación (*Research-Use-Only*)
+- **API Python de primer nivel:**
+  ```python
+  import phenocel as pc
 
-- PhenoCel es una herramienta computacional para **generación y priorización de hipótesis de investigación básica y preclínica**.
-- **No es un dispositivo médico ni una herramienta de diagnóstico o decisión terapéutica clínica.**
-- Todo reporte HTML, recurso de documentación MCP e interfaz visual debe mostrar un aviso claro de *Research-Use-Only* recordando la necesidad de validación experimental en laboratorio húmedo.
+  packs = pc.list_packs()
+  res = pc.reverse("deseq2_tumor_vs_normal.csv", pack="tahoe_100m_full", indication="oncology")
+  df = res.to_dataframe()  # pyarrow/pandas lazy
+  exp = pc.explain(res, candidate_id=res.results[0].perturbation_id)
+  ```
+- **CLI sobria con `--json` compacto:**
+  - `phenocel pack list | pull | build | import lincs | inspect`
+  - `phenocel search` (Modo A), `phenocel reverse` (Modo B), `phenocel target` (Modo C)
+  - `phenocel explain`, `phenocel simulate` (Capa 3 opt-in), `phenocel export-report`
+  - `phenocel serve-mcp` (`--transport stdio|streamable-http`)
 
-### 5.2 Bloque de Procedencia (`Provenance`) en TODA Salida
+### 4.2 Servidor MCP v2 Endurecido (`phenocel-mcp`) y `Agent Plugins 1.0` (`SKILL.md`)
 
-Cada respuesta estructurada y cada reporte generado por PhenoCel **debe** incluir un bloque `Provenance` completo con, al menos, los siguientes campos:
+- **7 herramientas MCP compactas y seguras:**
+  1. `list_packs` — Inventario real de packs locales/remotos con `evidence_tier`, `license_tier`, cobertura de genes/dosis/líneas y SHA-256 (Regla de Tara: sin sustitución silenciosa).
+  2. `search_phenocopies` (Modo A)
+  3. `reverse_disease_signature` (Modo B)
+  4. `find_target_modulators` (Modo C)
+  5. `explain_match` ($O(1)$, Modos A/B/C, offline por defecto)
+  6. `simulate_perturbation` (Capa 3 opt-in; devuelve resumen compacto + **`artifact_id` handle**, nunca arrays crudos de `19,720 × 3` floats)
+  7. `export_report` (acepta `artifact_id` o handle, escribe **exclusivamente** en el directorio *sandbox* configurado sin *path traversal*)
+- **Recursos MCP de solo lectura:** `phenocel://packs/catalog`, `phenocel://packs/{pack_id}/metadata`, `phenocel://docs/tara-and-guardrails`, `phenocel://docs/agent-recipes` (incluyendo **BioMCP** y **AlphaFold Kinome**).
+- **Empaquetado `Agent Plugins 1.0`:** el repositorio publica una skill consumible por agentes en `skills/phenocel/` (`SKILL.md`, `DECLARED-USE-CASE.md`, `backtests.md`, `references/honest-limits.md`, `references/thresholds.md`, `references/alphafold-kinome-recipe.md`, `sample/ground-truth.yaml`) + `.mcp.json` para instalación en 1 comando.
 
-| Campo obligatorio | Propósito y regla de producto |
+### 4.3 Recetas Oficiales de Composición Multi-Agente
+
+#### Receta 1 — Reposicionamiento de Firma Clínica (`PhenoCel` → `BioMCP`)
+1. El agente consulta `phenocel-mcp:list_packs` y selecciona `tahoe_100m_full` (o un pack local `lincs`/BYO).
+2. Invoca `reverse_disease_signature` con la tabla `DESeq2` o firma de enfermedad e `indication_context="oncology"` (o `"non_oncology"`). Si `confidence.status == "abstain"`, el agente se detiene e informa el motivo estructurado sin inventar fármacos.
+3. Para los Top-3 candidatos con alto consenso multi-línea, llama a `explain_match` (100% offline por defecto: vías `ULM`/`WMean` revertidas, viabilidad `EmeraldBay`/`PRISM` y Szalai).
+4. Pasa los nombres canónicos, `InChIKey` y dianas `HGNC`/`UniProt` a **`BioMCP`** (`think` → `drug_getter`, `trial_searcher`, `openfda_approval_searcher`, `article_searcher`) para validar ensayos clínicos activos, seguridad y literatura.
+5. Exporta el dossier compacto con `export_report(artifact_id=...)`.
+
+#### Receta 2 — Modulación de Antígeno / Diana de Superficie (`PhenoCel` Modo C → `BioMCP`)
+1. Invoca `find_target_modulators(target_genes=["GPNMB"], direction="up", pack_id=...)`.
+2. Comprueba obligatoriamente `target_basal_summaries` (`basal_status == "measured"` vs `"not_measured"`, `low_dynamic_range_alert`, `confidence.status`). Si el motor emite `abstain`, **no** fuerza un candidato; recomienda un pack/línea celular donde la diana sea expresada y modulable.
+3. En candidatos válidos, audita carga *off-target* y viabilidad antes de consultar seguridad/antecedentes en **`BioMCP`**.
+
+#### Receta 3 — Encadenamiento Fosfoproteómica ↔ Transcriptómica ↔ Clínica (**`AlphaFold Kinome` ↔ `PhenoCel` ↔ `BioMCP`**)
+> **Valor biológico:** Conecta la **actividad estructural de fosforilación de Ser/Thr quinasas** (`AlphaFold Kinome`, Google DeepMind, API REST `alphafold.ebi.ac.uk`, 372 Ser/Thr quinasas × 211,888 fosfositios humanos) con el **cribado farmacotranscriptómico inverso** (`PhenoCel`, habilitado nativamente por `UniProt` en `gene_metadata.parquet`) y la **evidencia clínica/regulatoria** (`BioMCP`).
+
+- **Flujo 3A — Aguas arriba (`CPTAC` / Fosfoproteómica + `AlphaFold Kinome` → `PhenoCel`):**
+  1. A partir de fosfositios diferenciales de un tumor/cohorte (p. ej. `CPTAC`), el agente consulta la API externa de `AlphaFold Kinome` para inferir qué **Ser/Thr quinasa** está hiperactiva (obteniendo su `UniProt` y símbolo `HGNC`, p. ej. `MTOR`/`P42345`, `AURKB`/`Q96GD4`, `PLK1`/`P53350`, `CDK4`/`P11802`).
+  2. Pasa el `UniProt`/`HGNC` directamente a **`PhenoCel`** (`search_phenocopies` sobre `replogle_k562`/`replogle_rpe1` → `tahoe_100m_full`, o `reverse_disease_signature` con la firma transcripcional downstream de la misma cohorte) para descubrir inhibidores o degradadores selectivos que fenocopien el silenciamiento de la quinasa o reviertan su programa transcripcional.
+  3. Valida selectividad vs pan-citotoxicidad (`EmeraldBay`/`PRISM` + Szalai) y encadena a **`BioMCP`** para ensayos clínicos.
+- **Flujo 3B — Aguas abajo (`PhenoCel` → `AlphaFold Kinome` → `BioMCP`):**
+  1. **`PhenoCel`** prioriza un inhibidor dirigido a una **Ser/Thr quinasa** expresada (Modo A o Modo B) y devuelve automáticamente el **`uniprot_id`** de la(s) diana(s) junto a `smiles_canonical`/`inchikey` y vías revertidas.
+  2. El agente verifica que la diana pertenece a las **372 Ser/Thr quinasas** y consulta **`AlphaFold Kinome`** con ese `uniprot_id` para proponer **fosfositios sustrato de alta confianza como biomarcadores farmacodinámicos de *target engagement*** para el experimento de validación *wet-lab* (p. ej., Western blot/fosfo-MS tras dosificación).
+  3. Opcionalmente aplica un **reranking contextual suave** (patrón AFK, sin eliminar candidatos del ranking calibrado de PhenoCel) si existe evidencia proteómica emparejada, y consulta ensayos/seguridad en **`BioMCP`**.
+- **Guardrails obligatorios de la Receta `AlphaFold Kinome` (no negociables):**
+  1. **Cobertura estrictamente Ser/Thr (`0` tirosina quinasas):** `AlphaFold Kinome` **NO cubre tirosina quinasas** (`EGFR`, `ABL1`, `ALK`, `VEGFR`/`KDR`, `JAK1/2/3`, `MET`, `BTK`, `SRC`). El agente y `SKILL.md` DEBEN verificar la familia de la quinasa antes de invocar AFK y abstenerse de consultar AFK para dianas TK.
+  2. **Frontera legal `CC BY-NC 4.0`:** `AlphaFold Kinome` tiene licencia estrictamente **no comercial (`CC BY-NC 4.0`)**. PhenoCel **nunca** empaqueta, cachea para redistribución ni incorpora datos de AFK dentro de sus packs `commercial_safe` (`Apache-2.0`); la integración es únicamente por encadenamiento externo opt-in en tiempo de ejecución del agente, mostrando un aviso explícito de restricción no comercial cuando un usuario industrial activa esta receta.
+
+#### Receta 4 — Integración en Ecosistemas Autónomos (`Biomni` / `ToolUniverse` / `claude-scientific-skills`)
+`phenocel` expone CLI determinista + `SKILL.md` + `phenocel-mcp` fino, cubriendo el hueco verificado de cribado inverso comercialmente limpio frente a conectores heredados rotos de CLUE.
+
+### 4.4 Reporte HTML Autocontenido Compacto (`~500` LOC)
+
+En `v0.2` (`V2-S6`), el monolito heredado de `4,763` líneas se reemplaza por un generador modular en stdlib Python puro (~`500` LOC, cero Jinja2/CDN/red) que muestra con máxima claridad editorial:
+- Banner **Research-Use-Only**, `EvidenceTier`, `LicenseTier` y estado **`ConfidenceStatus`** (destacando visualmente `Abstain / Low Signal` cuando corresponda).
+- Tabla de candidatos con $\tau$, BH-FDR, **consenso multi-línea (`n_lines_supporting / n_lines_measured`)**, dosis, viabilidad real (`EmeraldBay`/`PRISM` o badge explícito **`Not measured`**) y Szalai desglosado (`acute_stress_z`, `prolif_arrest_z`).
+- Vías funcionales revertidas/enriquecidas 100% offline (`ULM`/`WMean`), genes *leading-edge*, basal Modo C (`measured` vs `not_measured`), enlaces directos seguros a **STRING-db** y **Open Targets**, y bloque único de `ProvenanceBlock`.
+
+---
+
+## 5. Guardrails Científicos y Legales Obligatorios (Todas las Superficies)
+
+Ninguna salida de Python SDK, CLI, MCP o HTML puede omitir ni silenciar los siguientes guardrails:
+
+1. **Aviso *Research-Use-Only* (RUO):** herramienta de priorización de hipótesis de investigación básica y preclínica; no apta para diagnóstico ni decisión clínica; requiere validación *wet-lab*.
+2. **Etiquetado explícito `EvidenceTier` y `LicenseTier`:** distinguir en todo momento `experimental_direct`, `statistical_transfer_cpu` y `virtual_cell_gpu`, así como `commercial_safe`, `local_import_only` y `academic_nc`.
+3. **Regla de Tara (`not_measured` ≠ `0.0`) y cero sustitución silenciosa:** todo dato ausente se etiqueta `not_measured` (`null`/`None`) con cobertura real (`n_genes_measured`, `n_lines_measured`), nunca imputado a `0.0` ni sustituido por otro pack/tejido sin orden explícita.
+4. **`ConfidenceStatus` y Abstención Honesta (`Abstain / Low Signal`):** toda respuesta declara `high | moderate | low | abstain` + razones auditables. Prohibido devolver `tau = ±100` sobre ruido o rango dinámico vacío.
+5. **Viabilidad Real + Szalai Indicación-Consciente + Promiscuidad:** nunca ocultar citotoxicidad ni excluir antineoplásicos silenciosamente en `oncology`; desglosar `acute_stress_z` y `prolif_arrest_z` junto a viabilidad experimental cuando esté medida.
+6. **Guardrails Modo C y Capa 3:** aviso obligatorio *«mRNA knockdown ≠ inhibición enzimática TKI»* en Modo C; aviso `zero_shot_OOD`, `precision_warning` (cuantización), meseta de toxicidad a `5.0 uM` y `wet_lab_combinatorial_ground_truth_benchmarked=False` en simulaciones de `CellGemma`.
+7. **Privacidad *air-gapped* por defecto:** cero tráfico de red saliente hacia servicios de enriquecimiento de terceros salvo opt-in explícito con aviso de privacidad.
+
+---
+
+## 6. Alcance Estricto `v0.2.0` vs. Diferido a `v0.3+`
+
+| En Alcance (`v0.2.0`) | Diferido explícitamente (`v0.3.0+`) |
 | :--- | :--- |
-| `model_id` | Identificador exacto y revisión del modelo base (e.g., `google/cellgemma-e4b`). |
-| `precision` | Precisión numérica utilizada (`bf16` como estándar de referencia). Si la inferencia se ejecutó en `8-bit` o `4-bit`, el sistema **debe emitir un aviso automático explícito** señalando que se trata de inferencia cuantizada sujeta a posible pérdida de fidelidad. |
-| `cell_context` | Contexto celular exacto consultado (e.g., `tahoe_solid`, `k562_aligned`) y su linaje de origen. |
-| `decoder` | Identificador del `ExpressionDecoder` de Stage 2 aplicado (e.g., `tahoe`, `k562`). |
-| `n_repeats` | Número de muestreos estocásticos promediados en Stage 1 para reducir varianza de generación. |
-| `dose` | Concentración farmacológica exacta asociada al perfil (e.g., `0.5 uM` o `1.0 uM`), evitando resultados ciegos a dosis. |
-| `domain_status` | Clasificación obligatoria **`in_distribution`** (perfiles del catálogo evaluados dentro del régimen cubierto) frente a **`zero_shot_OOD`** (moléculas SMILES novedosas, combinaciones no vistas o extrapolación fuera de distribución). |
-
-### 5.3 Alertas Automáticas de Promiscuidad y Estrés / Citotoxicidad
-
-1. **Promiscuidad farmacológica ($\tau$ calibrado):**  
-   Todas las puntuaciones de conectividad en Modos A y B deben calibrarse empíricamente frente a la matriz real del catálogo biológico (`drug × drug`, siguiendo el principio de Subramanian et al., *Cell* 2017) y nunca frente a ruido sintético aleatorio. Cada compuesto reportará su `promiscuity_score` y activará una **alerta automática de alta promiscuidad** cuando presente conectividad espuria recurrente frente a firmas no relacionadas.
-2. **Estrés celular y citotoxicidad (`viability_stress_score`):**  
-   Inspirado en Szalai et al. (*NAR*, 2019), PhenoCel calculará y expondrá un `viability_stress_score` para cada compuesto, activando una **alerta automática de estrés/citotoxicidad** cuando el perfil transcripcional esté dominado por respuestas inespecíficas de toxicidad, apoptosis o detención general del ciclo celular. Asimismo, el catálogo estándar empleará una concentración moderada documentada (evitando el sesgo pan-tóxico habitual de `10 uM` por defecto).
-
-### 5.4 Transparencia sobre el Techo de Señal y Consistencia Multi-Línea Celular
-
-- **Techo de señal biológica:** PhenoCel debe comunicar con total transparencia (en reportes, documentación y recursos MCP) que `google/cellgemma-e4b` recupera aproximadamente **~49% de la señal biológica alcanzable** a través de sus 32 *splits* de evaluación oficial (frente al 33% del *baseline* medio y 31% del mejor modelo amplio previo). Aunque constituye un avance sólido para priorización *in silico*, existe ~51% de varianza biológica no capturada (microambiente tisular, farmacocinética, metabolismo in vivo, isoformas y heterogeneidad no modelada).
-- **Consistencia multi-línea celular:** El producto debe recomendar de forma explícita contrastar los candidatos prioritarios en más de un contexto celular cuando sea biológicamente pertinente (por ejemplo, comprobar concordancia entre `tahoe_solid` y `k562_aligned`, y ampliar a nuevas líneas en versiones posteriores) antes de comprometer recursos experimentales.
-
----
-
-## 6. Alcance Estricto v0.1 vs. No-Objetivos (Anti-Sobreingeniería)
-
-Para entregar una `v0.1` científicamente rigurosa, rápida y mantenible, el alcance queda estrictamente acotado:
-
-| En Alcance (`v0.1` — In-Scope) | Fuera de Alcance (`v0.1` — No-Objetivos) |
-| :--- | :--- |
-| Índices precalculados Zero-GPU para 2 contextos validados (`tahoe_solid` y `k562_aligned`) publicados en Hugging Face Datasets. | Soporte masivo inicial de decenas de líneas celulares sin calibración ni controles positivos verificados. |
-| Biblioteca Python ligera `phenocel` (CPU + Stage 2 en NumPy puro) y CLI con 6 comandos (`search`, `reverse`, `target`, `simulate`, `serve-mcp`, `export-report`). | Instalación base dependiente de PyTorch (~2 GB), GPU obligatoria, Docker o bases de datos vectoriales (Qdrant, Milvus, Pinecone). |
-| Servidor `phenocel-mcp` (FastMCP, `stdio` y `streamable-http`) con 6 herramientas core + recursos de documentación y recetas de composición con BioMCP. | Reimplementar gateways completos de PubMed, ClinicalTrials.gov, variantes clínicas o literatura profunda (delegado a BioMCP / Biomni). |
-| Los 3 Modos core (A: Fenocopias, B: Reversión, C: Modulación de diana) + simulación *on-demand* (GPU local o serverless en Modal). | Plataforma web SaaS multiusuario, cuentas/autenticación, colas persistentes complejas o gestión de proyectos de laboratorio. |
-| Guardrails científicos obligatorios en toda salida (`Provenance`, $\tau$ calibrado, `promiscuity_score`, `viability_stress_score`, aviso RUO y techo de señal). | Predicción clínica, dosificación terapéutica, modelado farmacocinético/ADMET completo o *fine-tuning* de pesos de CellGemma. |
-| Enriquecimiento ligero sin API keys (`Enrichr`/`g:Profiler`, `Europe PMC`, Broad Repurposing Hub local) + Reporte HTML autocontenido + Aplicación web *stateless* Zero-GPU (`PhenoCel Spatial Atlas` en HF Spaces Docker CPU con visualización 3D de perturbaciones/genes y visor molecular 2D/3D en cliente). | Visualizaciones bioinformáticas pesadas dependientes de servidor o simulación física (e.g., navegadores genómicos completos, dinámica molecular o *docking* proteína–ligando 3D). |
-| Suite de validación científica v0.1 (`MoA self-retrieval` global y estratificado, controles positivos en linaje alineado, cuantización Gate 5, reversión Modo B en 7 cohortes humanas `CREEDS/GEO` + `Open Targets 26.09` y cara a cara frente a `SigCom LINCS`). | Publicación de *benchmarks* clínicos prospectivos o validación experimental húmeda automatizada. |
-
----
-
-## 7. Decisiones Abiertas Pendientes de Validación Empírica
-
-Con el fin de evitar sobre-especificación prematura, las siguientes decisiones de producto y operación **quedan deliberadamente abiertas** hasta ejecutarse las pruebas piloto y *benchmarks* empíricos definidos en [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md) y [SCIENTIFIC_METHODOLOGY.md](./SCIENTIFIC_METHODOLOGY.md):
-
-1. **Motor de inferencia por lotes en Modal (`vLLM` vs `SGLang` vs `transformers` en lotes):** Sujeto a la verificación empírica de compatibilidad y ausencia de degradación con `Gemma4ForCausalLM` (`hidden_size_per_layer_input=256`, `vocab_size=282240`) en la prueba inicial de humo.
-2. **Parámetros óptimos de muestreo para indexado (`n_repeats` y `max_new_tokens`):** La elección entre `n_repeats` (e.g., 3, 5 o 10) y el tope de tokens se fijará tras medir la distribución empírica de longitudes de salida y la estabilidad varianza/coste en el piloto inicial.
-3. **Concentración estándar exacta del catálogo (`0.5 uM` vs `1.0 uM`) y configuración del brazo farmacológico en `k562_aligned`:** Se validará mediante un piloto de ~15 compuestos con controles positivos en K562 (e.g., Imatinib, Vorinostat, Everolimus) comparando `tahoe` renormalizado frente a `sciplex`.
-4. **Tamaño final exacto del catálogo `v0.1`:** El número definitivo de compuestos del Broad Drug Repurposing Hub y de genes CRISPR (COSMIC / OpenTargets) se cerrará tras la canonicalización SMILES con RDKit y la intersección exacta con `kg_sentences.json`.
-5. **Política de soporte de cuantización local (`8-bit` vs `4-bit NF4`):** La recomendación oficial para usuarios con GPU local limitada dependerá del benchmark empírico de cuantización evaluado con **PDS**, **DES / delta-Pearson en LFC** y **Jaccard/RBO Top-50** en Stage 1 (manteniendo embeddings génicos en `bf16`).
-6. **Nombre definitivo en PyPI (Gate 6):** Confirmación final de disponibilidad del nombre de paquete (`phenocel` vs `phenocell`) antes del empaquetado público de `v0.1.0` *(la plantilla HTML autocontenida en stdlib puro quedó cerrada en S4B y la dirección web dedicada `PhenoCel Spatial Atlas` quedó definida antes de S5A)*.
+| Capa 1 completa: `Tahoe-100M` genoma completo (`pdex`/`PyDESeq2`), `Replogle K562 & RPE1`, `EmeraldBay` + `pack import lincs` + `pack build` (`cell-eval2`). | Capa 2 (`Rhaister` CPU) — diferida a `v0.3.0` sujeta a `V3-Gate-G`. |
+| Pack v2 (`mmap` + Parquet), Regla de Tara (`not_measured != 0.0`), 3 niveles de licencia + `THIRD_PARTY_LICENSES.md`. | Modelos *virtual cell* adicionales (académicos NC opt-in) y comparador multi-modelo `phenocel eval` (*Virtual Cell Reality Check*). |
+| Scoring cuantitativo + consenso multi-línea + BH-FDR + colapso *scaffold* + espacio funcional offline (`ULM`/`WMean`) + viabilidad real (`EmeraldBay`/`PRISM`) + Modo C moderado + abstención (validados por `V2-Gate-F`). | Combinatorias *wet-lab* benchmarkeadas (`EmeraldBay`/`Norman`) y redes causales GNN (`PDGrapher`, `v0.4+`) o capas de morfología (`JUMP-CP`). |
+| Plugin Capa 3 `CellGemma` desacoplado tras `PerturbationPredictor` + cierre de `V2-Gate-B3` (`COMPOUND_001`). | Clonación o entrenamiento de redes neuronales tipo `v-scores` (`DrugReflector`, NC). |
+| SDK `import phenocel as pc`, I/O `.h5ad`/DESeq2 + IDs `HGNC/Ensembl/UniProt/Entrez`, CLI `--json`, MCP v2 endurecido (`list_packs` + handles + sandbox + $O(1)$ + *air-gapped*), `SKILL.md` / `Agent Plugins 1.0`, receta `AlphaFold Kinome` + `BioMCP`, reporte HTML compacto (~500 LOC) y CI + *biological sanity gates*. | Desarrollo nuevo sobre `app/` (permanece `frozen-v0.1` en el repo durante `v0.2`), PRs a `claude-scientific-skills` / `ToolUniverse` y manuscrito JOSS/bioRxiv. |

@@ -1,6 +1,6 @@
 {
   "name": "phenocel-team",
   "displayName": "PhenoCel Specialist Team",
-  "version": "0.1.0",
-  "description": "Project-scoped specialist subagents for building, validating, and auditing PhenoCel on google/cellgemma-e4b with strict Zero-GPU First engineering and 2026 pharmacotranscriptomics rigor."
+  "version": "0.2.0-dev",
+  "description": "Project-scoped specialist subagents for building, validating, and auditing PhenoCel v0.2 (Experimental-First, Virtual-Cell-Extended) with Zero-PyTorch core engineering, 3-tier licensing, Tara not_measured!=0.0 semantics, and 2026 pharmacotranscriptomics rigor."
 }

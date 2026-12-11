@@ -1,6 +1,6 @@
 ---
 name: modal-batch-ops
-description: Safe, cost-controlled runbook for running google/cellgemma-e4b GPU workloads on Modal (S1B smoke test, S2B batch indexing, S3B quantization benchmark) with Volume weight caching, 100-item checkpointing, failure isolation, and Gate 1-5 logging.
+description: Safe, cost-controlled runbook for running PhenoCel Layer 3 GPU workloads on Modal (V2-Gate-B3 COMPOUND_001 ablation, optional live endpoints, legacy batch reference) with Volume weight caching, checkpointing, budget guards, failure isolation, and zero idle apps.
 ---
 
 Read and follow `.agents/skills/modal-batch-ops/SKILL.md` verbatim. Never duplicate or diverge from that canonical file.
