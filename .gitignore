@@ -30,6 +30,7 @@ htmlcov/
 !tests/fixtures/**/*.npz
 *.parquet
 !tests/fixtures/**/*.parquet
+!src/phenocel/ids/data/*.parquet
 .cache/
 
 # OS & editor junk

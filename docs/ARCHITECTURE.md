@@ -106,7 +106,7 @@ flowchart TD
 
 ### 3.1 Esquemas Canónicos (`phenocel.schemas`, Pydantic v2)
 
-Todos los modelos usan `ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)`. Los valores no medidos se representan estrictamente con campos explícitos `None` + `MeasurementStatus` (nunca `0.0` ni `NaN` sin serializar en JSON):
+Todos los modelos usan `ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)`. Los valores no medidos se representan estrictamente con campos explícitos `None` + `MeasurementStatus` (nunca `0.0` ni `NaN` sin serializar en JSON). Durante la transición `V2-S1`–`V2-S5` (mientras coexisten los módulos `v0.1` no migrados), los contratos con colisión de nombre frente a `v0.1` usan el sufijo explícito `*V2` (`PerturbationSpecV2`, `ProvenanceBlockV2`, `MatchResultV2`, `TargetBasalSummaryV2`, `ScreeningResponseV2`, `ExplainMatchResponseV2`, `ExportReportResponseV2`) para mantener `mypy --strict` y la suite `v0.1` al 100% en verde sin debilitar la estrictez `v0.2` (como prohibir `provenance` por fila o exigir `results == []` bajo `confidence.status == "abstain"` salvo `allow_low_signal=True`):
 
 | Esquema | Responsabilidad y campos clave (`v0.2`) |
 | :--- | :--- |
@@ -154,7 +154,7 @@ Ningún módulo de capa inferior puede importar capas superiores, y ningún mód
 | `phenocel.schemas` | *(ninguno)* | `pydantic>=2`, stdlib | Cero I/O, cero NumPy pesado, cero `torch` |
 | `phenocel.ids` | `schemas` | `pyarrow` / stdlib (`gzip`/`json` tabla HGNC/Ensembl/UniProt/Entrez embebida) | Cero red en tiempo de consulta |
 | `phenocel.packs` | `schemas`, `ids` | `numpy`, `scipy`, `pyarrow`, `huggingface_hub` (*lazy* en descarga), `httpx` (*lazy* en `import lincs`) | Nunca importa `predictors`, `scoring`, `mcp`, `torch`; **cero sustitución silenciosa de packs** |
-| `phenocel.io` | `schemas`, `ids` | stdlib (`csv`), `pyarrow`, `h5py` (**estrictamente lazy**, extra `[io]`) | Nunca importa `scanpy`, `anndata`, `pandas` en top-level |
+| `phenocel.io` | `schemas`, `ids` | stdlib (`csv`, `gzip`), `numpy`, `pyarrow`, `h5py` (**estrictamente lazy**, extra `[io]`) | Nunca importa `scanpy`, `anndata`, `pandas` en top-level; devuelve `LoadedSignature` / `LoadedDETable` / `LoadedH5AD` con `NaN` = `not_measured` (Regla de Tara) |
 | `phenocel.functional` | `schemas` | `numpy`, `scipy` | Cero red; solo colecciones con licencia auditada |
 | `phenocel.scoring` | `schemas`, `functional` | `numpy`, `scipy` (recibe packs vía `Protocol` estructural) | Nunca importa `packs`, `predictors`, `enrichment`, `mcp`, `torch`; **obedece `not_measured != 0.0`** |
 | `phenocel.predictors` | `schemas` | `numpy`, `safetensors`, `httpx`, `sqlite3` (`torch`/`transformers`/`bitsandbytes` **solo lazy** en `predictors/cellgemma/local_hf.py`) | Nunca mezclar con Capa 1 sin `EvidenceTier="virtual_cell_gpu"` |

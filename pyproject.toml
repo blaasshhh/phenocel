@@ -53,6 +53,9 @@ Changelog = "https://github.com/blaasshhh/phenocel/blob/main/CHANGELOG.md"
 "Indices Dataset" = "https://huggingface.co/datasets/blaasshhh/phenocel-indices"
 
 [project.optional-dependencies]
+io = [
+    "h5py>=3.10",
+]
 mcp = [
     "fastmcp>=2.0",
     "uvicorn>=0.30",
@@ -125,5 +128,5 @@ packages = ["phenocel"]
 warn_unused_configs = true
 
 [[tool.mypy.overrides]]
-module = ["scipy", "scipy.*", "pyarrow", "pyarrow.*"]
+module = ["scipy", "scipy.*", "pyarrow", "pyarrow.*", "h5py"]
 ignore_missing_imports = true

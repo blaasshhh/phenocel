@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "artifact": "hgnc_human_ids_v1.parquet",
+  "license_tier": "commercial_safe",
+  "n_genes": 45632,
+  "n_protein_coding": 19300,
+  "kinase_family_counts": {
+    "atypical": 30,
+    "non_kinase": 45120,
+    "ser_thr": 390,
+    "tyrosine": 92
+  },
+  "pikk_ser_thr_symbols": [
+    "ATM",
+    "ATR",
+    "MTOR",
+    "PRKDC",
+    "SMG1"
+  ],
+  "parquet_size_bytes": 1322700,
+  "parquet_sha256": "2cc40ce6bdc3d9166cece658fb760074cee874c720ea42efb94d513b9d86a48f",
+  "upstream_sources": [
+    {
+      "name": "HGNC Complete Set",
+      "url": "https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt",
+      "spdx_license": "CC0-1.0",
+      "last_modified": "Tue, 08 Dec 2026 16:14:41 GMT",
+      "attribution": "HUGO Gene Nomenclature Committee (HGNC), EMBL-EBI (https://www.genenames.org/, CC0-1.0 Public Domain)."
+    },
+    {
+      "name": "UniProt Human & Mouse Protein Kinases (pkinfam.txt)",
+      "url": "https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/complete/docs/pkinfam.txt",
+      "spdx_license": "CC-BY-4.0",
+      "release": "2026_04 of 04-Nov-2026",
+      "attribution": "UniProt Consortium (https://www.uniprot.org/terms, Creative Commons Attribution CC-BY-4.0)."
+    }
+  ],
+  "built_at_utc": "2026-12-11T13:19:50.469060+00:00"
+}

@@ -1,0 +1,113 @@
+name: PhenoCel CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "app/**"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "app/**"
+  workflow_dispatch:
+
+concurrency:
+  group: phenocel-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-type-lf:
+    name: Ruff, Mypy --strict & LF Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Sync locked dev environment (Zero-PyTorch, Zero-h5py)
+        run: uv sync --locked --extra dev
+      - name: Ruff lint
+        run: uv run --no-sync ruff check src/ scripts/ tests/
+      - name: Mypy strict (core without h5py)
+        run: uv run --no-sync mypy src/
+      - name: Verify pure LF line endings (0 CRLF)
+        run: |
+          uv run --no-sync python - <<'PY'
+          from pathlib import Path
+          roots = [Path("src"), Path("scripts"), Path("tests"), Path(".github"), Path("docs")]
+          text_exts = {".py", ".yml", ".yaml", ".md", ".json", ".toml", ".txt"}
+          bad = []
+          for root in roots:
+              if not root.exists():
+                  continue
+              for path in sorted(root.rglob("*")):
+                  if path.is_file() and path.suffix.lower() in text_exts:
+                      if b"\r\n" in path.read_bytes():
+                          bad.append(path.as_posix())
+          assert not bad, f"CRLF detected in text files: {bad}"
+          print("LF_CHECK_OK")
+          PY
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Sync locked dev environment
+        run: uv sync --locked --extra dev
+      - name: Run core + dev pytest suite (Zero-PyTorch / Zero-h5py)
+        run: uv run --no-sync pytest
+      - name: Run bioinformatic .h5ad tests with optional [io] (h5py>=3.10)
+        run: uv run --no-sync --with "h5py>=3.10" pytest tests/unit/test_io_readers.py tests/unit/test_dag_boundaries_v2_s1.py -v
+      - name: Run biological sanity gates (activated in V2-S4)
+        run: |
+          if [ -d tests/sanity ]; then
+            uv run --no-sync pytest tests/sanity/ -v
+          else
+            echo "tests/sanity/ not present yet (scheduled for V2-S4); skipping."
+          fi
+
+  wheel-zero-pytorch:
+    name: Clean Wheel & Zero-PyTorch/DuckDB/Scanpy/Pandas Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Build clean wheel
+        run: uv build --wheel
+      - name: Verify isolated wheel install, Zero-Heavy-Deps, offline IDs & zero app/
+        run: |
+          WHL=$(ls dist/phenocel-*.whl | head -n 1)
+          uv run --isolated --no-project --no-cache --with "$WHL" python - "$WHL" <<'PY'
+          import sys, zipfile
+          import phenocel
+          import phenocel.schemas
+          import phenocel.ids
+          import phenocel.io
+
+          whl_path = sys.argv[1]
+          with zipfile.ZipFile(whl_path) as zf:
+              names = zf.namelist()
+          assert any(n.endswith("ids/data/hgnc_human_ids_v1.parquet") for n in names), "Missing offline IDs parquet in wheel"
+          assert any(n.endswith("ids/data/manifest.json") for n in names), "Missing offline IDs manifest in wheel"
+          assert not any(n.startswith("app/") or "/app/" in n for n in names), "Frozen app/ leaked into wheel"
+
+          forbidden = ("torch", "transformers", "duckdb", "scanpy", "anndata", "pandas", "h5py", "fastmcp")
+          loaded = [m for m in forbidden if m in sys.modules]
+          assert not loaded, f"Forbidden top-level modules loaded: {loaded}"
+
+          assert phenocel.ids.verify_bundled_ids_integrity() is True
+          assert phenocel.ids.resolve_gene_id("PDL1").hgnc_symbol == "CD274"
+          assert phenocel.ids.classify_kinase_family("EGFR") == "tyrosine"
+          assert phenocel.ids.classify_kinase_family("MTOR") == "ser_thr"
+          print("ISOLATED_WHEEL_ZERO_PYTORCH_OK")
+          PY
