@@ -39,6 +39,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import shutil
 import sys
@@ -63,10 +64,17 @@ if _SCRIPTS_DIR not in sys.path:
 
 import etl_v2_metadata as meta_etl  # noqa: E402
 
+from phenocel.functional import make_pathway_activity_hook  # noqa: E402
 from phenocel.ids.bridge import AmbiguityPolicy, IdBridge, get_default_id_bridge  # noqa: E402
 from phenocel.packs.builder import PackBuilder  # noqa: E402
-from phenocel.packs.manifest import verify_pack_integrity  # noqa: E402
-from phenocel.packs.store import PackStore  # noqa: E402
+from phenocel.packs.manifest import (  # noqa: E402
+    CANONICAL_LAYER_FILES,
+    PackManifest,
+    load_manifest_json,
+    sha256_file,
+    verify_pack_integrity,
+)
+from phenocel.packs.store import PackStore, _close_memmap  # noqa: E402
 from phenocel.packs.types import (  # noqa: E402
     CellLineStatsLayer,
     PackBuildResult,
@@ -74,6 +82,7 @@ from phenocel.packs.types import (  # noqa: E402
     ViabilityRowInput,
 )
 from phenocel.schemas import Modality  # noqa: E402
+from phenocel.scoring import make_null_builder_hook, make_szalai_hook  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Pinned Upstream Revisions, MD5 Checksums, and Operational Constants
@@ -1340,6 +1349,14 @@ def build_tahoe_100m_full_pack(
     out_dir = pack_root / "tahoe_100m_full" / PACK_VERSION
     builder = PackBuilder(id_bridge=active_bridge)
     n_viab_meas = sum(1 for v in viability_rows if v.viability_status == "measured")
+    tahoe_compound_keys = tuple(
+        (
+            p.inchikey[:14]
+            if p.inchikey and len(p.inchikey) >= 14
+            else meta_etl.normalize_drug_name(re.sub(r"\s*\([^)]*uM\)\s*$", "", p.name))
+        )
+        for p in perturbations
+    )
     result = builder.build(
         pack_id="tahoe_100m_full",
         version=PACK_VERSION,
@@ -1358,9 +1375,12 @@ def build_tahoe_100m_full_pack(
         basal_measured_mask=basal_mask,
         cell_line_stats=cell_line_stats,
         viability_rows=viability_rows,
-        szalai_hook=None,
-        null_builder_hook=None,
-        pathway_activity_hook=None,
+        szalai_hook=make_szalai_hook(),
+        null_builder_hook=make_null_builder_hook(
+            compound_keys=tahoe_compound_keys,
+            genes=canon_genes,
+        ),
+        pathway_activity_hook=make_pathway_activity_hook(),
         gene_namespace="symbol",
         ambiguity_policy="prefer_protein_coding",
         extra_metadata={
@@ -1374,7 +1394,7 @@ def build_tahoe_100m_full_pack(
             "n_viability_not_measured_rows": len(viability_rows) - n_viab_meas,
             "include_prism_24q2": bool(include_prism_24q2),
             "smoke_max_lines": smoke_max_lines,
-            "v2_s4_hooks_pending": True,
+            "v2_s4_hooks_pending": False,
         },
         overwrite=overwrite,
     )
@@ -1589,9 +1609,9 @@ def build_replogle_pack_from_h5ad(
         basal_mean=basal_mean,
         basal_expressed_frac=basal_frac,
         basal_measured_mask=basal_mask,
-        szalai_hook=None,
-        null_builder_hook=None,
-        pathway_activity_hook=None,
+        szalai_hook=make_szalai_hook(),
+        null_builder_hook=make_null_builder_hook(genes=loaded.var_genes),
+        pathway_activity_hook=make_pathway_activity_hook(),
         gene_namespace="symbol",
         ambiguity_policy="prefer_protein_coding",
         extra_metadata={
@@ -1614,7 +1634,7 @@ def build_replogle_pack_from_h5ad(
                 "n_targeting_partial_transcripts_pos_inf_masked": n_partial_transcript_posinf,
                 "n_imputed_to_zero": 0,
             },
-            "v2_s4_hooks_pending": True,
+            "v2_s4_hooks_pending": False,
         },
         overwrite=overwrite,
     )
@@ -2296,6 +2316,19 @@ def build_emeraldbay_pack(
     out_dir = pack_root / "emeraldbay" / PACK_VERSION
     builder = PackBuilder(id_bridge=active_bridge)
     n_viab_meas = sum(1 for v in viability_rows if v.viability_status == "measured")
+    n_vocab_in_assay = int(np.sum(vocab_measured_in_assay))
+    eb_compound_keys = tuple(
+        (
+            p.inchikey[:14]
+            if p.modality == "small_molecule" and p.inchikey and len(p.inchikey) >= 14
+            else (
+                meta_etl.normalize_drug_name(re.sub(r"\s*\([^)]*uM\)\s*$", "", p.name))
+                if p.modality == "small_molecule"
+                else ""
+            )
+        )
+        for p in perturbations
+    )
     return builder.build(
         pack_id="emeraldbay",
         version=PACK_VERSION,
@@ -2314,9 +2347,12 @@ def build_emeraldbay_pack(
         basal_measured_mask=basal_mask,
         cell_line_stats=cell_line_stats,
         viability_rows=viability_rows,
-        szalai_hook=None,
-        null_builder_hook=None,
-        pathway_activity_hook=None,
+        szalai_hook=make_szalai_hook(),
+        null_builder_hook=make_null_builder_hook(
+            compound_keys=eb_compound_keys,
+            genes=canon_genes,
+        ),
+        pathway_activity_hook=make_pathway_activity_hook(),
         gene_namespace="symbol",
         ambiguity_policy="prefer_protein_coding",
         extra_metadata={
@@ -2330,8 +2366,10 @@ def build_emeraldbay_pack(
             "median_size_factor": float(np.median(size_factors_log)) if size_factors_log else None,
             "n_shards_processed": n_target_shards,
             "n_viability_measured_rows": n_viab_meas,
+            "n_vocab_genes_measured_in_assay": n_vocab_in_assay,
+            "n_vocab_genes_not_in_assay": int(g_len - n_vocab_in_assay),
             "smoke_max_shards": smoke_max_shards,
-            "v2_s4_hooks_pending": True,
+            "v2_s4_hooks_pending": False,
         },
         overwrite=overwrite,
     )
@@ -2340,6 +2378,206 @@ def build_emeraldbay_pack(
 # ---------------------------------------------------------------------------
 # Pack Integrity Verification & V2-S4 Hook Readiness
 # ---------------------------------------------------------------------------
+
+
+def _derive_compound_keys_from_metadata(
+    meta_table: pa.Table,
+) -> tuple[str, ...] | None:
+    """Build compound-disjoint keys for small-molecule packs (Tahoe/EmeraldBay)."""
+    modalities = [str(m) for m in meta_table["modality"].to_pylist()]
+    if not any(m == "small_molecule" for m in modalities):
+        return None
+    inchikeys = meta_table["inchikey"].to_pylist()
+    names = meta_table["name"].to_pylist()
+    keys: list[str] = []
+    for mod, ik, nm in zip(modalities, inchikeys, names, strict=True):
+        if mod != "small_molecule":
+            keys.append("")
+            continue
+        if isinstance(ik, str) and len(ik.strip()) >= 14:
+            keys.append(ik.strip()[:14])
+        else:
+            base = re.sub(r"\s*\([^)]*uM\)\s*$", "", str(nm or "")).strip()
+            keys.append(meta_etl.normalize_drug_name(base))
+    return tuple(keys)
+
+
+def apply_v2_s4_hooks_in_place(
+    pack_dir: Path,
+    *,
+    allow_non_commercial: bool = False,
+) -> dict[str, Any]:
+    """Apply V2-S4 Szalai, empirical null, and offline ULM pathway hooks in-place.
+
+    Updates ``metadata.parquet``, ``null_distributions.npz``, ``layers/pathway_activity.npy``,
+    and atomically rewrites ``manifest.json`` LAST without repeating upstream streaming.
+    """
+    resolved_dir = Path(pack_dir)
+    manifest_path = resolved_dir / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Pack manifest.json not found at {manifest_path}")
+
+    manifest = load_manifest_json(manifest_path)
+    if manifest.license_tier == "academic_nc" and not allow_non_commercial:
+        raise PermissionError(
+            f"Refusing to modify academic_nc pack '{manifest.pack_id}/{manifest.version}' "
+            "without explicit allow_non_commercial=True."
+        )
+    t0 = time.perf_counter()
+
+    gene_table = pq.read_table(resolved_dir / "gene_metadata.parquet", use_threads=False)
+    meta_table = pq.read_table(resolved_dir / "metadata.parquet", use_threads=False)
+    canon_genes = tuple(str(s) for s in gene_table["hgnc_symbol"].to_pylist())
+    modalities = tuple(str(m) for m in meta_table["modality"].to_pylist())
+    compound_keys = _derive_compound_keys_from_metadata(meta_table)
+
+    gene_de_path = resolved_dir / CANONICAL_LAYER_FILES["gene_de"]
+    raw_mmap = np.load(gene_de_path, mmap_mode="r", allow_pickle=False)
+    try:
+        de_f32 = np.array(raw_mmap, dtype=np.float32, copy=True)
+    finally:
+        _close_memmap(raw_mmap)
+        del raw_mmap
+
+    # 1) Szalai hook (standardized strictly on small_molecule rows)
+    sz_hook = make_szalai_hook()
+    sz_res = sz_hook(de_f32, canon_genes, modalities)  # type: ignore[arg-type]
+
+    # 2) Offline ULM pathway activity hook (64 orthogonal Hallmark + PROGENy pathways)
+    pw_hook = make_pathway_activity_hook()
+    pw_res = pw_hook(de_f32, canon_genes)
+
+    # 3) Empirical mono-modality null builder hook (Q=301 Hazen + pathway_ulm + Ajuste #1 sentinel)
+    null_hook = make_null_builder_hook(
+        compound_keys=compound_keys,
+        pathway_scores=pw_res.scores,
+    )
+    null_res = null_hook(de_f32, modalities)  # type: ignore[arg-type]
+
+    # Update metadata.parquet columns atomically (preserving all other columns verbatim)
+    prom_arr = (
+        np.asarray(null_res.promiscuity_score, dtype=np.float32)
+        if null_res.promiscuity_score is not None
+        else np.full(manifest.n_perturbations, np.nan, dtype=np.float32)
+    )
+    updated_cols: dict[str, pa.Array] = {}
+    for col_name in meta_table.column_names:
+        if col_name == "promiscuity_score":
+            updated_cols[col_name] = pa.array(prom_arr, type=pa.float32())
+        elif col_name == "szalai_acute_stress_z":
+            updated_cols[col_name] = pa.array(
+                np.asarray(sz_res.acute_stress_z, dtype=np.float32), type=pa.float32()
+            )
+        elif col_name == "szalai_prolif_arrest_z":
+            updated_cols[col_name] = pa.array(
+                np.asarray(sz_res.prolif_arrest_z, dtype=np.float32), type=pa.float32()
+            )
+        else:
+            updated_cols[col_name] = meta_table[col_name]
+    new_meta_table = pa.table(updated_cols)
+    meta_path = resolved_dir / "metadata.parquet"
+    tmp_meta = meta_path.with_suffix(".parquet.tmp")
+    pq.write_table(new_meta_table, tmp_meta, compression="zstd")
+    os.replace(tmp_meta, meta_path)
+
+    # Write null_distributions.npz atomically
+    null_path = resolved_dir / "null_distributions.npz"
+    tmp_null = resolved_dir / ".null_distributions.tmp.npz"
+    savez_fn: Any = np.savez_compressed
+    savez_fn(tmp_null, **{str(k): np.asarray(v) for k, v in null_res.arrays.items()})
+    os.replace(tmp_null, null_path)
+
+    # Write layers/pathway_activity.npy atomically
+    pw_rel = CANONICAL_LAYER_FILES["pathway_activity"]
+    pw_path = resolved_dir / pw_rel
+    pw_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_pw = pw_path.parent / ".pathway_activity.tmp.npy"
+    np.save(tmp_pw, np.asarray(pw_res.scores, dtype=np.float16))
+    os.replace(tmp_pw, pw_path)
+
+    # Rebuild manifest artifact hashes & metadata; write manifest.json strictly LAST
+    layers_available = list(manifest.layers_available)
+    if "pathway_activity" not in layers_available:
+        layers_available.append("pathway_activity")
+
+    artifact_keys = sorted(set(manifest.sha256_map.keys()) | {pw_rel})
+    file_sizes: dict[str, int] = {}
+    sha_map: dict[str, str] = {}
+    for rel_key in artifact_keys:
+        fpath = resolved_dir / rel_key
+        file_sizes[rel_key] = int(fpath.stat().st_size)
+        sha_map[rel_key] = sha256_file(fpath)
+
+    extra_meta = dict(manifest.extra_metadata)
+    pw_meta_entry = dict(pw_res.metadata)
+    pw_meta_entry["pathway_ids"] = list(pw_res.pathway_ids)
+    extra_meta["pathway_activity"] = pw_meta_entry
+    extra_meta["v2_s4_hooks_pending"] = False
+
+    new_manifest = PackManifest(
+        schema_version=manifest.schema_version,
+        pack_id=manifest.pack_id,
+        version=manifest.version,
+        evidence_tier=manifest.evidence_tier,
+        license_tier=manifest.license_tier,
+        upstream_license=manifest.upstream_license,
+        attribution=manifest.attribution,
+        n_perturbations=manifest.n_perturbations,
+        n_genes=manifest.n_genes,
+        cell_lines=list(manifest.cell_lines),
+        doses_um=list(manifest.doses_um),
+        layers_available=layers_available,
+        missing_encoding=manifest.missing_encoding,
+        gene_de_dtype=manifest.gene_de_dtype,
+        sanitized_nonfinite_audit=dict(manifest.sanitized_nonfinite_audit),
+        szalai_panel=dict(sz_res.szalai_panel),
+        null_config=dict(null_res.null_config),
+        file_sizes_bytes=file_sizes,
+        sha256_map=sha_map,
+        extra_metadata=extra_meta,
+    )
+
+    manifest_text = (
+        json.dumps(
+            new_manifest.model_dump(mode="json"),
+            indent=2,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        + "\n"
+    ).replace("\r\n", "\n")
+    tmp_manifest = resolved_dir / f".manifest.json.tmp.{os.getpid()}"
+    try:
+        with tmp_manifest.open("wb") as fh:
+            fh.write(manifest_text.encode("utf-8"))
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_manifest, manifest_path)
+    except Exception:
+        tmp_manifest.unlink(missing_ok=True)
+        raise
+
+    manifest_digest = sha256_file(manifest_path)
+    elapsed = round(time.perf_counter() - t0, 2)
+    entry: dict[str, Any] = {
+        "pack_dir": _portable_path_str(resolved_dir),
+        "manifest_sha256": manifest_digest,
+        "license_tier": new_manifest.license_tier,
+        "n_perturbations": new_manifest.n_perturbations,
+        "n_genes": new_manifest.n_genes,
+        "layers_available": list(new_manifest.layers_available),
+        "sanitized_nonfinite_audit": dict(new_manifest.sanitized_nonfinite_audit),
+        "szalai_status": str(new_manifest.szalai_panel.get("status")),
+        "null_status": str(new_manifest.null_config.get("status")),
+        "n_pathways": len(pw_res.pathway_ids),
+        "elapsed_seconds": elapsed,
+    }
+    entry["verification"] = verify_built_pack(
+        resolved_dir,
+        allow_non_commercial=allow_non_commercial,
+    )
+    return entry
 
 
 def verify_built_pack(
@@ -2467,10 +2705,38 @@ def _parse_selected_packs(raw_packs: Sequence[str]) -> list[str]:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_arg_parser().parse_args(argv)
     if args.apply_v2_s4_hooks:
-        raise NotImplementedError(
-            "--apply-v2-s4-hooks is reserved for V2-S4 (phenocel.functional & phenocel.scoring "
-            "hooks are not yet implemented in V2-S3)."
+        selected = _parse_selected_packs(args.packs)
+        t0 = time.perf_counter()
+        summary_path = args.pack_root / "build_summary.json"
+        existing_summary: dict[str, Any] = (
+            json.loads(summary_path.read_text(encoding="utf-8"))
+            if summary_path.is_file()
+            else {
+                "schema_version": "2.0",
+                "pack_version": PACK_VERSION,
+                "packs": {},
+            }
         )
+        packs_block: dict[str, Any] = dict(existing_summary.get("packs") or {})
+        for pid in selected:
+            pack_dir = args.pack_root / pid / PACK_VERSION
+            entry = apply_v2_s4_hooks_in_place(
+                pack_dir,
+                allow_non_commercial=args.allow_non_commercial,
+            )
+            packs_block[pid] = entry
+            print(
+                f"[build_v2_packs --apply-v2-s4-hooks] Updated {pid} v{PACK_VERSION}: "
+                f"layers={entry['layers_available']}, szalai={entry['szalai_status']}, "
+                f"null={entry['null_status']}, pathways={entry['n_pathways']}, "
+                f"disk_mb={entry['verification']['disk_total_mb']}, "
+                f"sha256={entry['manifest_sha256'][:16]}..., elapsed={entry['elapsed_seconds']}s"
+            )
+        existing_summary["packs"] = packs_block
+        existing_summary["hooks_applied_at_utc"] = datetime.now(UTC).isoformat()
+        existing_summary["hooks_elapsed_seconds"] = round(time.perf_counter() - t0, 2)
+        write_json_strict(summary_path, existing_summary)
+        return 0
 
     # Enforce PRISM 24Q2 guardrail before starting any streaming job
     if args.include_prism_24q2 and not args.allow_non_commercial:

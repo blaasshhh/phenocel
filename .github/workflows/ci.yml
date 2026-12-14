@@ -66,13 +66,8 @@ jobs:
         run: uv run --no-sync pytest
       - name: Run bioinformatic .h5ad tests with optional [io] (h5py>=3.10)
         run: uv run --no-sync --with "h5py>=3.10" pytest tests/unit/test_io_readers.py tests/unit/test_dag_boundaries_v2_s1.py -v
-      - name: Run biological sanity gates (activated in V2-S4)
-        run: |
-          if [ -d tests/sanity ]; then
-            uv run --no-sync pytest tests/sanity/ -v
-          else
-            echo "tests/sanity/ not present yet (scheduled for V2-S4); skipping."
-          fi
+      - name: Run biological sanity gates (mandatory since V2-S4)
+        run: uv run --no-sync pytest tests/sanity/ -v
 
   wheel-zero-pytorch:
     name: Clean Wheel & Zero-PyTorch/DuckDB/Scanpy/Pandas Gate
@@ -84,7 +79,7 @@ jobs:
           python-version: "3.12"
       - name: Build clean wheel
         run: uv build --wheel
-      - name: Verify isolated wheel install, Zero-Heavy-Deps, offline IDs & zero app/
+      - name: Verify isolated wheel install, Zero-Heavy-Deps, offline IDs/functional & zero app/
         run: |
           WHL=$(ls dist/phenocel-*.whl | head -n 1)
           uv run --isolated --no-project --no-cache --with "$WHL" python - "$WHL" <<'PY'
@@ -93,12 +88,18 @@ jobs:
           import phenocel.schemas
           import phenocel.ids
           import phenocel.io
+          import phenocel.packs
+          import phenocel.functional
+          import phenocel.scoring
 
           whl_path = sys.argv[1]
           with zipfile.ZipFile(whl_path) as zf:
               names = zf.namelist()
           assert any(n.endswith("ids/data/hgnc_human_ids_v1.parquet") for n in names), "Missing offline IDs parquet in wheel"
           assert any(n.endswith("ids/data/manifest.json") for n in names), "Missing offline IDs manifest in wheel"
+          assert any(n.endswith("functional/data/manifest.json") for n in names), "Missing functional manifest in wheel"
+          assert any(n.endswith("functional/data/core_compact_v1.json.gz") for n in names), "Missing core_compact_v1.json.gz in wheel"
+          assert any(n.endswith("functional/data/reactome_wikipathways_v1.json.gz") for n in names), "Missing reactome_wikipathways_v1.json.gz in wheel"
           assert not any(n.startswith("app/") or "/app/" in n for n in names), "Frozen app/ leaked into wheel"
 
           forbidden = ("torch", "transformers", "duckdb", "scanpy", "anndata", "pandas", "h5py", "fastmcp")
@@ -109,5 +110,6 @@ jobs:
           assert phenocel.ids.resolve_gene_id("PDL1").hgnc_symbol == "CD274"
           assert phenocel.ids.classify_kinase_family("EGFR") == "tyrosine"
           assert phenocel.ids.classify_kinase_family("MTOR") == "ser_thr"
+          assert phenocel.functional.verify_bundled_collections_integrity() is True
           print("ISOLATED_WHEEL_ZERO_PYTORCH_OK")
           PY

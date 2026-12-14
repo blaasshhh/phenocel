@@ -262,6 +262,48 @@ class PathwayActivityHookResult:
 
 
 @runtime_checkable
+class SzalaiHookResultLike(Protocol):
+    """Structural protocol satisfied by ``SzalaiHookResult`` and ``phenocel.scoring`` outputs."""
+
+    @property
+    def acute_stress_z(self) -> NDArray[np.float32]: ...
+
+    @property
+    def prolif_arrest_z(self) -> NDArray[np.float32]: ...
+
+    @property
+    def szalai_panel(self) -> Mapping[str, Any]: ...
+
+
+@runtime_checkable
+class NullBuilderHookResultLike(Protocol):
+    """Structural protocol satisfied by ``NullBuilderHookResult`` and scoring outputs."""
+
+    @property
+    def arrays(self) -> Mapping[str, NDArray[Any]]: ...
+
+    @property
+    def promiscuity_score(self) -> NDArray[np.float32] | None: ...
+
+    @property
+    def null_config(self) -> Mapping[str, Any]: ...
+
+
+@runtime_checkable
+class PathwayActivityHookResultLike(Protocol):
+    """Structural protocol satisfied by ``PathwayActivityHookResult`` and ``functional`` outputs."""
+
+    @property
+    def pathway_ids(self) -> tuple[str, ...]: ...
+
+    @property
+    def scores(self) -> NDArray[np.float16]: ...
+
+    @property
+    def metadata(self) -> Mapping[str, Any]: ...
+
+
+@runtime_checkable
 class SzalaiHook(Protocol):
     """Injectable hook computing decoupled Szalai stress/proliferation proxies."""
 
@@ -270,7 +312,7 @@ class SzalaiHook(Protocol):
         gene_de: NDArray[np.float32],
         genes: tuple[str, ...],
         modalities: tuple[Modality, ...],
-    ) -> SzalaiHookResult: ...
+    ) -> SzalaiHookResultLike: ...
 
 
 @runtime_checkable
@@ -281,7 +323,7 @@ class NullBuilderHook(Protocol):
         self,
         gene_de: NDArray[np.float32],
         modalities: tuple[Modality, ...],
-    ) -> NullBuilderHookResult: ...
+    ) -> NullBuilderHookResultLike: ...
 
 
 @runtime_checkable
@@ -292,7 +334,7 @@ class PathwayActivityHook(Protocol):
         self,
         gene_de: NDArray[np.float32],
         genes: tuple[str, ...],
-    ) -> PathwayActivityHookResult: ...
+    ) -> PathwayActivityHookResultLike: ...
 
 
 @runtime_checkable
@@ -350,15 +392,18 @@ __all__ = [
     "NormalizedH5ADLike",
     "NullBuilderHook",
     "NullBuilderHookResult",
+    "NullBuilderHookResultLike",
     "PackBuildResult",
     "PackFormatVersion",
     "PackPerturbationInput",
     "PackPerturbationMetadata",
     "PathwayActivityHook",
     "PathwayActivityHookResult",
+    "PathwayActivityHookResultLike",
     "PathwayActivityLayer",
     "SzalaiHook",
     "SzalaiHookResult",
+    "SzalaiHookResultLike",
     "ViabilityLayer",
     "ViabilityRowInput",
 ]

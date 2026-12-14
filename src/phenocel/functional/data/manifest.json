@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "license_tier": "commercial_safe",
+  "artifacts": {
+    "core_compact_v1.json.gz": {
+      "size_bytes": 109971,
+      "sha256": "c797579dcaab4ab98a424b8ee88084652063dbb5b64b6ed884674d7d22969072",
+      "collections": [
+        "msigdb_hallmark",
+        "progeny",
+        "tf_regulons_ccby4"
+      ],
+      "lazy_default": false
+    },
+    "reactome_wikipathways_v1.json.gz": {
+      "size_bytes": 348686,
+      "sha256": "2de1dfab2596955b3da2f1296065843232bf8d1bcaf7bad3040d93149824e3fa",
+      "collections": [
+        "reactome",
+        "wikipathways"
+      ],
+      "lazy_default": true
+    }
+  },
+  "collections_summary": {
+    "msigdb_hallmark": {
+      "n_pathways": 50,
+      "upstream_license": "CC-BY-4.0",
+      "license_tier": "commercial_safe",
+      "artifact": "core_compact_v1.json.gz"
+    },
+    "progeny": {
+      "n_pathways": 14,
+      "upstream_license": "Apache-2.0",
+      "license_tier": "commercial_safe",
+      "artifact": "core_compact_v1.json.gz"
+    },
+    "tf_regulons_ccby4": {
+      "n_pathways": 860,
+      "n_active_ge5": 416,
+      "upstream_license": "CC-BY-4.0",
+      "license_tier": "commercial_safe",
+      "artifact": "core_compact_v1.json.gz"
+    },
+    "reactome": {
+      "n_pathways": 1839,
+      "upstream_license": "CC0-1.0",
+      "license_tier": "commercial_safe",
+      "artifact": "reactome_wikipathways_v1.json.gz"
+    },
+    "wikipathways": {
+      "n_pathways": 925,
+      "upstream_license": "CC0-1.0",
+      "license_tier": "commercial_safe",
+      "artifact": "reactome_wikipathways_v1.json.gz"
+    }
+  },
+  "tf_zero_taint_audit": {
+    "n_total_input_edges": 64516,
+    "n_zero_taint_raw_edges": 24764,
+    "n_excluded_tainted_edges": 39752,
+    "n_unique_tf_target_edges": 24400,
+    "n_tfs_total": 860,
+    "n_tfs_active_ge5": 416,
+    "permitted_subsources": [
+      "ARACNe-GTEx_DoRothEA",
+      "CytReg_CollecTRI",
+      "CytReg_CollecTRI2",
+      "ENCODE-distal",
+      "ENCODE-proximal",
+      "ExTRI_CollecTRI",
+      "FANTOM4_DoRothEA",
+      "GOA_CollecTRI",
+      "GOA_CollecTRI2",
+      "HOCOMOCO_DoRothEA",
+      "IntAct_CollecTRI",
+      "IntAct_CollecTRI2",
+      "IntAct_DoRothEA",
+      "JASPAR_DoRothEA",
+      "NTNU.Curated_CollecTRI",
+      "Pavlidis2021_CollecTRI",
+      "ReMap_DoRothEA",
+      "SIGNOR",
+      "SIGNOR_CollecTRI",
+      "SIGNOR_CollecTRI2",
+      "TFactS_CollecTRI"
+    ],
+    "n_sa_nc_gpl_afl_edges": 0
+  },
+  "built_at_utc": "2026-12-12T22:50:34.944216+00:00"
+}
