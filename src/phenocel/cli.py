@@ -1,12 +1,15 @@
-"""Typer CLI for PhenoCel (Zero-GPU First inverse pharmacotranscriptomics).
+"""Typer CLI for PhenoCel v0.2 (Experimental-First, Virtual-Cell-Extended).
 
-Exposes the exact 6 canonical root commands (``search``, ``reverse``, ``target``,
-``simulate``, ``serve-mcp``, ``export-report``) plus the thin ``index`` subgroup
-(``status``, ``pull``).
+Exposes canonical root commands (``search``, ``reverse``, ``target``, ``explain``,
+``simulate``, ``serve-mcp``, ``export-report``), the ``pack`` subgroup
+(``list``, ``pull``, ``inspect``, ``build``, ``import lincs``), and the legacy
+``index`` subgroup (``status``, ``pull``).
 
-Strict Zero-FastMCP & Zero-PyTorch invariant: never imports ``fastmcp``, ``mcp``,
-``uvicorn``, ``starlette``, ``torch``, ``transformers``, ``bitsandbytes``,
-``modal``, ``rdkit``, or ``pandas`` at module top level.
+Strict Zero-FastMCP, Zero-PyTorch & Lazy-Import invariants:
+- NEVER imports ``fastmcp``, ``mcp``, ``uvicorn``, ``starlette``, ``torch``,
+  ``transformers``, ``bitsandbytes``, ``modal``, ``rdkit``, or ``pandas`` anywhere.
+- ``phenocel.mcp.service``, ``phenocel.reports``, ``phenocel.enrichment``, and
+  ``phenocel.predictors`` are never imported at module top level.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ import json
 import math
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Annotated, Any, Literal, NoReturn, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, cast
 
 import typer
 from pydantic import ValidationError
@@ -29,31 +32,77 @@ from phenocel.index import (
     IndexNotAvailableError,
     IndexRegistry,
 )
-from phenocel.inference import BackendUnavailableError, RemoteHTTPError
-from phenocel.mcp.service import PhenoCelService
+from phenocel.packs import (
+    LincsAccession,
+    PackCoverageError,
+    PackError,
+    PackIntegrityError,
+    PackLicenseError,
+    PackNotAvailableError,
+)
 from phenocel.schemas import (
     ContextId,
     DecoderName,
+    EvidenceTier,
+    ExplainMatchResponseV2,
     ExportReportResponse,
+    ExportReportResponseV2,
+    IndicationContext,
+    LicenseTier,
     Modality,
+    PackListResponse,
     PerturbationSpec,
+    PerturbationSpecV2,
     ProvenanceBlock,
+    ProvenanceBlockV2,
     ScreeningResponse,
+    ScreeningResponseV2,
     SimulationResponse,
+    SimulationSummaryResponse,
 )
-from phenocel.scoring import DEFAULT_RANK_METRIC, DEFAULT_TOP_N, Direction, RankMetric
+from phenocel.scoring import (
+    DEFAULT_MODE_C_DELTA_MIN,
+    DEFAULT_RANK_METRIC,
+    DEFAULT_TOP_N,
+    CollapseBy,
+    CoverageError,
+    Direction,
+    RankMetric,
+    RankMetricV2,
+)
+from phenocel.sdk import PhenoCel
+
+if TYPE_CHECKING:
+    from phenocel.mcp.service import PhenoCelService
 
 app = typer.Typer(
     name="phenocel",
-    help="PhenoCel: Zero-GPU First inverse pharmacotranscriptomics CLI (google/cellgemma-e4b).",
+    help="PhenoCel: Experimental-First, Zero-GPU inverse pharmacotranscriptomics CLI.",
     no_args_is_help=True,
     rich_markup_mode=None,
     pretty_exceptions_enable=False,
 )
 
+pack_app = typer.Typer(
+    name="pack",
+    help="Manage local and remote PhenoCel Pack v2 datasets.",
+    no_args_is_help=True,
+    rich_markup_mode=None,
+    pretty_exceptions_enable=False,
+)
+pack_import_app = typer.Typer(
+    name="import",
+    help="Import local-only datasets (e.g. LINCS L1000) into Pack v2.",
+    no_args_is_help=True,
+    rich_markup_mode=None,
+    pretty_exceptions_enable=False,
+)
+pack_app.add_typer(pack_import_app, name="import")
+app.add_typer(pack_app, name="pack")
+
 index_app = typer.Typer(
     name="index",
-    help="Inspect or pull local versioned PhenoCel context indices.",
+    help="Inspect or pull legacy v0.1 PhenoCel context indices.",
     no_args_is_help=True,
     rich_markup_mode=None,
     pretty_exceptions_enable=False,
@@ -80,8 +129,17 @@ _VALID_DECODERS: frozenset[str] = frozenset(
         "tisch",
     }
 )
-_VALID_RANK_METRICS: frozenset[str] = frozenset(
+_VALID_RANK_METRICS_V01: frozenset[str] = frozenset(
     {"stage1_xsum", "stage1_xcos", "stage2_xsum", "stage2_xcos"}
+)
+_VALID_RANK_METRICS_V2: frozenset[str] = frozenset({"wxsum", "wxcos", "xsum", "pathway_ulm"})
+_VALID_INDICATIONS: frozenset[str] = frozenset({"oncology", "non_oncology", "unspecified"})
+_VALID_COLLAPSE_BY: frozenset[str] = frozenset({"none", "murcko", "moa"})
+_VALID_EVIDENCE_TIERS: frozenset[str] = frozenset(
+    {"experimental_direct", "statistical_transfer_cpu", "virtual_cell_gpu"}
+)
+_VALID_LICENSE_TIERS: frozenset[str] = frozenset(
+    {"commercial_safe", "local_import_only", "academic_nc"}
 )
 
 
@@ -99,7 +157,9 @@ def _build_service(
     assets_dir: Path | None = None,
     controls_sample: Path | None = None,
 ) -> PhenoCelService:
-    """Construct ``PhenoCelService`` (monkeypatchable factory hook for CLI tests)."""
+    """Construct legacy v0.1 ``PhenoCelService`` lazily (monkeypatchable hook for CLI tests)."""
+    from phenocel.mcp.service import PhenoCelService
+
     offline_flag: bool | None = True if offline else None
     registry = IndexRegistry(
         root=index_root,
@@ -112,6 +172,58 @@ def _build_service(
         assets_dir=assets_dir,
         controls_sample_path=controls_sample,
         offline=offline_flag,
+    )
+
+
+def _build_sdk(
+    *,
+    pack_root: Path | None = None,
+    repo_id: str | None = None,
+    offline: bool = False,
+    allow_non_commercial: bool = False,
+) -> PhenoCel:
+    """Construct v0.2 ``PhenoCel`` SDK client (monkeypatchable factory hook)."""
+    offline_flag: bool | None = True if offline else None
+    return PhenoCel(
+        pack_root=pack_root,
+        repo_id=repo_id,
+        offline=offline_flag,
+        allow_non_commercial=allow_non_commercial,
+    )
+
+
+def _resolve_cli_route(
+    *,
+    pack: str | None,
+    context: str | None,
+    index_root: Path | None,
+    pack_root: Path | None = None,
+    default_legacy_context: ContextId,
+) -> tuple[Literal["v2", "v01"], str]:
+    """Enforce Tara zero-silent-substitution routing between Pack v2 and legacy v0.1."""
+    if pack is not None and (context is not None or index_root is not None):
+        raise ValueError(
+            "Provide either --pack <pack_id> (Pack v2, with --pack-root) OR "
+            "--context/--index-root (legacy v0.1), not both."
+        )
+    if pack is not None:
+        cleaned = pack.strip()
+        if not cleaned:
+            raise ValueError("--pack must be a non-empty pack_id (run `phenocel pack list`).")
+        return "v2", cleaned
+    if (context is not None or index_root is not None) and pack_root is not None:
+        raise ValueError(
+            "Cannot combine --pack-root (Pack v2) with legacy --context/--index-root; "
+            "pass --pack <pack_id> instead."
+        )
+    if context is not None:
+        return "v01", context
+    if index_root is not None:
+        return "v01", default_legacy_context
+    raise ValueError(
+        "No pack specified (zero silent substitution). Pass --pack <pack_id> "
+        "(run `phenocel pack list` to see available packs) or --context <context_id> "
+        "for legacy v0.1 indices."
     )
 
 
@@ -142,24 +254,57 @@ def _parse_target_direction(value: str) -> Literal["up", "down"]:
     raise ValueError(f"Unsupported target direction {value!r}; expected 'up' or 'down'")
 
 
-def _parse_rank_metric(value: str) -> RankMetric:
+def _parse_rank_metric_v01(value: str | None) -> RankMetric:
+    if value is None:
+        return DEFAULT_RANK_METRIC
     cleaned = value.strip().lower()
-    if cleaned not in _VALID_RANK_METRICS:
+    if cleaned not in _VALID_RANK_METRICS_V01:
         raise ValueError(
-            f"Unsupported rank_metric {value!r}; expected one of {sorted(_VALID_RANK_METRICS)}"
+            f"Unsupported rank_metric {value!r}; expected one of {sorted(_VALID_RANK_METRICS_V01)}"
         )
     return cast(RankMetric, cleaned)
+
+
+def _parse_rank_metric_v2(value: str | None) -> RankMetricV2:
+    if value is None:
+        return "wxsum"
+    cleaned = value.strip().lower()
+    if cleaned not in _VALID_RANK_METRICS_V2:
+        raise ValueError(
+            f"Unsupported v2 rank_metric {value!r}; expected one of "
+            f"{sorted(_VALID_RANK_METRICS_V2)}"
+        )
+    return cast(RankMetricV2, cleaned)
+
+
+def _parse_indication(value: str) -> IndicationContext:
+    cleaned = value.strip().lower()
+    if cleaned not in _VALID_INDICATIONS:
+        raise ValueError(
+            f"Unsupported --indication {value!r}; expected one of {sorted(_VALID_INDICATIONS)}"
+        )
+    return cast(IndicationContext, cleaned)
+
+
+def _parse_collapse_by(value: str) -> CollapseBy:
+    cleaned = value.strip().lower()
+    if cleaned not in _VALID_COLLAPSE_BY:
+        raise ValueError(
+            f"Unsupported --collapse-by {value!r}; expected one of {sorted(_VALID_COLLAPSE_BY)}"
+        )
+    return cast(CollapseBy, cleaned)
 
 
 def _parse_modalities(
     raw_modalities: Sequence[str] | None,
     *,
     all_modalities: bool,
+    default_if_none: list[Modality] | None = None,
 ) -> list[Modality] | None:
     if all_modalities:
         return None
     if not raw_modalities:
-        return ["small_molecule"]
+        return list(default_if_none) if default_if_none is not None else None
     parsed: list[Modality] = []
     for item in raw_modalities:
         for part in item.split(","):
@@ -174,15 +319,18 @@ def _parse_modalities(
             if mod not in parsed:
                 parsed.append(mod)
     if not parsed:
-        return ["small_molecule"]
+        return list(default_if_none) if default_if_none is not None else None
     return parsed
 
 
 def _parse_output_format(
     value: str,
     *,
+    as_json: bool = False,
     allowed: tuple[str, ...] = ("table", "json"),
 ) -> str:
+    if as_json:
+        return "json"
     cleaned = value.strip().lower()
     if cleaned not in allowed:
         raise ValueError(f"Unsupported --format {value!r}; expected one of {allowed}")
@@ -199,6 +347,18 @@ def _split_gene_args(values: Sequence[str] | None) -> list[str]:
             if cleaned:
                 out.append(cleaned)
     return out
+
+
+def _split_str_args(values: Sequence[str] | None) -> list[str] | None:
+    if not values:
+        return None
+    out: list[str] = []
+    for raw in values:
+        for part in raw.split(","):
+            cleaned = part.strip()
+            if cleaned and cleaned not in out:
+                out.append(cleaned)
+    return out or None
 
 
 def _load_signature_file(
@@ -239,7 +399,6 @@ def _load_signature_file(
             raise ValueError(f"JSON signature file {path} is empty")
         return None, None, _validate_lfc_dict(data, source=str(path))
 
-    # Tabular TSV/CSV/whitespace file: gene + lfc columns.
     lines = [
         line for line in raw_text.splitlines() if line.strip() and not line.lstrip().startswith("#")
     ]
@@ -273,7 +432,6 @@ def _load_signature_file(
         lfc_col = header_lfc_idx
         start_row = 1
     else:
-        # Check if row 0 is a non-numeric header row.
         try:
             float(rows[0][lfc_col].strip())
         except ValueError:
@@ -322,6 +480,11 @@ def _validate_lfc_dict(raw: dict[str, Any], *, source: str) -> dict[str, float]:
     return out
 
 
+# ----------------------------------------------------------------------
+# Formatters (v0.1 Legacy + v0.2 Pack Engine)
+# ----------------------------------------------------------------------
+
+
 def _format_provenance_lines(prov: ProvenanceBlock) -> list[str]:
     dose_str = f"{prov.concentration_um:g} uM" if prov.concentration_um is not None else "n/a"
     lines = [
@@ -330,6 +493,27 @@ def _format_provenance_lines(prov: ProvenanceBlock) -> list[str]:
         f"backend={prov.backend_type} | precision={prov.quantization} | "
         f"n_repeats={prov.n_repeats} | dose={dose_str} | domain={prov.domain_status}"
     ]
+    if prov.precision_warning:
+        lines.append(f"Precision Warning: {prov.precision_warning}")
+    return lines
+
+
+def _format_provenance_v2_lines(prov: ProvenanceBlockV2) -> list[str]:
+    dose_str = f"{prov.dose_um:g} uM" if prov.dose_um is not None else "n/a"
+    lines_str = ",".join(prov.cell_lines_scope[:4]) or "unspecified"
+    if len(prov.cell_lines_scope) > 4:
+        lines_str += f"+{len(prov.cell_lines_scope) - 4}"
+    lines = [
+        f"Provenance: pack={prov.pack_id}@{prov.pack_version} | "
+        f"evidence={prov.evidence_tier} | license={prov.license_tier} ({prov.upstream_license}) | "
+        f"method={prov.scoring_method} | lines={lines_str} | dose={dose_str} | "
+        f"indication={prov.indication_context} | air_gapped={prov.air_gapped}"
+    ]
+    if prov.predictor_id:
+        lines.append(
+            f"Predictor: {prov.predictor_id} | quantization={prov.quantization} | "
+            f"domain={prov.domain_status}"
+        )
     if prov.precision_warning:
         lines.append(f"Precision Warning: {prov.precision_warning}")
     return lines
@@ -411,6 +595,135 @@ def _format_screening_table(resp: ScreeningResponse) -> str:
     return "\n".join(lines)
 
 
+def _format_screening_v2_table(resp: ScreeningResponseV2) -> str:
+    lines: list[str] = [f"PhenoCel v0.2 Screening — {resp.query_summary}"]
+    lines.extend(_format_provenance_v2_lines(resp.provenance))
+    cov_txt = f"{resp.query_coverage:.1%}" if resp.query_coverage is not None else "n/a"
+    reasons_txt = f" ({', '.join(resp.confidence.reasons)})" if resp.confidence.reasons else ""
+    lines.append(
+        f"Confidence: {resp.confidence.status.upper()}{reasons_txt} | "
+        f"Coverage: {cov_txt} ({resp.n_genes_measured}/{resp.n_genes_input} measured) | "
+        f"Returned: {len(resp.results)}"
+    )
+    lines.append(f"Advisory: {resp.confidence.advisory_note}")
+
+    if resp.target_basal_summaries:
+        lines.append("")
+        lines.append("Target Basal & Catalog LFC Summary:")
+        for tbs in resp.target_basal_summaries:
+            basal_txt = (
+                f"{tbs.basal_mean_expr:.4f}"
+                if tbs.basal_status == "measured" and tbs.basal_mean_expr is not None
+                else "not_measured"
+            )
+            lfc_txt = (
+                f"[{tbs.lfc_min:.4f}, {tbs.lfc_max:.4f}]"
+                if tbs.lfc_min is not None and tbs.lfc_max is not None
+                else "not_measured"
+            )
+            lines.append(
+                f"  - {tbs.gene} ({tbs.desired_direction}): basal={basal_txt} | "
+                f"n_measured={tbs.n_catalog_measured} | lfc={lfc_txt}"
+            )
+
+    lines.append("")
+    is_mode_c = resp.mode == "mode_c_target_modulation"
+    if resp.results:
+        col4 = "Spec" if is_mode_c else "Raw"
+        header = (
+            f"{'Rank':>4}  {'Name':<24}  {'Tau':>7}  {col4:>8}  {'FDR':>7}  "
+            f"{'Lines':>7}  {'Viab':<12}  {'Phase':<10}  MoA"
+        )
+        lines.append(header)
+        lines.append("-" * len(header))
+        for idx, item in enumerate(resp.results, start=1):
+            name = item.name[:24]
+            val4 = (
+                f"{item.target_specificity_score:8.3f}"
+                if (is_mode_c and item.target_specificity_score is not None)
+                else f"{item.raw_score:8.3f}"
+            )
+            fdr_str = f"{item.fdr_bh:7.3f}" if item.fdr_bh is not None else f"{'-':>7}"
+            lines_str = (
+                f"{item.consensus.n_lines_supporting}/{item.consensus.n_lines_measured}"
+                if item.consensus is not None
+                else "-"
+            )
+            viab_str = item.viability.severity[:12]
+            phase = (item.clinical_phase or "-")[:10]
+            moa = (item.moa or "-")[:32]
+            lines.append(
+                f"{idx:>4}  {name:<24}  {item.tau_score:7.2f}  {val4}  {fdr_str}  "
+                f"{lines_str:>7}  {viab_str:<12}  {phase:<10}  {moa}"
+            )
+    else:
+        lines.append("No candidates returned (see Confidence / Warnings above).")
+
+    if resp.warnings:
+        lines.append("")
+        lines.append("Warnings:")
+        for warn in resp.warnings:
+            lines.append(f"  ! {warn}")
+
+    lines.append("")
+    lines.append(resp.research_use_only_notice)
+    return "\n".join(lines)
+
+
+def _format_pack_list_table(resp: PackListResponse) -> str:
+    lines = [
+        f"PhenoCel Packs — count={len(resp.packs)} | "
+        f"allow_non_commercial={resp.allow_non_commercial}",
+        "",
+    ]
+    if resp.packs:
+        header = (
+            f"{'Pack ID':<24}  {'Ver':<8}  {'Evidence':<22}  {'License':<17}  "
+            f"{'Perts':>6}  {'Genes':>6}  {'Local':<5}  Upstream License"
+        )
+        lines.append(header)
+        lines.append("-" * len(header))
+        for p in resp.packs:
+            lines.append(
+                f"{p.pack_id[:24]:<24}  {p.version[:8]:<8}  {p.evidence_tier:<22}  "
+                f"{p.license_tier:<17}  {p.n_perturbations:>6}  {p.n_genes:>6}  "
+                f"{('yes' if p.installed_locally else 'no'):<5}  {p.upstream_license[:36]}"
+            )
+    else:
+        lines.append("No packs found (build one with `phenocel pack build` or pull a remote pack).")
+    lines.append("")
+    lines.append(resp.research_use_only_notice)
+    return "\n".join(lines)
+
+
+def _format_explain_v2_table(resp: ExplainMatchResponseV2) -> str:
+    cand = resp.candidate
+    lines = [
+        f"PhenoCel Explanation — {resp.query_label}",
+        f"Candidate: {cand.name} [{cand.perturbation_id}] | mode={resp.mode} | "
+        f"tau={cand.tau_score:.2f} | raw={cand.raw_score:.4f} | "
+        f"confidence={resp.confidence.status}",
+    ]
+    lines.extend(_format_provenance_v2_lines(resp.provenance))
+    if resp.leading_edge_up:
+        lines.append(f"Leading Edge Up:   {', '.join(resp.leading_edge_up[:12])}")
+    if resp.leading_edge_down:
+        lines.append(f"Leading Edge Down: {', '.join(resp.leading_edge_down[:12])}")
+    if resp.functional_pathways:
+        top_pw = ", ".join(
+            f"{p.pathway_name} ({p.score:+.2f})"
+            for p in resp.functional_pathways[:5]
+            if p.score is not None
+        )
+        if top_pw:
+            lines.append(f"Offline Pathways:  {top_pw}")
+    if resp.third_party_privacy_notice:
+        lines.append(f"Privacy Notice: {resp.third_party_privacy_notice}")
+    lines.append("")
+    lines.append(resp.research_use_only_notice)
+    return "\n".join(lines)
+
+
 def _format_simulation_table(resp: SimulationResponse) -> str:
     pred = resp.prediction
     lines: list[str] = [
@@ -459,11 +772,49 @@ def _format_simulation_table(resp: SimulationResponse) -> str:
     return "\n".join(lines)
 
 
-def _format_export_text(resp: ExportReportResponse) -> str:
+def _format_simulation_v2_table(resp: SimulationSummaryResponse) -> str:
+    h = resp.artifact_handle
     lines = [
-        f"Exported HTML Report: {resp.output_path}",
-        f"Title: {resp.title} | Results: {resp.n_results} | Context: {resp.context_id or 'n/a'}",
+        f"PhenoCel v0.2 Simulation — artifact={h.artifact_id} | "
+        f"modality={resp.spec.modality} | pack={resp.spec.pack_id} | "
+        f"measured_genes={h.n_genes_measured}",
     ]
+    lines.extend(_format_provenance_v2_lines(resp.provenance))
+    lines.append(
+        f"Confidence: {resp.confidence.status} | Viability: {resp.viability.severity} | "
+        f"Cache: hits={resp.cache_hits}, misses={resp.cache_misses}"
+    )
+    if h.top_up:
+        lines.append(f"Top Up:   {', '.join(h.top_up[:10])}")
+    if h.top_down:
+        lines.append(f"Top Down: {', '.join(h.top_down[:10])}")
+    if resp.search_summary is not None:
+        lines.append("")
+        lines.append(_format_screening_v2_table(resp.search_summary))
+    else:
+        if resp.warnings:
+            lines.append("")
+            lines.append("Warnings:")
+            for warn in resp.warnings:
+                lines.append(f"  ! {warn}")
+        lines.append("")
+        lines.append(resp.research_use_only_notice)
+    return "\n".join(lines)
+
+
+def _format_export_text(resp: ExportReportResponse | ExportReportResponseV2) -> str:
+    if isinstance(resp, ExportReportResponseV2):
+        lines = [
+            f"Exported HTML Report: {resp.output_path}",
+            f"Title: {resp.title} | Results: {resp.n_results} | "
+            f"Pack: {resp.provenance.pack_id}@{resp.provenance.pack_version}",
+        ]
+    else:
+        lines = [
+            f"Exported HTML Report: {resp.output_path}",
+            f"Title: {resp.title} | Results: {resp.n_results} | "
+            f"Context: {resp.context_id or 'n/a'}",
+        ]
     if resp.warnings:
         for warn in resp.warnings:
             lines.append(f"  ! {warn}")
@@ -477,14 +828,36 @@ def _handle_command_error(exc: Exception) -> NoReturn:
         (
             IndexNotAvailableError,
             IndexIntegrityError,
-            BackendUnavailableError,
-            RemoteHTTPError,
-            OSError,
+            PackNotAvailableError,
+            PackIntegrityError,
         ),
     ):
         _fail(str(exc), code=1)
-    if isinstance(exc, (ValueError, KeyError, ValidationError, ImportError, NotImplementedError)):
+    if isinstance(
+        exc,
+        (
+            PackLicenseError,
+            PackCoverageError,
+            PackError,
+            CoverageError,
+            PermissionError,
+            ValueError,
+            KeyError,
+            ValidationError,
+            ImportError,
+            NotImplementedError,
+        ),
+    ):
         _fail(str(exc), code=2)
+    if isinstance(exc, OSError):
+        _fail(str(exc), code=1)
+    if type(exc).__name__ in (
+        "BackendUnavailableError",
+        "RemoteHTTPError",
+        "PredictorUnavailableError",
+        "PredictorError",
+    ):
+        _fail(str(exc), code=1)
     _fail(f"{type(exc).__name__}: {exc}", code=1)
 
 
@@ -497,7 +870,7 @@ def _handle_command_error(exc: Exception) -> NoReturn:
 def search_cmd(
     gene: Annotated[
         str | None,
-        typer.Option("--gene", "-g", help="HGNC gene symbol for CRISPRi knockdown (k562_aligned)."),
+        typer.Option("--gene", "-g", help="HGNC gene symbol for CRISPRi knockdown."),
     ] = None,
     perturbation_id: Annotated[
         str | None,
@@ -507,10 +880,28 @@ def search_cmd(
             help="Catalog perturbation_id, canonical name, or alias to mimic/reverse.",
         ),
     ] = None,
+    pack: Annotated[
+        str | None,
+        typer.Option("--pack", help="Pack v2 ID (run `phenocel pack list` to inspect)."),
+    ] = None,
+    pack_version: Annotated[
+        str | None,
+        typer.Option("--pack-version", help="Optional explicit Pack v2 version."),
+    ] = None,
+    query_pack: Annotated[
+        str | None,
+        typer.Option("--query-pack", help="Optional source Pack v2 ID for cross-pack queries."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
     context: Annotated[
-        str,
-        typer.Option("--context", "-c", help="Cell context: k562_aligned or tahoe_solid."),
-    ] = "k562_aligned",
+        str | None,
+        typer.Option(
+            "--context", "-c", help="Legacy v0.1 cell context: k562_aligned or tahoe_solid."
+        ),
+    ] = None,
     direction: Annotated[
         str,
         typer.Option("--direction", "-d", help="Connectivity direction: mimic or reverse."),
@@ -520,13 +911,52 @@ def search_cmd(
         typer.Option("--top-k", "-k", help="Maximum number of ranked candidates to return."),
     ] = 25,
     rank_metric: Annotated[
-        str,
-        typer.Option("--rank-metric", help="Primary metric: stage1_xsum|stage1_xcos|stage2_*."),
-    ] = DEFAULT_RANK_METRIC,
+        str | None,
+        typer.Option(
+            "--rank-metric",
+            help="Metric: v2 wxsum|wxcos|xsum|pathway_ulm; v0.1 stage1_xsum|stage2_*.",
+        ),
+    ] = None,
     top_n: Annotated[
-        int,
-        typer.Option("--top-n", help="Top-N signature genes per polarity (100 or 150)."),
-    ] = DEFAULT_TOP_N,
+        int | None,
+        typer.Option("--top-n", help="Top-N signature genes per polarity."),
+    ] = None,
+    cell_line: Annotated[
+        list[str] | None,
+        typer.Option("--cell-line", help="Filter Pack v2 query to cell line(s) (repeatable)."),
+    ] = None,
+    organ_scope: Annotated[
+        str | None,
+        typer.Option("--organ-scope", help="Optional Pack v2 organ scope label."),
+    ] = None,
+    dose_um: Annotated[
+        float | None,
+        typer.Option("--dose-um", help="Optional exact Pack v2 dose filter in uM."),
+    ] = None,
+    indication: Annotated[
+        str,
+        typer.Option("--indication", help="Indication policy: oncology|non_oncology|unspecified."),
+    ] = "unspecified",
+    collapse_by: Annotated[
+        str,
+        typer.Option("--collapse-by", help="Candidate collapse mode: none|murcko|moa."),
+    ] = "none",
+    no_consensus: Annotated[
+        bool,
+        typer.Option("--no-consensus", help="Disable multi-line consensus scoring (Pack v2)."),
+    ] = False,
+    pathway_space: Annotated[
+        bool,
+        typer.Option("--pathway-space", help="Score in offline ULM pathway space (Pack v2)."),
+    ] = False,
+    allow_low_signal: Annotated[
+        bool,
+        typer.Option("--allow-low-signal", help="Return exploratory hits even when abstaining."),
+    ] = False,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Opt in to academic_nc packs."),
+    ] = False,
     max_promiscuity: Annotated[
         float | None,
         typer.Option("--max-promiscuity", help="Optional upper bound on promiscuity_score [0, 1]."),
@@ -537,7 +967,7 @@ def search_cmd(
     ] = None,
     modality: Annotated[
         list[str] | None,
-        typer.Option("--modality", help="Candidate modality filter (default: small_molecule)."),
+        typer.Option("--modality", help="Candidate modality filter (repeatable)."),
     ] = None,
     all_modalities: Annotated[
         bool,
@@ -545,7 +975,7 @@ def search_cmd(
     ] = False,
     exclude_high_toxicity: Annotated[
         bool,
-        typer.Option("--exclude-high-toxicity", help="Exclude candidates with Szalai Z > 3.0."),
+        typer.Option("--exclude-high-toxicity", help="Exclude high-toxicity / pan-cytotoxic hits."),
     ] = False,
     no_strict_sign: Annotated[
         bool,
@@ -553,40 +983,109 @@ def search_cmd(
     ] = False,
     index_root: Annotated[
         Path | None,
-        typer.Option("--index-root", help="Override local PhenoCel index root directory."),
+        typer.Option("--index-root", help="Override legacy v0.1 PhenoCel index root directory."),
     ] = None,
     offline: Annotated[
         bool,
-        typer.Option("--offline", help="Disable network downloads for indices."),
+        typer.Option("--offline", help="Disable network downloads for packs/indices."),
     ] = False,
     output_format: Annotated[
         str,
         typer.Option("--format", "-f", help="Output format: table or json."),
     ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
 ) -> None:
     """Mode A: Discover small-molecule phenocopies or antagonists of a CRISPR/drug query."""
     try:
-        fmt = _parse_output_format(output_format, allowed=("table", "json"))
-        ctx = _parse_context(context)
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+        route, target_id = _resolve_cli_route(
+            pack=pack,
+            context=context,
+            index_root=index_root,
+            pack_root=pack_root,
+            default_legacy_context="k562_aligned",
+        )
         dir_val = _parse_direction(direction)
-        metric_val = _parse_rank_metric(rank_metric)
-        mods = _parse_modalities(modality, all_modalities=all_modalities)
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    if route == "v2":
+        try:
+            metric_v2 = _parse_rank_metric_v2(rank_metric)
+            ind_val = _parse_indication(indication)
+            collapse_val = _parse_collapse_by(collapse_by)
+            mods_v2 = _parse_modalities(modality, all_modalities=all_modalities)
+            cell_lines_val = _split_str_args(cell_line)
+        except ValueError as exc:
+            _fail(str(exc), code=2)
+
+        with _build_sdk(
+            pack_root=pack_root,
+            offline=offline,
+            allow_non_commercial=allow_non_commercial,
+        ) as client:
+            try:
+                resp_v2 = client.search(
+                    pack=target_id,
+                    version=pack_version,
+                    gene=gene,
+                    perturbation_id=perturbation_id,
+                    query_pack=query_pack,
+                    direction=dir_val,
+                    rank_metric=metric_v2,
+                    use_multiline_consensus=not no_consensus,
+                    use_pathway_space=pathway_space,
+                    strict_sign=not no_strict_sign,
+                    top_k=top_k,
+                    top_n=top_n,
+                    cell_lines=cell_lines_val,
+                    organ_scope=organ_scope,
+                    dose_um=dose_um,
+                    modalities=mods_v2,
+                    clinical_phases=clinical_phase,
+                    max_promiscuity=max_promiscuity,
+                    indication=ind_val,
+                    exclude_pan_cytotoxic=True if exclude_high_toxicity else None,
+                    collapse_by=collapse_val,
+                    allow_low_signal=allow_low_signal,
+                    allow_non_commercial=allow_non_commercial,
+                )
+            except Exception as exc:
+                _handle_command_error(exc)
+
+        if fmt == "json":
+            typer.echo(resp_v2.model_dump_json(indent=2))
+        else:
+            typer.echo(_format_screening_v2_table(resp_v2))
+        return
+
+    # Legacy v0.1 route
+    try:
+        ctx = _parse_context(target_id)
+        metric_v01 = _parse_rank_metric_v01(rank_metric)
+        mods_v01 = _parse_modalities(
+            modality, all_modalities=all_modalities, default_if_none=["small_molecule"]
+        )
+        eff_top_n = DEFAULT_TOP_N if top_n is None else top_n
     except ValueError as exc:
         _fail(str(exc), code=2)
 
     svc = _build_service(index_root=index_root, offline=offline)
     try:
-        resp = svc.search_phenocopies(
+        resp_v01 = svc.search_phenocopies(
             gene_symbol=gene,
             perturbation_id=perturbation_id,
             context_id=ctx,
             direction=dir_val,
             top_k=top_k,
-            rank_metric=metric_val,
-            top_n=top_n,
+            rank_metric=metric_v01,
+            top_n=eff_top_n,
             strict_sign=not no_strict_sign,
             max_promiscuity=max_promiscuity,
-            modalities=mods,
+            modalities=mods_v01,
             clinical_phases=clinical_phase,
             exclude_high_toxicity=exclude_high_toxicity,
         )
@@ -596,9 +1095,9 @@ def search_cmd(
         svc.close()
 
     if fmt == "json":
-        typer.echo(resp.model_dump_json(indent=2))
+        typer.echo(resp_v01.model_dump_json(indent=2))
     else:
-        typer.echo(_format_screening_table(resp))
+        typer.echo(_format_screening_table(resp_v01))
 
 
 # ----------------------------------------------------------------------
@@ -625,13 +1124,27 @@ def reverse_cmd(
         typer.Option(
             "--signature-file",
             "-s",
-            help="Path to JSON (up_genes/down_genes or lfc_map) or TSV/CSV (gene, lfc) signature.",
+            help="Path to JSON, DESeq2/edgeR/limma/scanpy/cell-eval2 TSV/CSV/Parquet signature.",
         ),
     ] = None,
+    pack: Annotated[
+        str | None,
+        typer.Option("--pack", help="Pack v2 ID (run `phenocel pack list` to inspect)."),
+    ] = None,
+    pack_version: Annotated[
+        str | None,
+        typer.Option("--pack-version", help="Optional explicit Pack v2 version."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
     context: Annotated[
-        str,
-        typer.Option("--context", "-c", help="Cell context: tahoe_solid or k562_aligned."),
-    ] = "tahoe_solid",
+        str | None,
+        typer.Option(
+            "--context", "-c", help="Legacy v0.1 cell context: tahoe_solid or k562_aligned."
+        ),
+    ] = None,
     direction: Annotated[
         str,
         typer.Option("--direction", "-d", help="Connectivity direction: reverse or mimic."),
@@ -641,13 +1154,52 @@ def reverse_cmd(
         typer.Option("--top-k", "-k", help="Maximum number of ranked candidates to return."),
     ] = 25,
     rank_metric: Annotated[
-        str,
-        typer.Option("--rank-metric", help="Primary metric: stage1_xsum|stage1_xcos|stage2_*."),
-    ] = DEFAULT_RANK_METRIC,
+        str | None,
+        typer.Option(
+            "--rank-metric",
+            help="Metric: v2 wxsum|wxcos|xsum|pathway_ulm; v0.1 stage1_xsum|stage2_*.",
+        ),
+    ] = None,
     top_n: Annotated[
-        int,
-        typer.Option("--top-n", help="Top-N signature genes per polarity (100 or 150)."),
-    ] = DEFAULT_TOP_N,
+        int | None,
+        typer.Option("--top-n", help="Top-N signature genes per polarity."),
+    ] = None,
+    cell_line: Annotated[
+        list[str] | None,
+        typer.Option("--cell-line", help="Filter Pack v2 query to cell line(s) (repeatable)."),
+    ] = None,
+    organ_scope: Annotated[
+        str | None,
+        typer.Option("--organ-scope", help="Optional Pack v2 organ scope label."),
+    ] = None,
+    dose_um: Annotated[
+        float | None,
+        typer.Option("--dose-um", help="Optional exact Pack v2 dose filter in uM."),
+    ] = None,
+    indication: Annotated[
+        str,
+        typer.Option("--indication", help="Indication policy: oncology|non_oncology|unspecified."),
+    ] = "unspecified",
+    collapse_by: Annotated[
+        str,
+        typer.Option("--collapse-by", help="Candidate collapse mode: none|murcko|moa."),
+    ] = "none",
+    no_consensus: Annotated[
+        bool,
+        typer.Option("--no-consensus", help="Disable multi-line consensus scoring (Pack v2)."),
+    ] = False,
+    pathway_space: Annotated[
+        bool,
+        typer.Option("--pathway-space", help="Score in offline ULM pathway space (Pack v2)."),
+    ] = False,
+    allow_low_signal: Annotated[
+        bool,
+        typer.Option("--allow-low-signal", help="Return exploratory hits even when abstaining."),
+    ] = False,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Opt in to academic_nc packs."),
+    ] = False,
     max_promiscuity: Annotated[
         float | None,
         typer.Option("--max-promiscuity", help="Optional upper bound on promiscuity_score [0, 1]."),
@@ -658,7 +1210,7 @@ def reverse_cmd(
     ] = None,
     modality: Annotated[
         list[str] | None,
-        typer.Option("--modality", help="Candidate modality filter (default: small_molecule)."),
+        typer.Option("--modality", help="Candidate modality filter (repeatable)."),
     ] = None,
     all_modalities: Annotated[
         bool,
@@ -666,7 +1218,7 @@ def reverse_cmd(
     ] = False,
     exclude_high_toxicity: Annotated[
         bool,
-        typer.Option("--exclude-high-toxicity", help="Exclude candidates with Szalai Z > 3.0."),
+        typer.Option("--exclude-high-toxicity", help="Exclude high-toxicity / pan-cytotoxic hits."),
     ] = False,
     no_strict_sign: Annotated[
         bool,
@@ -674,29 +1226,97 @@ def reverse_cmd(
     ] = False,
     index_root: Annotated[
         Path | None,
-        typer.Option("--index-root", help="Override local PhenoCel index root directory."),
+        typer.Option("--index-root", help="Override legacy v0.1 PhenoCel index root directory."),
     ] = None,
     offline: Annotated[
         bool,
-        typer.Option("--offline", help="Disable network downloads for indices."),
+        typer.Option("--offline", help="Disable network downloads for packs/indices."),
     ] = False,
     output_format: Annotated[
         str,
         typer.Option("--format", "-f", help="Output format: table or json."),
     ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
 ) -> None:
     """Mode B: Screen compounds that reverse (tau < 0) an external disease signature."""
     try:
-        fmt = _parse_output_format(output_format, allowed=("table", "json"))
-        ctx = _parse_context(context)
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+        route, target_id = _resolve_cli_route(
+            pack=pack,
+            context=context,
+            index_root=index_root,
+            pack_root=pack_root,
+            default_legacy_context="tahoe_solid",
+        )
         dir_val = _parse_direction(direction)
-        metric_val = _parse_rank_metric(rank_metric)
-        mods = _parse_modalities(modality, all_modalities=all_modalities)
-
         up_genes_arg = _split_gene_args(up)
         down_genes_arg = _split_gene_args(down)
         if signature_file is not None and (up_genes_arg or down_genes_arg):
             raise ValueError("Provide either --signature-file OR --up/--down, not both.")
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    if route == "v2":
+        try:
+            metric_v2 = _parse_rank_metric_v2(rank_metric)
+            ind_val = _parse_indication(indication)
+            collapse_val = _parse_collapse_by(collapse_by)
+            mods_v2 = _parse_modalities(modality, all_modalities=all_modalities)
+            cell_lines_val = _split_str_args(cell_line)
+        except ValueError as exc:
+            _fail(str(exc), code=2)
+
+        with _build_sdk(
+            pack_root=pack_root,
+            offline=offline,
+            allow_non_commercial=allow_non_commercial,
+        ) as client:
+            try:
+                resp_v2 = client.reverse(
+                    signature=signature_file,
+                    pack=target_id,
+                    version=pack_version,
+                    up_genes=up_genes_arg if (up_genes_arg or down_genes_arg) else None,
+                    down_genes=down_genes_arg if (up_genes_arg or down_genes_arg) else None,
+                    direction=dir_val,
+                    rank_metric=metric_v2,
+                    use_multiline_consensus=not no_consensus,
+                    use_pathway_space=pathway_space,
+                    strict_sign=not no_strict_sign,
+                    top_k=top_k,
+                    top_n=top_n,
+                    cell_lines=cell_lines_val,
+                    organ_scope=organ_scope,
+                    dose_um=dose_um,
+                    modalities=mods_v2,
+                    clinical_phases=clinical_phase,
+                    max_promiscuity=max_promiscuity,
+                    indication=ind_val,
+                    exclude_pan_cytotoxic=True if exclude_high_toxicity else None,
+                    collapse_by=collapse_val,
+                    allow_low_signal=allow_low_signal,
+                    allow_non_commercial=allow_non_commercial,
+                )
+            except Exception as exc:
+                _handle_command_error(exc)
+
+        if fmt == "json":
+            typer.echo(resp_v2.model_dump_json(indent=2))
+        else:
+            typer.echo(_format_screening_v2_table(resp_v2))
+        return
+
+    # Legacy v0.1 route
+    try:
+        ctx = _parse_context(target_id)
+        metric_v01 = _parse_rank_metric_v01(rank_metric)
+        mods_v01 = _parse_modalities(
+            modality, all_modalities=all_modalities, default_if_none=["small_molecule"]
+        )
+        eff_top_n = DEFAULT_TOP_N if top_n is None else top_n
 
         file_up: list[str] | None = None
         file_down: list[str] | None = None
@@ -713,18 +1333,18 @@ def reverse_cmd(
 
     svc = _build_service(index_root=index_root, offline=offline)
     try:
-        resp = svc.reverse_disease_signature(
+        resp_v01 = svc.reverse_disease_signature(
             up_genes=file_up,
             down_genes=file_down,
             lfc_map=lfc_map,
             context_id=ctx,
             direction=dir_val,
             top_k=top_k,
-            rank_metric=metric_val,
-            top_n=top_n,
+            rank_metric=metric_v01,
+            top_n=eff_top_n,
             strict_sign=not no_strict_sign,
             max_promiscuity=max_promiscuity,
-            modalities=mods,
+            modalities=mods_v01,
             clinical_phases=clinical_phase,
             exclude_high_toxicity=exclude_high_toxicity,
         )
@@ -734,9 +1354,9 @@ def reverse_cmd(
         svc.close()
 
     if fmt == "json":
-        typer.echo(resp.model_dump_json(indent=2))
+        typer.echo(resp_v01.model_dump_json(indent=2))
     else:
-        typer.echo(_format_screening_table(resp))
+        typer.echo(_format_screening_table(resp_v01))
 
 
 # ----------------------------------------------------------------------
@@ -758,17 +1378,55 @@ def target_cmd(
         str,
         typer.Option("--direction", "-d", help="Desired modulation direction: up or down."),
     ] = "down",
+    pack: Annotated[
+        str | None,
+        typer.Option("--pack", help="Pack v2 ID (run `phenocel pack list` to inspect)."),
+    ] = None,
+    pack_version: Annotated[
+        str | None,
+        typer.Option("--pack-version", help="Optional explicit Pack v2 version."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
     context: Annotated[
-        str,
-        typer.Option("--context", "-c", help="Cell context: tahoe_solid or k562_aligned."),
-    ] = "tahoe_solid",
+        str | None,
+        typer.Option(
+            "--context", "-c", help="Legacy v0.1 cell context: tahoe_solid or k562_aligned."
+        ),
+    ] = None,
     top_k: Annotated[
         int,
         typer.Option("--top-k", "-k", help="Maximum number of ranked candidates to return."),
     ] = 25,
+    delta_min: Annotated[
+        float,
+        typer.Option("--delta-min", help="Minimum target modulation magnitude (Pack v2 Mode C)."),
+    ] = DEFAULT_MODE_C_DELTA_MIN,
+    dose_um: Annotated[
+        float | None,
+        typer.Option("--dose-um", help="Optional exact Pack v2 dose filter in uM."),
+    ] = None,
+    indication: Annotated[
+        str,
+        typer.Option("--indication", help="Indication policy: oncology|non_oncology|unspecified."),
+    ] = "unspecified",
+    collapse_by: Annotated[
+        str,
+        typer.Option("--collapse-by", help="Candidate collapse mode: none|murcko|moa."),
+    ] = "none",
+    allow_low_signal: Annotated[
+        bool,
+        typer.Option("--allow-low-signal", help="Return exploratory hits even when abstaining."),
+    ] = False,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Opt in to academic_nc packs."),
+    ] = False,
     min_specificity: Annotated[
         float | None,
-        typer.Option("--min-specificity", help="Optional minimum target_specificity_score."),
+        typer.Option("--min-specificity", help="Optional minimum specificity (legacy v0.1)."),
     ] = None,
     max_promiscuity: Annotated[
         float | None,
@@ -788,41 +1446,101 @@ def target_cmd(
     ] = False,
     exclude_high_toxicity: Annotated[
         bool,
-        typer.Option("--exclude-high-toxicity", help="Exclude candidates with Szalai Z > 3.0."),
+        typer.Option("--exclude-high-toxicity", help="Exclude high-toxicity / pan-cytotoxic hits."),
     ] = False,
     no_strict_sign: Annotated[
         bool,
-        typer.Option("--no-strict-sign", help="Allow non-positive target specificity in output."),
+        typer.Option("--no-strict-sign", help="Allow non-positive specificity (legacy v0.1)."),
     ] = False,
     controls_sample: Annotated[
         Path | None,
         typer.Option(
             "--controls-sample",
-            help="Optional local controls_sample.json path for basal expression statistics.",
+            help="Optional local controls_sample.json path (legacy v0.1).",
         ),
     ] = None,
     index_root: Annotated[
         Path | None,
-        typer.Option("--index-root", help="Override local PhenoCel index root directory."),
+        typer.Option("--index-root", help="Override legacy v0.1 PhenoCel index root directory."),
     ] = None,
     offline: Annotated[
         bool,
-        typer.Option("--offline", help="Disable network downloads for indices."),
+        typer.Option("--offline", help="Disable network downloads for packs/indices."),
     ] = False,
     output_format: Annotated[
         str,
         typer.Option("--format", "-f", help="Output format: table or json."),
     ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
 ) -> None:
-    """Mode C: Find compounds modulating target gene(s) with off-target L2 specificity control."""
+    """Mode C: Find compounds modulating target gene(s) with off-target specificity control."""
     try:
-        fmt = _parse_output_format(output_format, allowed=("table", "json"))
-        ctx = _parse_context(context)
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+        route, target_id = _resolve_cli_route(
+            pack=pack,
+            context=context,
+            index_root=index_root,
+            pack_root=pack_root,
+            default_legacy_context="tahoe_solid",
+        )
         dir_val = _parse_target_direction(direction)
-        mods = _parse_modalities(modality, all_modalities=all_modalities)
         genes = _split_gene_args(gene)
         if not genes:
             raise ValueError("Provide at least one target gene via --gene.")
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    if route == "v2":
+        try:
+            ind_val = _parse_indication(indication)
+            collapse_val = _parse_collapse_by(collapse_by)
+            mods_v2 = _parse_modalities(
+                modality, all_modalities=all_modalities, default_if_none=["small_molecule"]
+            )
+        except ValueError as exc:
+            _fail(str(exc), code=2)
+
+        with _build_sdk(
+            pack_root=pack_root,
+            offline=offline,
+            allow_non_commercial=allow_non_commercial,
+        ) as client:
+            try:
+                resp_v2 = client.target(
+                    genes,
+                    pack=target_id,
+                    version=pack_version,
+                    direction=dir_val,
+                    delta_min=delta_min,
+                    top_k=top_k,
+                    dose_um=dose_um,
+                    modalities=mods_v2,
+                    clinical_phases=clinical_phase,
+                    max_promiscuity=max_promiscuity,
+                    indication=ind_val,
+                    exclude_pan_cytotoxic=True if exclude_high_toxicity else None,
+                    collapse_by=collapse_val,
+                    allow_low_signal=allow_low_signal,
+                    allow_non_commercial=allow_non_commercial,
+                )
+            except Exception as exc:
+                _handle_command_error(exc)
+
+        if fmt == "json":
+            typer.echo(resp_v2.model_dump_json(indent=2))
+        else:
+            typer.echo(_format_screening_v2_table(resp_v2))
+        return
+
+    # Legacy v0.1 route
+    try:
+        ctx = _parse_context(target_id)
+        mods_v01 = _parse_modalities(
+            modality, all_modalities=all_modalities, default_if_none=["small_molecule"]
+        )
     except ValueError as exc:
         _fail(str(exc), code=2)
 
@@ -832,7 +1550,7 @@ def target_cmd(
         controls_sample=controls_sample,
     )
     try:
-        resp = svc.find_target_modulators(
+        resp_v01 = svc.find_target_modulators(
             genes,
             direction=dir_val,
             context_id=ctx,
@@ -840,7 +1558,7 @@ def target_cmd(
             strict_sign=not no_strict_sign,
             min_specificity=min_specificity,
             max_promiscuity=max_promiscuity,
-            modalities=mods,
+            modalities=mods_v01,
             clinical_phases=clinical_phase,
             exclude_high_toxicity=exclude_high_toxicity,
         )
@@ -850,13 +1568,213 @@ def target_cmd(
         svc.close()
 
     if fmt == "json":
-        typer.echo(resp.model_dump_json(indent=2))
+        typer.echo(resp_v01.model_dump_json(indent=2))
     else:
-        typer.echo(_format_screening_table(resp))
+        typer.echo(_format_screening_table(resp_v01))
 
 
 # ----------------------------------------------------------------------
-# Root Command 4: simulate (Forward Simulation)
+# Root Command 4: explain (O(1) Modes A/B/C Explanation, Air-Gapped Default)
+# ----------------------------------------------------------------------
+
+
+@app.command("explain")
+def explain_cmd(
+    pack: Annotated[
+        str,
+        typer.Option("--pack", help="Pack v2 ID (required; zero silent substitution)."),
+    ],
+    candidate_id: Annotated[
+        str,
+        typer.Option("--candidate-id", help="Candidate perturbation_id to explain in O(1)."),
+    ],
+    gene: Annotated[
+        str | None,
+        typer.Option("--gene", "-g", help="Mode A query CRISPR gene symbol."),
+    ] = None,
+    perturbation_id: Annotated[
+        str | None,
+        typer.Option("--perturbation-id", "-p", help="Mode A query perturbation_id."),
+    ] = None,
+    up: Annotated[
+        list[str] | None,
+        typer.Option("--up", help="Mode B up-regulated genes (repeatable or comma-separated)."),
+    ] = None,
+    down: Annotated[
+        list[str] | None,
+        typer.Option("--down", help="Mode B down-regulated genes (repeatable or comma-separated)."),
+    ] = None,
+    signature_file: Annotated[
+        Path | None,
+        typer.Option("--signature-file", "-s", help="Mode B signature file (JSON/TSV/CSV)."),
+    ] = None,
+    target_gene: Annotated[
+        list[str] | None,
+        typer.Option("--target-gene", help="Mode C target gene(s) (repeatable/comma-separated)."),
+    ] = None,
+    target_direction: Annotated[
+        str,
+        typer.Option("--target-direction", help="Mode C target direction: up or down."),
+    ] = "down",
+    direction: Annotated[
+        str | None,
+        typer.Option("--direction", "-d", help="Mode A/B direction: mimic or reverse."),
+    ] = None,
+    rank_metric: Annotated[
+        str,
+        typer.Option("--rank-metric", help="Pack v2 metric: wxsum|wxcos|xsum|pathway_ulm."),
+    ] = "wxsum",
+    cell_line: Annotated[
+        list[str] | None,
+        typer.Option("--cell-line", help="Optional cell line(s) filter."),
+    ] = None,
+    organ_scope: Annotated[
+        str | None,
+        typer.Option("--organ-scope", help="Optional organ scope label."),
+    ] = None,
+    indication: Annotated[
+        str,
+        typer.Option("--indication", help="Indication policy: oncology|non_oncology|unspecified."),
+    ] = "unspecified",
+    no_consensus: Annotated[
+        bool,
+        typer.Option("--no-consensus", help="Disable multi-line consensus scoring."),
+    ] = False,
+    pathway_space: Annotated[
+        bool,
+        typer.Option("--pathway-space", help="Explain in offline ULM pathway space."),
+    ] = False,
+    enrichment: Annotated[
+        str,
+        typer.Option(
+            "--enrichment",
+            help="Enrichment provider: offline (default) | enrichr | gprofiler | none.",
+        ),
+    ] = "offline",
+    include_literature: Annotated[
+        bool,
+        typer.Option("--include-literature", help="Opt in to Europe PMC literature co-mentions."),
+    ] = False,
+    enrichr_library: Annotated[
+        str,
+        typer.Option("--enrichr-library", help="Enrichr library name when --enrichment enrichr."),
+    ] = "MSigDB_Hallmark_2020",
+    enrichment_top_n: Annotated[
+        int,
+        typer.Option("--enrichment-top-n", help="Top external enrichment terms to return."),
+    ] = 10,
+    literature_page_size: Annotated[
+        int,
+        typer.Option("--literature-page-size", help="Max Europe PMC literature hits."),
+    ] = 5,
+    pack_version: Annotated[
+        str | None,
+        typer.Option("--pack-version", help="Optional explicit Pack v2 version."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Opt in to academic_nc packs."),
+    ] = False,
+    offline: Annotated[
+        bool,
+        typer.Option("--offline", help="Disable network downloads/calls."),
+    ] = False,
+    output_format: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Output format: table or json."),
+    ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
+) -> None:
+    """O(1) biological explanation for a single candidate across Modes A, B, and C."""
+    try:
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+        metric_v2 = _parse_rank_metric_v2(rank_metric)
+        ind_val = _parse_indication(indication)
+        tdir_val = _parse_target_direction(target_direction)
+        dir_val: Direction | None = _parse_direction(direction) if direction is not None else None
+        cell_lines_val = _split_str_args(cell_line)
+        target_genes_arg = _split_gene_args(target_gene) or None
+        up_genes_arg = _split_gene_args(up)
+        down_genes_arg = _split_gene_args(down)
+
+        file_up: list[str] | None = None
+        file_down: list[str] | None = None
+        lfc_map: dict[str, float] | None = None
+        if signature_file is not None:
+            if up_genes_arg or down_genes_arg:
+                raise ValueError("Provide either --signature-file OR --up/--down, not both.")
+            if signature_file.suffix.lower() == ".json":
+                file_up, file_down, lfc_map = _load_signature_file(signature_file)
+            else:
+                from phenocel.ids import get_default_id_bridge
+                from phenocel.io import load_signature_from_table
+
+                loaded_sig = load_signature_from_table(
+                    signature_file,
+                    bridge=get_default_id_bridge(),
+                )
+                if loaded_sig.is_quantitative and loaded_sig.lfc:
+                    lfc_map = dict(loaded_sig.lfc)
+                else:
+                    file_up = list(loaded_sig.up_genes)
+                    file_down = list(loaded_sig.down_genes)
+        elif up_genes_arg or down_genes_arg:
+            file_up = up_genes_arg
+            file_down = down_genes_arg
+    except FileNotFoundError as exc:
+        _fail(str(exc), code=1)
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    with _build_sdk(
+        pack_root=pack_root,
+        offline=offline,
+        allow_non_commercial=allow_non_commercial,
+    ) as client:
+        try:
+            resp = client.explain(
+                candidate_id=candidate_id,
+                pack=pack,
+                version=pack_version,
+                gene=gene,
+                perturbation_id=perturbation_id,
+                up_genes=file_up,
+                down_genes=file_down,
+                lfc_map=lfc_map,
+                target_genes=target_genes_arg,
+                target_direction=tdir_val,
+                direction=dir_val,
+                rank_metric=metric_v2,
+                use_multiline_consensus=not no_consensus,
+                use_pathway_space=pathway_space,
+                cell_lines=cell_lines_val,
+                organ_scope=organ_scope,
+                indication=ind_val,
+                allow_non_commercial=allow_non_commercial,
+                enrichment_provider=enrichment,
+                include_literature=include_literature,
+                enrichr_library=enrichr_library,
+                enrichment_top_n=enrichment_top_n,
+                literature_page_size=literature_page_size,
+            )
+        except Exception as exc:
+            _handle_command_error(exc)
+
+    if fmt == "json":
+        typer.echo(resp.model_dump_json(indent=2))
+    else:
+        typer.echo(_format_explain_v2_table(resp))
+
+
+# ----------------------------------------------------------------------
+# Root Command 5: simulate (Forward Simulation — v0.2 Pack + Legacy v0.1)
 # ----------------------------------------------------------------------
 
 
@@ -870,10 +1788,40 @@ def simulate_cmd(
             help="Perturbation modality: small_molecule|crispr_knockdown|cytokine|clinical.",
         ),
     ] = "small_molecule",
-    context: Annotated[
+    pack: Annotated[
+        str | None,
+        typer.Option("--pack", help="Pack v2 target pack_id for Layer 2/3 simulation."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
+    predictor_id: Annotated[
         str,
-        typer.Option("--context", "-c", help="Cell context: tahoe_solid or k562_aligned."),
-    ] = "tahoe_solid",
+        typer.Option("--predictor", help="Layer 2/3 predictor plugin ID (default: cellgemma-e4b)."),
+    ] = "cellgemma-e4b",
+    cell_line: Annotated[
+        str | None,
+        typer.Option("--cell-line", help="Optional cell line for Pack v2 simulation."),
+    ] = None,
+    search_pack: Annotated[
+        str | None,
+        typer.Option("--search-pack", help="Optional Pack v2 ID to search the simulated profile."),
+    ] = None,
+    indication: Annotated[
+        str,
+        typer.Option("--indication", help="Indication policy: oncology|non_oncology|unspecified."),
+    ] = "unspecified",
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Opt in to academic_nc packs/predictors."),
+    ] = False,
+    context: Annotated[
+        str | None,
+        typer.Option(
+            "--context", "-c", help="Legacy v0.1 cell context: tahoe_solid or k562_aligned."
+        ),
+    ] = None,
     decoder: Annotated[
         str | None,
         typer.Option("--decoder", help="Stage 2 decoder name (defaults to tahoe or k562)."),
@@ -902,7 +1850,7 @@ def simulate_cmd(
         Path | None,
         typer.Option(
             "--spec-file",
-            help="Optional JSON file with a complete PerturbationSpec (supports combinatorial).",
+            help="Optional JSON file with a complete PerturbationSpec or PerturbationSpecV2.",
         ),
     ] = None,
     n_repeats: Annotated[
@@ -923,19 +1871,19 @@ def simulate_cmd(
     ] = None,
     search_index: Annotated[
         bool,
-        typer.Option("--search-index", help="Search the simulated profile against the index."),
+        typer.Option("--search-index", help="Search the simulated profile (legacy v0.1)."),
     ] = False,
     search_direction: Annotated[
         str,
-        typer.Option("--search-direction", help="Index search direction: mimic or reverse."),
+        typer.Option("--search-direction", help="Search direction: mimic or reverse."),
     ] = "mimic",
     top_k: Annotated[
         int,
-        typer.Option("--top-k", "-k", help="Top-K index matches when --search-index is set."),
+        typer.Option("--top-k", "-k", help="Top-K matches when searching the simulated profile."),
     ] = 25,
     no_cache: Annotated[
         bool,
-        typer.Option("--no-cache", help="Bypass the local SQLite Stage 1 inference cache."),
+        typer.Option("--no-cache", help="Bypass local Stage 1 inference cache."),
     ] = False,
     assets_dir: Annotated[
         Path | None,
@@ -945,29 +1893,125 @@ def simulate_cmd(
     ] = None,
     index_root: Annotated[
         Path | None,
-        typer.Option("--index-root", help="Override local PhenoCel index root directory."),
+        typer.Option("--index-root", help="Override legacy v0.1 PhenoCel index root directory."),
     ] = None,
     offline: Annotated[
         bool,
-        typer.Option("--offline", help="Disable network downloads for assets and indices."),
+        typer.Option("--offline", help="Disable network downloads for assets/packs/indices."),
     ] = False,
     output_format: Annotated[
         str,
         typer.Option("--format", "-f", help="Output format: table or json."),
     ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
 ) -> None:
-    """Run Stage 1 + Stage 2 forward simulation (requires Remote HTTP or local GPU backend)."""
+    """Run forward perturbation simulation (Pack v2 predictor plugin or legacy v0.1 backend)."""
     try:
-        fmt = _parse_output_format(output_format, allowed=("table", "json"))
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
         search_dir = _parse_direction(search_direction)
+    except ValueError as exc:
+        _fail(str(exc), code=2)
 
-        if spec_file is not None:
+    if pack is not None and (context is not None or index_root is not None):
+        _fail(
+            "Provide either --pack <pack_id> (v0.2, with --pack-root) OR "
+            "--context/--index-root (legacy v0.1), not both.",
+            code=2,
+        )
+    if pack is None and (context is not None or index_root is not None) and pack_root is not None:
+        _fail(
+            "Cannot combine --pack-root (v0.2) with legacy --context/--index-root; "
+            "pass --pack <pack_id> instead.",
+            code=2,
+        )
+
+    # Detect Pack v2 simulation route: explicit --pack OR spec_file with pack_id.
+    is_v2 = pack is not None
+    raw_spec_data: Any = None
+    if spec_file is not None:
+        try:
             if not spec_file.is_file():
                 raise FileNotFoundError(f"Spec file not found: {spec_file}")
-            raw_spec = json.loads(spec_file.read_text(encoding="utf-8"))
-            spec = PerturbationSpec.model_validate(raw_spec)
+            raw_spec_data = json.loads(spec_file.read_text(encoding="utf-8"))
+            if isinstance(raw_spec_data, dict) and "pack_id" in raw_spec_data:
+                is_v2 = True
+        except FileNotFoundError as exc:
+            _fail(str(exc), code=1)
+        except (ValueError, json.JSONDecodeError) as exc:
+            _fail(str(exc), code=2)
+
+    if is_v2:
+        try:
+            ind_val = _parse_indication(indication)
+            if raw_spec_data is not None:
+                spec_v2 = PerturbationSpecV2.model_validate(raw_spec_data)
+            else:
+                assert pack is not None
+                cleaned_mod = modality.strip()
+                if cleaned_mod not in _VALID_MODALITIES:
+                    raise ValueError(
+                        f"Unsupported modality {modality!r}; expected one of "
+                        f"{sorted(_VALID_MODALITIES)}"
+                    )
+                spec_v2 = PerturbationSpecV2(
+                    modality=cast(Modality, cleaned_mod),
+                    pack_id=pack.strip(),
+                    cell_line=cell_line,
+                    decoder_name=decoder,
+                    drug_name=drug_name,
+                    smiles=smiles,
+                    concentration_um=concentration_um,
+                    gene_symbol=gene,
+                    treatment_name=treatment_name,
+                )
+        except (ValueError, ValidationError) as exc:
+            _fail(str(exc), code=2)
+
+        with _build_sdk(
+            pack_root=pack_root,
+            offline=offline,
+            allow_non_commercial=allow_non_commercial,
+        ) as client:
+            try:
+                resp_v2 = client.simulate(
+                    spec_v2,
+                    predictor_id=predictor_id,
+                    indication=ind_val,
+                    use_cache=not no_cache,
+                    n_repeats=n_repeats,
+                    temperature=temperature,
+                    max_new_tokens=max_new_tokens,
+                    seed=seed,
+                    allow_non_commercial=allow_non_commercial,
+                    search_pack=search_pack,
+                    search_direction=search_dir,
+                    top_k=top_k,
+                )
+            except Exception as exc:
+                _handle_command_error(exc)
+
+        if fmt == "json":
+            typer.echo(resp_v2.model_dump_json(indent=2))
         else:
-            ctx = _parse_context(context)
+            typer.echo(_format_simulation_v2_table(resp_v2))
+        return
+
+    # Legacy v0.1 route (requires --context, --index-root, or v0.1 --spec-file).
+    if context is None and index_root is None and raw_spec_data is None:
+        _fail(
+            "No pack or context specified (zero silent substitution). Pass --pack <pack_id> "
+            "(run `phenocel pack list`) or --context <context_id> for legacy v0.1.",
+            code=2,
+        )
+
+    try:
+        if raw_spec_data is not None:
+            spec = PerturbationSpec.model_validate(raw_spec_data)
+        else:
+            ctx = _parse_context(context if context is not None else "tahoe_solid")
             cleaned_mod = modality.strip()
             if cleaned_mod not in _VALID_MODALITIES:
                 raise ValueError(
@@ -998,9 +2042,7 @@ def simulate_cmd(
                 gene_symbol=gene,
                 treatment_name=treatment_name,
             )
-    except FileNotFoundError as exc:
-        _fail(str(exc), code=1)
-    except (ValueError, ValidationError, json.JSONDecodeError) as exc:
+    except (ValueError, ValidationError) as exc:
         _fail(str(exc), code=2)
 
     svc = _build_service(index_root=index_root, offline=offline, assets_dir=assets_dir)
@@ -1022,18 +2064,18 @@ def simulate_cmd(
             await svc.aclose()
 
     try:
-        resp = asyncio.run(_run())
+        resp_v01 = asyncio.run(_run())
     except Exception as exc:
         _handle_command_error(exc)
 
     if fmt == "json":
-        typer.echo(resp.model_dump_json(indent=2))
+        typer.echo(resp_v01.model_dump_json(indent=2))
     else:
-        typer.echo(_format_simulation_table(resp))
+        typer.echo(_format_simulation_table(resp_v01))
 
 
 # ----------------------------------------------------------------------
-# Root Command 5: serve-mcp (FastMCP Server)
+# Root Command 6: serve-mcp (FastMCP Server)
 # ----------------------------------------------------------------------
 
 
@@ -1101,8 +2143,25 @@ def serve_mcp_cmd(
 
 
 # ----------------------------------------------------------------------
-# Root Command 6: export-report (HTML Report Export)
+# Root Command 7: export-report (HTML Report Export — v0.2 + Legacy v0.1)
 # ----------------------------------------------------------------------
+
+
+def _is_v2_report_payload(raw_payload: Any) -> bool:
+    if not isinstance(raw_payload, dict):
+        return False
+    prov = raw_payload.get("provenance")
+    return isinstance(prov, dict) and "pack_id" in prov and "evidence_tier" in prov
+
+
+def _parse_v2_report_payload(
+    raw_payload: dict[str, Any],
+) -> ScreeningResponseV2 | SimulationSummaryResponse | ExplainMatchResponseV2:
+    if "artifact_handle" in raw_payload:
+        return SimulationSummaryResponse.model_validate(raw_payload)
+    if "candidate" in raw_payload and "query_label" in raw_payload:
+        return ExplainMatchResponseV2.model_validate(raw_payload)
+    return ScreeningResponseV2.model_validate(raw_payload)
 
 
 @app.command("export-report")
@@ -1112,7 +2171,10 @@ def export_report_cmd(
         typer.Option(
             "--input",
             "-i",
-            help="Path to a JSON file emitted by `phenocel search|reverse|target|simulate`.",
+            help=(
+                "Path to a JSON file emitted by "
+                "`phenocel search|reverse|target|explain|simulate`."
+            ),
         ),
     ],
     output_path: Annotated[
@@ -1131,10 +2193,14 @@ def export_report_cmd(
         str,
         typer.Option("--format", "-f", help="Output format: text or json."),
     ] = "text",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
 ) -> None:
     """Export a self-contained HTML report from a PhenoCel JSON screening or simulation output."""
     try:
-        fmt = _parse_output_format(output_format, allowed=("text", "json"))
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("text", "json"))
         if not input_path.is_file():
             raise FileNotFoundError(f"Input JSON file not found: {input_path}")
         raw_payload = json.loads(input_path.read_text(encoding="utf-8"))
@@ -1149,9 +2215,34 @@ def export_report_cmd(
     except (ValueError, json.JSONDecodeError) as exc:
         _fail(str(exc), code=2)
 
+    if _is_v2_report_payload(raw_payload):
+        try:
+            typed_payload = _parse_v2_report_payload(raw_payload)
+            typed_expl = (
+                ExplainMatchResponseV2.model_validate(raw_explanation)
+                if raw_explanation is not None
+                else None
+            )
+            with _build_sdk(offline=True) as client:
+                resp_v2 = client.export_report(
+                    typed_payload,
+                    output_path,
+                    title=title,
+                    explanation=typed_expl,
+                )
+        except Exception as exc:
+            _handle_command_error(exc)
+
+        if fmt == "json":
+            typer.echo(resp_v2.model_dump_json(indent=2))
+        else:
+            typer.echo(_format_export_text(resp_v2))
+        return
+
+    # Legacy v0.1 route
     svc = _build_service(offline=True)
     try:
-        resp = svc.export_report(
+        resp_v01 = svc.export_report(
             raw_payload,
             output_path,
             title=title,
@@ -1163,13 +2254,487 @@ def export_report_cmd(
         svc.close()
 
     if fmt == "json":
-        typer.echo(resp.model_dump_json(indent=2))
+        typer.echo(resp_v01.model_dump_json(indent=2))
     else:
-        typer.echo(_format_export_text(resp))
+        typer.echo(_format_export_text(resp_v01))
 
 
 # ----------------------------------------------------------------------
-# Light Subgroup: index (status | pull)
+# Pack v2 Subgroup: pack (list | pull | inspect | build | import lincs)
+# ----------------------------------------------------------------------
+
+
+@pack_app.command("list")
+def pack_list_cmd(
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Include academic_nc packs in listing."),
+    ] = False,
+    no_remote: Annotated[
+        bool,
+        typer.Option("--no-remote", help="Exclude remote catalog entries."),
+    ] = False,
+    no_local_imports: Annotated[
+        bool,
+        typer.Option("--no-local-imports", help="Exclude local_import_only packs."),
+    ] = False,
+    include_v01: Annotated[
+        bool,
+        typer.Option("--include-v01", help="Include frozen v0.1 indices (requires NC opt-in)."),
+    ] = False,
+    evidence_tier: Annotated[
+        list[str] | None,
+        typer.Option("--evidence-tier", help="Filter by evidence_tier (repeatable)."),
+    ] = None,
+    license_tier: Annotated[
+        list[str] | None,
+        typer.Option("--license-tier", help="Filter by license_tier (repeatable)."),
+    ] = None,
+    offline: Annotated[
+        bool,
+        typer.Option("--offline", help="Inspect local packs without network access."),
+    ] = False,
+    output_format: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Output format: table or json."),
+    ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
+) -> None:
+    """List installed and available PhenoCel Pack v2 datasets with coverage and licensing."""
+    try:
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+        ev_tiers: list[EvidenceTier] | None = None
+        if evidence_tier:
+            ev_tiers = []
+            for raw_ev in evidence_tier:
+                cleaned = raw_ev.strip()
+                if cleaned not in _VALID_EVIDENCE_TIERS:
+                    raise ValueError(f"Unsupported evidence_tier {raw_ev!r}")
+                ev_tiers.append(cast(EvidenceTier, cleaned))
+        lic_tiers: list[LicenseTier] | None = None
+        if license_tier:
+            lic_tiers = []
+            for raw_lic in license_tier:
+                cleaned = raw_lic.strip()
+                if cleaned not in _VALID_LICENSE_TIERS:
+                    raise ValueError(f"Unsupported license_tier {raw_lic!r}")
+                lic_tiers.append(cast(LicenseTier, cleaned))
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    with _build_sdk(
+        pack_root=pack_root,
+        offline=offline,
+        allow_non_commercial=allow_non_commercial,
+    ) as client:
+        try:
+            resp = client.list_packs(
+                allow_non_commercial=allow_non_commercial,
+                include_local_imports=not no_local_imports,
+                include_remote=not no_remote,
+                include_v01=include_v01,
+                evidence_tiers=ev_tiers,
+                license_tiers=lic_tiers,
+            )
+        except Exception as exc:
+            _handle_command_error(exc)
+
+    if fmt == "json":
+        typer.echo(resp.model_dump_json(indent=2))
+    else:
+        typer.echo(_format_pack_list_table(resp))
+
+
+@pack_app.command("pull")
+def pack_pull_cmd(
+    pack_id: Annotated[str, typer.Argument(help="Pack v2 identifier to pull or verify locally.")],
+    version: Annotated[
+        str | None,
+        typer.Option("--version", help="Optional explicit Pack v2 version."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
+    repo_id: Annotated[
+        str | None,
+        typer.Option("--repo-id", help="Override Hugging Face Datasets repository ID."),
+    ] = None,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Opt in to academic_nc packs."),
+    ] = False,
+    no_verify_sha256: Annotated[
+        bool,
+        typer.Option("--no-verify-sha256", help="Skip full SHA-256 verification on local files."),
+    ] = False,
+    offline: Annotated[
+        bool,
+        typer.Option("--offline", help="Verify local availability without network downloads."),
+    ] = False,
+    output_format: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Output format: table or json."),
+    ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
+) -> None:
+    """Download and SHA-256 verify a Pack v2 dataset locally."""
+    try:
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    with _build_sdk(
+        pack_root=pack_root,
+        repo_id=repo_id,
+        offline=offline,
+        allow_non_commercial=allow_non_commercial,
+    ) as client:
+        try:
+            pack_dir = client.pull_pack(
+                pack_id,
+                version=version,
+                allow_non_commercial=allow_non_commercial,
+                verify_sha256=not no_verify_sha256,
+            )
+        except Exception as exc:
+            _handle_command_error(exc)
+
+    payload = {
+        "pack_id": pack_id,
+        "version": version,
+        "pack_dir": str(pack_dir),
+        "verified_sha256": not no_verify_sha256,
+    }
+    if fmt == "json":
+        typer.echo(json.dumps(payload, indent=2))
+    else:
+        typer.echo(
+            f"Pack ready: {pack_id} at {pack_dir} (sha256_verified={not no_verify_sha256})"
+        )
+
+
+@pack_app.command("inspect")
+def pack_inspect_cmd(
+    pack_id: Annotated[str, typer.Argument(help="Pack v2 identifier to inspect.")],
+    version: Annotated[
+        str | None,
+        typer.Option("--version", help="Optional explicit Pack v2 version."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option("--allow-non-commercial", help="Opt in to academic_nc packs."),
+    ] = False,
+    verify_sha256: Annotated[
+        bool,
+        typer.Option("--verify-sha256", help="Run full SHA-256 verification before inspecting."),
+    ] = False,
+    offline: Annotated[
+        bool,
+        typer.Option("--offline", help="Inspect strictly offline."),
+    ] = True,
+    output_format: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Output format: table or json."),
+    ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
+) -> None:
+    """Inspect metadata, coverage, layers, and memory footprint of a local Pack v2."""
+    try:
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    with _build_sdk(
+        pack_root=pack_root,
+        offline=offline,
+        allow_non_commercial=allow_non_commercial,
+    ) as client:
+        try:
+            info = client.inspect_pack(
+                pack_id,
+                version=version,
+                allow_non_commercial=allow_non_commercial,
+                verify_sha256=verify_sha256,
+            )
+        except Exception as exc:
+            _handle_command_error(exc)
+
+    if fmt == "json":
+        typer.echo(json.dumps(info, indent=2))
+    else:
+        lines = [
+            f"Pack Inspect — {info['pack_id']}@{info['version']} (format={info['format_version']})",
+            f"Path: {info['pack_dir']}",
+            f"Evidence: {info['evidence_tier']} | License: {info['license_tier']} "
+            f"({info['upstream_license']})",
+            f"Shape: {info['n_perturbations']} perturbations x {info['n_genes']} genes "
+            f"(dtype={info['gene_de_dtype']})",
+            f"Cell Lines: {', '.join(info['cell_lines']) or 'none'}",
+            f"Doses (uM): {', '.join(f'{d:g}' for d in info['doses_um']) or 'none'}",
+            f"Layers: {', '.join(info['layers_available'])}",
+        ]
+        typer.echo("\n".join(lines))
+
+
+@pack_app.command("build")
+def pack_build_cmd(
+    source: Annotated[
+        Path,
+        typer.Argument(help="Input DE table (CSV/TSV/.gz/Parquet) or AnnData .h5ad file."),
+    ],
+    pack_id: Annotated[str, typer.Option("--pack-id", help="Target Pack v2 ID.")],
+    version: Annotated[str, typer.Option("--version", help="Pack v2 version.")] = "0.1.0",
+    output_dir: Annotated[
+        Path | None,
+        typer.Option("--output-dir", "-o", help="Explicit output directory for the pack."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
+    evidence_tier: Annotated[
+        str,
+        typer.Option("--evidence-tier", help="Evidence tier (default: experimental_direct)."),
+    ] = "experimental_direct",
+    license_tier: Annotated[
+        str,
+        typer.Option("--license-tier", help="License tier (default: commercial_safe)."),
+    ] = "commercial_safe",
+    upstream_license: Annotated[
+        str,
+        typer.Option("--upstream-license", help="Upstream license label."),
+    ] = "Proprietary/Local",
+    attribution: Annotated[
+        str,
+        typer.Option("--attribution", help="Attribution notice."),
+    ] = "Local laboratory build",
+    modality: Annotated[
+        str,
+        typer.Option("--modality", help="Default perturbation modality."),
+    ] = "small_molecule",
+    dtype: Annotated[
+        str,
+        typer.Option("--dtype", help="gene_de storage dtype: float16 or float32."),
+    ] = "float16",
+    cell_line: Annotated[
+        list[str] | None,
+        typer.Option("--cell-line", help="Cell line name(s) (repeatable)."),
+    ] = None,
+    dose_um: Annotated[
+        list[float] | None,
+        typer.Option("--dose-um", help="Dose(s) in uM (repeatable)."),
+    ] = None,
+    layer: Annotated[
+        str | None,
+        typer.Option("--layer", help="Optional .h5ad layer name."),
+    ] = None,
+    obs_col: Annotated[
+        str | None,
+        typer.Option("--obs-col", help="Optional .h5ad obs index column."),
+    ] = None,
+    var_col: Annotated[
+        str | None,
+        typer.Option("--var-col", help="Optional .h5ad var index column."),
+    ] = None,
+    no_hooks: Annotated[
+        bool,
+        typer.Option("--no-hooks", help="Skip computing Szalai/pathway/null derived layers."),
+    ] = False,
+    overwrite: Annotated[
+        bool,
+        typer.Option("--overwrite", help="Overwrite an existing pack at output_dir."),
+    ] = False,
+    output_format: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Output format: table or json."),
+    ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
+) -> None:
+    """Compile a local DE table or ``.h5ad`` file into a verified Pack v2 directory."""
+    try:
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+        if evidence_tier not in _VALID_EVIDENCE_TIERS:
+            raise ValueError(f"Unsupported evidence_tier {evidence_tier!r}")
+        if license_tier not in _VALID_LICENSE_TIERS:
+            raise ValueError(f"Unsupported license_tier {license_tier!r}")
+        if modality not in _VALID_MODALITIES:
+            raise ValueError(f"Unsupported modality {modality!r}")
+        if dtype not in ("float16", "float32"):
+            raise ValueError(f"Unsupported dtype {dtype!r}; expected 'float16' or 'float32'")
+        cell_lines_val = _split_str_args(cell_line)
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    with _build_sdk(pack_root=pack_root, offline=True) as client:
+        try:
+            res = client.build_pack(
+                source,
+                pack_id=pack_id,
+                version=version,
+                output_dir=output_dir,
+                evidence_tier=cast(EvidenceTier, evidence_tier),
+                license_tier=cast(LicenseTier, license_tier),
+                upstream_license=upstream_license,
+                attribution=attribution,
+                default_modality=cast(Modality, modality),
+                gene_de_dtype=cast(Literal["float16", "float32"], dtype),
+                cell_lines=cell_lines_val,
+                doses_um=dose_um,
+                compute_hooks=not no_hooks,
+                layer=layer,
+                obs_col=obs_col,
+                var_col=var_col,
+                overwrite=overwrite,
+            )
+        except Exception as exc:
+            _handle_command_error(exc)
+
+    payload = {
+        "pack_id": res.manifest.pack_id,
+        "version": res.manifest.version,
+        "pack_dir": str(res.pack_dir),
+        "n_perturbations": res.manifest.n_perturbations,
+        "n_genes": res.manifest.n_genes,
+        "layers_available": list(res.manifest.layers_available),
+        "manifest_sha256": res.manifest_sha256,
+    }
+    if fmt == "json":
+        typer.echo(json.dumps(payload, indent=2))
+    else:
+        typer.echo(
+            f"Built Pack v2: {res.manifest.pack_id}@{res.manifest.version} at {res.pack_dir} "
+            f"({res.manifest.n_perturbations} x {res.manifest.n_genes}, "
+            f"layers={','.join(res.manifest.layers_available)})"
+        )
+
+
+@pack_import_app.command("lincs")
+def pack_import_lincs_cmd(
+    accession: Annotated[
+        str,
+        typer.Option("--accession", help="LINCS GEO accession: GSE92742 or GSE70138."),
+    ] = "GSE92742",
+    output_dir: Annotated[
+        Path | None,
+        typer.Option("--output-dir", "-o", help="Explicit output directory for the pack."),
+    ] = None,
+    pack_root: Annotated[
+        Path | None,
+        typer.Option("--pack-root", help="Override local PhenoCel Pack v2 root directory."),
+    ] = None,
+    pack_id: Annotated[
+        str,
+        typer.Option("--pack-id", help="Local pack_id (default: lincs_l1000_local)."),
+    ] = "lincs_l1000_local",
+    version: Annotated[str, typer.Option("--version", help="Pack version.")] = "0.1.0",
+    matrix: Annotated[
+        Path | None,
+        typer.Option("--matrix", help="Local Level 5 GCTX/TSV matrix path (skips GEO download)."),
+    ] = None,
+    gene_info: Annotated[
+        Path | None,
+        typer.Option("--gene-info", help="Local LINCS gene_info.txt(.gz) path."),
+    ] = None,
+    sig_info: Annotated[
+        Path | None,
+        typer.Option("--sig-info", help="Local LINCS sig_info.txt(.gz) path."),
+    ] = None,
+    pert_info: Annotated[
+        Path | None,
+        typer.Option("--pert-info", help="Optional local LINCS pert_info.txt(.gz) path."),
+    ] = None,
+    staging_dir: Annotated[
+        Path | None,
+        typer.Option("--staging-dir", help="Optional staging directory for GEO downloads."),
+    ] = None,
+    overwrite: Annotated[
+        bool,
+        typer.Option("--overwrite", help="Overwrite an existing local LINCS pack."),
+    ] = False,
+    offline: Annotated[
+        bool,
+        typer.Option("--offline", help="Disable GEO network downloads (require local files)."),
+    ] = False,
+    output_format: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Output format: table or json."),
+    ] = "table",
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON output (shorthand for --format json)."),
+    ] = False,
+) -> None:
+    """Import LINCS L1000 into a local ``local_import_only`` Pack v2 (never redistributed)."""
+    try:
+        fmt = _parse_output_format(output_format, as_json=as_json, allowed=("table", "json"))
+        cleaned_acc = accession.strip().upper()
+        if cleaned_acc not in ("GSE92742", "GSE70138"):
+            raise ValueError(
+                f"Unsupported LINCS accession {accession!r}; expected 'GSE92742' or 'GSE70138'"
+            )
+        typed_acc = cast(LincsAccession, cleaned_acc)
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    with _build_sdk(pack_root=pack_root, offline=offline) as client:
+        try:
+            res = client.import_lincs(
+                output_dir=output_dir,
+                matrix_path=matrix,
+                gene_info_path=gene_info,
+                sig_info_path=sig_info,
+                pert_info_path=pert_info,
+                accession=typed_acc,
+                staging_dir=staging_dir,
+                pack_id=pack_id,
+                version=version,
+                overwrite=overwrite,
+            )
+        except Exception as exc:
+            _handle_command_error(exc)
+
+    payload = {
+        "pack_id": res.manifest.pack_id,
+        "version": res.manifest.version,
+        "license_tier": res.manifest.license_tier,
+        "pack_dir": str(res.pack_dir),
+        "n_perturbations": res.manifest.n_perturbations,
+        "n_genes": res.manifest.n_genes,
+        "manifest_sha256": res.manifest_sha256,
+    }
+    if fmt == "json":
+        typer.echo(json.dumps(payload, indent=2))
+    else:
+        typer.echo(
+            f"Imported LINCS Pack ({res.manifest.license_tier}): "
+            f"{res.manifest.pack_id}@{res.manifest.version} at {res.pack_dir} "
+            f"({res.manifest.n_perturbations} x {res.manifest.n_genes})"
+        )
+
+
+# ----------------------------------------------------------------------
+# Legacy Subgroup: index (status | pull)
 # ----------------------------------------------------------------------
 
 
@@ -1196,7 +2761,7 @@ def index_status_cmd(
         typer.Option("--format", "-f", help="Output format: table or json."),
     ] = "table",
 ) -> None:
-    """Inspect local availability and integrity of PhenoCel context indices."""
+    """Inspect local availability and integrity of legacy v0.1 context indices."""
     try:
         fmt = _parse_output_format(output_format, allowed=("table", "json"))
         offline_flag: bool | None = True if offline else None
@@ -1292,7 +2857,7 @@ def index_pull_cmd(
         typer.Option("--format", "-f", help="Output format: table or json."),
     ] = "table",
 ) -> None:
-    """Ensure local verified PhenoCel context indices via ``IndexRegistry``."""
+    """Ensure local verified legacy v0.1 context indices via ``IndexRegistry``."""
     try:
         fmt = _parse_output_format(output_format, allowed=("table", "json"))
         contexts_to_pull: list[ContextId] = (
@@ -1349,6 +2914,8 @@ __all__ = [
     "app",
     "index_app",
     "main",
+    "pack_app",
+    "pack_import_app",
 ]
 
 if __name__ == "__main__":

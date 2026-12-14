@@ -39,6 +39,41 @@ EnrichmentStatus = Literal[
     "http_error",
     "invalid_response",
 ]
+EnrichmentProvider = Literal["offline", "enrichr", "gprofiler", "none"]
+DEFAULT_ENRICHMENT_PROVIDER: Final[EnrichmentProvider] = "offline"
+_VALID_ENRICHMENT_PROVIDERS: Final[frozenset[str]] = frozenset(
+    {"offline", "enrichr", "gprofiler", "none"}
+)
+_OFFLINE_SKIP_MESSAGE: Final[str] = (
+    "Air-gapped offline mode active; external enrichment skipped."
+)
+
+
+def validate_enrichment_provider(provider: str) -> EnrichmentProvider:
+    """Validate and normalize an enrichment provider identifier."""
+    if not isinstance(provider, str):
+        raise ValueError(
+            f"Unsupported enrichment_provider {provider!r}; expected one of "
+            f"{sorted(_VALID_ENRICHMENT_PROVIDERS)}"
+        )
+    cleaned = provider.strip().lower()
+    if cleaned == "offline":
+        return "offline"
+    if cleaned == "enrichr":
+        return "enrichr"
+    if cleaned == "gprofiler":
+        return "gprofiler"
+    if cleaned == "none":
+        return "none"
+    raise ValueError(
+        f"Unsupported enrichment_provider {provider!r}; expected one of "
+        f"{sorted(_VALID_ENRICHMENT_PROVIDERS)}"
+    )
+
+
+def is_external_provider(provider: EnrichmentProvider) -> bool:
+    """Return True if ``provider`` performs outbound third-party HTTP calls."""
+    return provider in ("enrichr", "gprofiler")
 
 ENRICHR_ADD_LIST_URL: Final[str] = "https://maayanlab.cloud/Enrichr/addList"
 ENRICHR_ENRICH_URL: Final[str] = "https://maayanlab.cloud/Enrichr/enrich"
@@ -611,6 +646,7 @@ class EnrichmentClient:
         timeout: httpx.Timeout = DEFAULT_TIMEOUT,
         client: httpx.AsyncClient | None = None,
         min_interval_s: float = DEFAULT_MIN_INTERVAL_S,
+        offline: bool = False,
     ) -> None:
         if isinstance(min_interval_s, bool) or not isinstance(min_interval_s, (int, float)):
             raise ValueError("min_interval_s must be a finite number >= 0.0")
@@ -623,8 +659,14 @@ class EnrichmentClient:
         self._owns_client: bool = client is None
         self._client: httpx.AsyncClient | None = client
         self._min_interval_s: float = interval_val
+        self._offline: bool = bool(offline)
         self._host_locks: dict[str, asyncio.Lock] = {}
         self._host_last_request: dict[str, float] = {}
+
+    @property
+    def offline(self) -> bool:
+        """Return True when air-gapped offline mode is active."""
+        return self._offline
 
     @property
     def cache(self) -> EnrichmentCache:
@@ -736,6 +778,15 @@ class EnrichmentClient:
                 status="skipped_empty",
                 query_genes=(),
                 library_or_sources=(norm_library,),
+            )
+
+        if self._offline:
+            return EnrichmentResult(
+                provider="enrichr",
+                status="offline",
+                query_genes=norm_genes,
+                library_or_sources=(norm_library,),
+                error_message=_OFFLINE_SKIP_MESSAGE,
             )
 
         cache_key = EnrichmentCache.make_key(
@@ -902,6 +953,16 @@ class EnrichmentClient:
                 library_or_sources=norm_sources,
             )
 
+        if self._offline:
+            return EnrichmentResult(
+                provider="gprofiler",
+                status="offline",
+                query_genes=norm_genes,
+                background_scope=background_scope,
+                library_or_sources=norm_sources,
+                error_message=_OFFLINE_SKIP_MESSAGE,
+            )
+
         cache_params: dict[str, Any] = {
             "organism": norm_organism,
             "sources": sorted(norm_sources),
@@ -1013,6 +1074,15 @@ class EnrichmentClient:
                 status="skipped_empty",
                 query_terms=(),
                 query_string="",
+            )
+
+        if self._offline:
+            return LiteratureResult(
+                provider="europe_pmc",
+                status="offline",
+                query_terms=norm_terms,
+                query_string=query_str,
+                error_message=_OFFLINE_SKIP_MESSAGE,
             )
 
         cache_key = EnrichmentCache.make_key(
@@ -1166,6 +1236,7 @@ class EnrichmentClient:
 
 __all__ = [
     "DEFAULT_ENRICHR_LIBRARY",
+    "DEFAULT_ENRICHMENT_PROVIDER",
     "DEFAULT_GPROFILER_ORGANISM",
     "DEFAULT_GPROFILER_SOURCES",
     "DEFAULT_MIN_INTERVAL_S",
@@ -1177,9 +1248,12 @@ __all__ = [
     "THIRD_PARTY_PRIVACY_NOTICE",
     "USER_AGENT",
     "EnrichmentClient",
+    "EnrichmentProvider",
     "EnrichmentResult",
     "EnrichmentStatus",
     "EnrichmentTerm",
     "LiteratureHit",
     "LiteratureResult",
+    "is_external_provider",
+    "validate_enrichment_provider",
 ]

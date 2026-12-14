@@ -14,6 +14,7 @@ from phenocel.enrichment.cache import (
     default_cache_dir,
 )
 from phenocel.enrichment.client import (
+    DEFAULT_ENRICHMENT_PROVIDER,
     DEFAULT_ENRICHR_LIBRARY,
     DEFAULT_GPROFILER_ORGANISM,
     DEFAULT_GPROFILER_SOURCES,
@@ -26,15 +27,19 @@ from phenocel.enrichment.client import (
     THIRD_PARTY_PRIVACY_NOTICE,
     USER_AGENT,
     EnrichmentClient,
+    EnrichmentProvider,
     EnrichmentResult,
     EnrichmentStatus,
     EnrichmentTerm,
     LiteratureHit,
     LiteratureResult,
+    is_external_provider,
+    validate_enrichment_provider,
 )
 
 __all__ = [
     "DEFAULT_ENRICHR_LIBRARY",
+    "DEFAULT_ENRICHMENT_PROVIDER",
     "DEFAULT_GPROFILER_ORGANISM",
     "DEFAULT_GPROFILER_SOURCES",
     "DEFAULT_MIN_INTERVAL_S",
@@ -49,10 +54,13 @@ __all__ = [
     "USER_AGENT",
     "EnrichmentCache",
     "EnrichmentClient",
+    "EnrichmentProvider",
     "EnrichmentResult",
     "EnrichmentStatus",
     "EnrichmentTerm",
     "LiteratureHit",
     "LiteratureResult",
     "default_cache_dir",
+    "is_external_provider",
+    "validate_enrichment_provider",
 ]

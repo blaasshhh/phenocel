@@ -70,6 +70,23 @@ from phenocel.schemas import (
 if TYPE_CHECKING:
     from phenocel.inference.decoder_numpy import NumPyExpressionDecoder
     from phenocel.inference.prompt_builder import PromptBuilder, parse_stage1_genes
+    from phenocel.sdk import (
+        PackListResult,
+        PhenoCel,
+        PhenoCelSDK,
+        ScreeningResultV2,
+        build_pack,
+        explain,
+        export_report,
+        import_lincs,
+        inspect_pack,
+        list_packs,
+        pull_pack,
+        reverse,
+        search,
+        simulate,
+        target,
+    )
 
 __version__ = "0.1.0"
 
@@ -79,10 +96,28 @@ _LAZY_INFERENCE_EXPORTS: dict[str, str] = {
     "parse_stage1_genes": "phenocel.inference.prompt_builder",
 }
 
+_LAZY_SDK_EXPORTS: dict[str, str] = {
+    "PackListResult": "phenocel.sdk",
+    "PhenoCel": "phenocel.sdk",
+    "PhenoCelSDK": "phenocel.sdk",
+    "ScreeningResultV2": "phenocel.sdk",
+    "build_pack": "phenocel.sdk",
+    "explain": "phenocel.sdk",
+    "export_report": "phenocel.sdk",
+    "import_lincs": "phenocel.sdk",
+    "inspect_pack": "phenocel.sdk",
+    "list_packs": "phenocel.sdk",
+    "pull_pack": "phenocel.sdk",
+    "reverse": "phenocel.sdk",
+    "search": "phenocel.sdk",
+    "simulate": "phenocel.sdk",
+    "target": "phenocel.sdk",
+}
+
 
 def __getattr__(name: str) -> Any:
-    """Lazily resolve Stage 1/2 inference helpers so submodule imports stay isolated."""
-    mod_name = _LAZY_INFERENCE_EXPORTS.get(name)
+    """Lazily resolve SDK and Stage 1/2 inference helpers so submodule imports stay isolated."""
+    mod_name = _LAZY_SDK_EXPORTS.get(name) or _LAZY_INFERENCE_EXPORTS.get(name)
     if mod_name is not None:
         module = importlib.import_module(mod_name)
         value = getattr(module, name)
@@ -129,10 +164,13 @@ __all__ = [
     "MultiLineConsensus",
     "NumPyExpressionDecoder",
     "PackListResponse",
+    "PackListResult",
     "PackSummary",
     "PerturbationPrediction",
     "PerturbationSpec",
     "PerturbationSpecV2",
+    "PhenoCel",
+    "PhenoCelSDK",
     "PromptBuilder",
     "ProvenanceBlock",
     "ProvenanceBlockV2",
@@ -144,6 +182,7 @@ __all__ = [
     "ScreeningMode",
     "ScreeningResponse",
     "ScreeningResponseV2",
+    "ScreeningResultV2",
     "SearchDiagnosticsModel",
     "SimulationResponse",
     "SimulationSummaryResponse",
@@ -155,5 +194,16 @@ __all__ = [
     "ViabilityAssessment",
     "ViabilityExperimentalSource",
     "ViabilitySeverity",
+    "build_pack",
+    "explain",
+    "export_report",
+    "import_lincs",
+    "inspect_pack",
+    "list_packs",
     "parse_stage1_genes",
+    "pull_pack",
+    "reverse",
+    "search",
+    "simulate",
+    "target",
 ]
