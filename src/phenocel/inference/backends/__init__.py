@@ -1,6 +1,6 @@
-"""Stage 1 inference backend adapters for PhenoCel (Zero-PyTorch at import time)."""
+"""Backward-compatibility re-export shim for ``phenocel.predictors.cellgemma`` backends."""
 
-from phenocel.inference.backends.base import (
+from phenocel.predictors.cellgemma.base import (
     ENV_BACKEND,
     ENV_LOCAL_DEVICE,
     ENV_LOCAL_MODEL_PATH,
@@ -16,7 +16,7 @@ from phenocel.inference.backends.base import (
     Stage1Generation,
     create_backend_from_env,
 )
-from phenocel.inference.backends.local_hf import (
+from phenocel.predictors.cellgemma.local_hf import (
     ATTN_LINEAR_NAMES,
     BNB_SKIP_MODULES,
     MLP_LINEAR_NAMES,
@@ -30,7 +30,7 @@ from phenocel.inference.backends.local_hf import (
     trim_generated_token_ids,
     validate_pretokenized_prompt,
 )
-from phenocel.inference.backends.remote_http import (
+from phenocel.predictors.cellgemma.remote_http import (
     DEFAULT_TIMEOUT,
     HEALTH_ENDPOINT_PATH,
     NON_RETRYABLE_STATUS_CODES,

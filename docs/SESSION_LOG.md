@@ -205,6 +205,29 @@
 
 ---
 
+### Sesión `V2-S5` — Desacoplamiento de Capa 3 (`phenocel.predictors`, Protocolo Agnóstico `PerturbationPredictor` y Plugin Aislado `CellGemma`)
+- **Fecha:** 2026-12-14
+- **Estado:** `DONE` *(auditoría independiente `phenocel-scientific-reviewer`: Ronda 1 [`gemini-4-neon high`, `antigravity_2`] `APPROVE_WITH_WARNINGS` [`0 BLOCK`, `3 WARN`: separación `anonymous_smiles_conditioning` vs fármacos nombrados + forzado `zero_shot_OOD` en `COMPOUND_001`, rechazo de `cell_line` específica sobre controles pooled `tahoe_solid` + validación estricta `assets_provider` en rutas Stage-1-only/Stage 2, y rechazo de `stage2_status="measured"` con `0` genes finitos + `3 NIT`: `.strip()` en `PredictorInfo`, evitar exigir `kg_sentences.json` en dual-drug puro, y test peor caso 50 genes `<= 4,096 B`] → todos resueltos con tests de regresión → Ronda 2 [`gemini-4-neon medium`, `antigravity_2`] **`APPROVE` [`0 BLOCK`, `0 WARN`, `0 NIT`]**; `0` CRLF/`0` CR en `27/27` archivos; `0` cambios en `src/phenocel/schemas.py`, `pyproject.toml`, `uv.lock`, `app/` ni docs públicos `v0.1.0`; `$0` GPU)*
+- **Agentes ejecutados:** Ejecutor (`gemini-4-neon medium`), `phenocel-scientific-reviewer` (Ronda 1 `gemini-4-neon high` → Ronda 2 `gemini-4-neon medium`, `APPROVE`).
+- **Archivos creados / modificados:**
+  - Creados: `src/phenocel/predictors/__init__.py`, `src/phenocel/predictors/protocol.py`, `src/phenocel/predictors/registry.py`, `src/phenocel/predictors/cellgemma/__init__.py`, `src/phenocel/predictors/cellgemma/prompt_builder.py`, `src/phenocel/predictors/cellgemma/decoder_numpy.py`, `src/phenocel/predictors/cellgemma/cache.py`, `src/phenocel/predictors/cellgemma/base.py`, `src/phenocel/predictors/cellgemma/remote_http.py`, `src/phenocel/predictors/cellgemma/local_hf.py`, `src/phenocel/predictors/cellgemma/simulator.py`, `src/phenocel/predictors/cellgemma/predictor.py`, `src/phenocel/predictors/rhaister/__init__.py`, `src/phenocel/predictors/rhaister/predictor.py`, `tests/unit/test_predictors_protocol_and_registry.py`, `tests/unit/test_cellgemma_predictor_v2.py`, `tests/unit/test_dag_boundaries_v2_s5.py`.
+  - Modificados: `src/phenocel/inference/{__init__,prompt_builder,decoder_numpy,cache,simulator}.py` y `src/phenocel/inference/backends/{__init__,base,local_hf,remote_http}.py` (convertidos a *shim* fino de re-exportación `100%` idéntico hacia `phenocel.predictors.cellgemma` sin duplicación), `docs/SESSION_LOG.md`.
+- **Artefactos y contratos implementados (Ajustes #1–#4 verificados):**
+  - **Protocolo agnóstico y registro (`predictors/protocol.py`, `predictors/registry.py`):** `@runtime_checkable PerturbationPredictor`, `PredictionRequest`, `PredictionArtifact` (con `stage2_status: MeasurementStatus`, máscara Tara `measured_mask` / `NaN` para `not_measured`, rechazo de `±inf` y de `stage2_status="measured"` con `0` finitos, `to_artifact_handle(kind="simulation")` y `to_summary_response()` verificado `<= 4,096 B` incluso en peor caso 50 genes + dual-drug + `nf4` + `>= 5 uM` + OOD), y `PredictorRegistry` `commercial_safe`-first con guarda `academic_nc` (`allow_non_commercial=True`) y cero sustitución silenciosa.
+  - **Plugin #1 aislado `CellGemmaPredictor` (`predictors/cellgemma/`):** 100% del contrato `cellgemma-contract-check` preservado (envoltorio `<bos><|turn>user\n...`, preámbulo verbatim, `NumPyExpressionDecoder` `<1e-5` contra oráculo congelado SHA-256 sin descargar PyTorch, K562→Tahoe UMI `12142->1543`, `BNB_SKIP_MODULES`, caché SQLite `DELETE`), `SZALAI_DECOUPLED_REF_V01` bit-exacto desde `benchmarks/v2_gates_a_d_e.json` con `viability_status="not_measured"` y Tara `severity="not_measured"` en `rpe1` (cero reutilización de escalas `tahoe_solid`), ruta Stage-1-only para fármacos en `RPE1` (`stage2_status="not_measured"`, `predicted_lfc=None`, `n_genes_measured=0`, prohibición de `decoders/tahoe`), política `V2-Gate-B3` (`PASS_STRUCTURAL_GENUINE`, `COMPOUND_001` forzado a `zero_shot_OOD`, `wet_lab_equivalent=False`), avisos Gates B/C (dual-drug `wet_lab_combinatorial_ground_truth_benchmarked=False`, dual-CRISPRi `linear_composition_only`, `>= 5.0 uM` meseta `acute_stress_z`) y `QueryConfidence` honesto con techo `"moderate"` (nunca `"high"` en Capa 3; `"abstain"` con `"empty_stage1_generation"` ante `0` tokens válidos).
+  - **Slot arquitectónico `v0.3` (`predictors/rhaister/`):** `RhaisterPredictor` (`rhaister-cpu`, `statistical_transfer_cpu`, `commercial_safe`, `Apache-2.0`) bloqueado detrás de `V3-Gate-G` (`PredictorUnavailableError`).
+- **Verificaciones ejecutadas:**
+  - `uv run --no-sync pytest`: **`541 passed, 18 skipped`** (`119.91 s`, `100%` suite `v0.1` + `V2-S0`–`V2-S5` + `tests/sanity/`).
+  - `uv run --no-sync pytest tests/unit/test_decoder_parity.py -v`: **`20 passed, 2 skipped`** (paridad `<1e-5` contra oráculo PyTorch SHA-256 congelado sin instalar `torch`).
+  - `uv run --no-sync ruff check src/ scripts/ tests/`: `All checks passed!`.
+  - `uv run --no-sync mypy src/`: `Success: no issues found in 73 source files`.
+  - Subproceso limpio Zero-PyTorch / Zero-DuckDB / Zero-Lazy-Deps (`ZERO_PYTORCH_PREDICTORS_OK`), AST DAG estricto (`predictors -> {schemas}`), y verificación LF (`0` CR/CRLF en `27/27` archivos).
+- **Riesgos / pendientes para la siguiente sesión (`V2-S6`):**
+  - En `V2-S6`, construir `phenocel.sdk` (`import phenocel as pc`, `.to_dataframe()` *lazy* ensamblando `packs`, `io`, `functional`, `scoring`, `predictors`, `enrichment`, `reports`), `cli.py` v2 (`--json`, `pack`, `search`, `reverse`, `target`, `explain`, `simulate`, `export-report`, `serve-mcp`), `enrichment/` opt-in estricto (*air-gapped* por defecto) y reescritura modular de `reports/html_export.py` (`~500` LOC).
+- **Siguiente sesión:** **`V2-S6` — SDK Ergonómico, CLI `v2`, Enriquecimiento *Air-Gapped* y Reporte HTML Compacto (~500 LOC)**.
+
+---
+
 <!-- Plantilla para futuras sesiones V2-S*:
 ### Sesión V2-SX — <Título>
 - **Fecha:** YYYY-MM-DD
