@@ -2,7 +2,51 @@
 
 All notable changes to **PhenoCel** are documented in this file.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Quantitative benchmarks and empirical decisions referenced below trace 1:1 to `benchmarks/results_v0.1.json`, `benchmarks/s4b_mcp_biomcp_e2e.json`, and `docs/SESSION_LOG.md`.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Quantitative benchmarks and empirical decisions referenced below trace 1:1 to `benchmarks/results_v0.2.json`, `benchmarks/results_v0.1.json`, `benchmarks/s4b_mcp_biomcp_e2e.json`, and `docs/SESSION_LOG.md`.
+
+## [0.2.0] - 2026-12-15
+
+Major architectural release pivoting **PhenoCel** to an **Experimental-First, Virtual-Cell-Extended**, Zero-GPU, air-gapped, commercially clean, and model-agnostic inverse pharmacotranscriptomics engine, Python SDK, Typer CLI v2, hardened FastMCP v2 server, and `Agent Plugins 1.0` package (`ADRs 001–008`).
+
+### Added
+
+- **Experimental-First Pack `v2` Storage & 4 Official `commercial_safe` Full-Genome Atlases (`blaasshhh/phenocel-indices`, tag `v0.2`, `371.473 MiB` total):**
+  - Modular memory-mapped (`numpy.memmap`) + Parquet Pack `v2` architecture (`phenocel.packs`) with strict SHA-256 trust anchors (`PINNED_MANIFEST_SHA256["v0.2"]`), zero vector-DBs, zero `duckdb`, and zero PyTorch in the core wheel:
+    - `tahoe_100m_full/0.2.0` (`237.863 MiB`, `1,137` profiles = `379` drugs × `3` doses [`0.05/0.5/5.0 uM`] × `25,321` genes × `50` cell lines; `CC0-1.0` Tahoe-100M PyDESeq2 + `CC-BY-4.0` EmeraldBay 5d viability + FDA Orange Book + Open Targets `26.09`; manifest SHA-256 `4b03ae3f88326ad26d52992dc5a1d6fbe7bf902576c7b94c47cc6df741fd0d99`).
+    - `replogle_k562/0.2.0` (`42.487 MiB`, `2,057` CRISPRi knockdowns × `8,481` genes; `CC-BY-4.0`; manifest SHA-256 `1bf11ecc29ba30835608fe6ec54250488e491b0b9bc751a3597e46b652191ccc`).
+    - `replogle_rpe1/0.2.0` (`50.289 MiB`, `2,393` CRISPRi knockdowns × `8,712` genes; `CC-BY-4.0`; `213` non-finite `+inf` entries in `ATF3`/`CCL2` sanitized to IEEE-754 `NaN` [`not_measured`]; manifest SHA-256 `5a8a83e47ffd8218c537f4816ea05e854299b04f884c2abc376ae2580b5235b7`).
+    - `emeraldbay/0.2.0` (`40.835 MiB`, `91` treatments incl. combinations × `25,321` genes × `52` cell lines + `91/91` 5-day experimental viability; `CC-BY-4.0`; manifest SHA-256 `6da6cf77f77f0c316a2ca6b12c143f327c5ccad62ecc6c4fe616945b77d9fe12`).
+  - **BYO Pack Builder & Local LINCS Importer:** `phenocel pack build` (ingesting `DESeq2`/`edgeR`/`limma`/`.h5ad`/`cell-eval2` DE tables into local Pack `v2` bundles) and `phenocel pack import lincs` (strictly `local_import_only` local compilation from NCBI GEO `GSE92742`/`GSE70138` for 33K+ compounds without redistribution).
+- **Strict 3-Tier Evidence & 3-Tier Commercial-Safe Licensing (`ADR-004`, `THIRD_PARTY_LICENSES.md`):**
+  - Explicit `EvidenceTier` (`experimental_direct` | `statistical_transfer_cpu` [v0.3 slot] | `virtual_cell_gpu`) and `LicenseTier` (`commercial_safe` | `local_import_only` | `academic_nc`) enforced across `PackRegistry`, `PackStore`, `PackBuilder`, SDK, CLI, MCP, and `ProvenanceBlockV2`.
+  - Audited `THIRD_PARTY_LICENSES.md` verifying original upstream licenses (never derived HF cards): excludes `Parse 10M PBMC` (`CC-BY-NC-4.0`), `Broad Hub 20200324` (`RUO/NC`), `DepMap PRISM 24Q2` (Broad DepMap Portal Terms April 2, 2026; opt-in `--include-prism-24q2 --allow-non-commercial`), full OmniPath `CollecTRI` (`AFL 3.0`/`CC-BY-SA`/`LGPLv3`), raw `ChEMBL` dumps (`CC-BY-SA-3.0`), and `AlphaFold Kinome` (`CC BY-NC 4.0`) from `commercial_safe` defaults.
+- **Tara Rule (`not_measured != 0.0`), Offline Biological IDs, Bio-I/O & Pure-NumPy Functional Space:**
+  - Strict IEEE-754 `NaN` (`missing_encoding="ieee754_nan_not_measured"`) in Pack `v2` matrices and `null` + `measurement_status="not_measured"` in API outputs; zero silent pack/organ/dose/tier substitution.
+  - `phenocel.ids`: Bundled offline `commercial_safe` `IdBridge` (`hgnc_human_ids_v1.parquet`, `45,632` HGNC genes + `512` UniProt kinases: `390` Ser/Thr, `92` Tyr, `30` Atypical) mapping HGNC/Ensembl/Entrez/UniProt and exposing `is_alphafold_kinome_ser_thr_eligible`.
+  - `phenocel.io`: Zero-pandas CSV/TSV/`DESeq2`/`edgeR`/`limma`/`cell-eval2`/GMT parsers plus lazy optional `h5py` `.h5ad` reader (`[io]`).
+  - `phenocel.functional`: Air-gapped pure-NumPy `ULM`/`WMean` activity engine with SHA-256-verified `commercial_safe` bundles (`core_compact_v1.json.gz`: `50` MSigDB Hallmark `CC-BY-4.0` + `14` PROGENy `Apache-2.0` + `860` zero-taint `CC-BY-4.0` TF regulons [`416` active `>= 5` genes, `24,764` edges, `0` SA/NC/GPL]; lazy `reactome_wikipathways_v1.json.gz`: `1,839` Reactome `CC0-1.0` + `925` WikiPathways `CC0-1.0`).
+- **Quantitative Scoring v2, Multi-Line Consensus, Indication-Aware Viability & Calibrated Abstention (`phenocel.scoring`):**
+  - Tara-masked weighted scoring (`rank_metric`: `wxsum` | `wxcos` | `xsum` | `pathway_ulm`, complemented by offline `tf_regulons_ccby4` `ULM`/`WMean` in `phenocel.functional`), per-line `Tukey's Trimean × L_k/(L_k+3)` consensus (`50` Tahoe / `52` EmeraldBay lines), empirical catalog `tau` + BH-FDR, and optional Murcko/MoA scaffold collapsing (`collapse_by="scaffold"|"moa"`).
+  - Indication-aware viability (`indication_context="oncology"|"non_oncology"`) surfacing `EmeraldBay` 5d experimental viability alongside decoupled orthogonal Szalai (`szalai_acute_stress_z`, `szalai_prolif_arrest_z`).
+  - Moderated Mode C (`s0 = median(RMS_off)`, `delta_min = 0.05`, Tara basal `float16` checks, mandatory `mRNA != TKI` disclosure) and calibrated `ConfidenceStatus` (`high` | `moderate` | `low` | `abstain`).
+- **Model-Agnostic Layer 3 `PerturbationPredictor` Plugin (`phenocel.predictors`):**
+  - Isolated `google/cellgemma-e4b` (`Apache-2.0`) behind `PerturbationPredictor` protocol (preserving non-conversational prompt framing, pure-NumPy Stage 2 `ExpressionDecoder` `<1e-5` parity, K562→Tahoe UMI renormalization, and `BNB_SKIP_MODULES`), with a reserved `v0.3` slot for `tahoebio/Rhaister` (`V3-Gate-G`).
+- **Ergonomic Python SDK (`import phenocel as pc`), Typer CLI v2, Hardened MCP v2, `Agent Plugins 1.0` & Compact HTML Reports:**
+  - Top-level SDK (`pc.list_packs`, `pc.search`, `pc.reverse`, `pc.target`, `pc.explain`, `pc.simulate`, `pc.export_report`, `.to_dataframe()`).
+  - Hardened `phenocel-mcp` v2 (`7` tools incl. `list_packs`, `3` static resources + `1` template, `SessionArtifactStore` LRU-32, compact `simulate_perturbation` handle `<= 4 KB`, single root `ProvenanceBlockV2`, $O(1)$ offline `explain_match` across Modes A/B/C, `asyncio.to_thread`, and `PHENOCEL_REPORT_DIR` anti-traversal sandbox).
+  - `Agent Plugins 1.0` manifest (`plugin.json`, `.mcp.json`, `skills/phenocel/` including `sample/ground-truth.yaml` and bidirectional `AlphaFold Kinome` Ser/Thr chaining recipe).
+  - Streamlined self-contained offline HTML report exporter (`phenocel.reports`, `~598 LOC`, pure Python stdlib, XSS-escaped, zero CDNs).
+- **5-Benchmark Reproducible `v0.2.0` Validation Suite (`benchmarks/results_v0.2.json`, `offline_mode=True`):**
+  - **Benchmark 1 (`tahoe_100m_full`, `379` drugs):** `5.0 uM` `wxsum_multiline_consensus` `0.5877` (`SH: 0.5941`; `intracellular_oncology 0.6510`) vs `naive_full_cosine_uncalibrated` `0.5510` (`SH: 0.5647`); scaffold collapse reduces Top-10 duplicate scaffolds `7.77% -> 0.00%`; symmetric `ECFP4` disclosure (`0.7809` / `0.7706` SH, global chemical-transcriptomic Spearman `0.0210`).
+  - **Benchmark 2 (Mode A `Replogle -> Tahoe`):** `replogle_k562 -> 0.5 uM` `wxsum_multiline_consensus` `0.7109` (`Top-5% 60%`); clean live controls (`MTOR -> #1 AZD-8055 / #1 Rapamycin`, `XPO1 -> #1 Selinexor`, `PSMB5 -> #1 Bortezomib / #1 Ixazomib citrate`, `BCR -> #2 Ponatinib`); symmetric `SigCom LINCS` disclosure (`0.8344` vs `0.6321` on `K=225`).
+  - **Benchmark 3 (Mode B `Zenodo-4` + `CREEDS-7`):** Primary modern scRNA-seq `DrugReflector` Zenodo-4 (`CC-BY-4.0`) `wxcos_multiline_consensus` `0.5835` (`Hit@50 1.00`) & `tf_regulons_ccby4_ulm` `0.5576` (`Hit@25 0.75`, `bestRk 14.75`); `CREEDS-7` coverage `93.55%` vs `21.85%` (`2k HVG`), `solid-5 K=225` `pathway_ulm_offline` `0.4913` vs symmetric `SigCom LINCS` `0.6446`.
+  - **Benchmark 4 (Reliability, Viability, Tara & MCP v2):** 2-column viability (`commercial_safe` `EmeraldBay` + Szalai: `0.0` oncology recall drop, `0` non-oncology leaks; `academic_nc` opt-in `PRISM 24Q2 + EmeraldBay`: `ROC-AUC = 1.0000`, `12.86% -> 0.00%` Top-20 contamination); 100-query null abstention `100%`/`98%`/`95%` (`0` false `|tau|=100`); Tara zero-imputation perturbs `12/25` Top-20s (min Jaccard `0.6667`); CPU latencies `29.3–211.6 ms` (`<1 s`); `0` outbound sockets; MCP `simulate_perturbation` `2,711 B <= 4,096 B`, `1` root provenance, `18/18` sandbox rejections.
+  - **Benchmark 5 (Layer 3 `google/cellgemma-e4b`):** `V2-Gate-B3` `COMPOUND_001` **`PASS_STRUCTURAL_GENUINE`** (`99.60%` PDS, `99.27%` DES, `97.25%` $\Delta$-Spearman, `98.98%` RBO, `$0.4502`), plus Gates `A`, `B` (`PARTIAL`), `C` (`PASS`), `5` (`nf4`/`int8`), and `1–3`.
+
+### Changed
+
+- **Air-Gapped Default:** `explain_match` now defaults to `enrichment_provider="offline"` (`0` outbound HTTP traffic); `enrichr`, `gprofiler`, and `europepmc` are strictly opt-in.
+- **`app/` (`PhenoCel Spatial Atlas`) Frozen at `v0.1`:** Marked `frozen-v0.1` (Hugging Face Space pinned on `phenocel==0.1.0`); `v0.2` focuses on CLI/SDK/MCP/HTML reports.
 
 ## [0.1.0] - 2026-12-09
 
@@ -59,4 +103,5 @@ Initial public release of **PhenoCel**, an Apache 2.0 Zero-GPU First inverse pha
 - **Domain Boundaries & Symmetric Benchmark Disclosure:** Signal is strongest in intracellular, oncology, proliferative, and epigenetic mechanisms with expressed targets (`mean_expr >= 0.10`), and weaker in extracellular GPCR/ion-channel/neuro-cardiovascular classes and non-human anti-infectives. On shared experimental `L1000` universes (`K=1,870`), `SigCom LINCS` leads in Mode A `MRR_best` (`0.2700-0.3163` vs `0.1430`) and Mode B solid-tumor AUROC (`0.5549` vs `0.5053`), whereas PhenoCel provides `~65x` faster offline CPU search (`10.42 ms` vs `676.2 ms`), lineage-aligned K562/`BCR` coverage, lower cytotoxic confounding, and zero-shot SMILES/combination simulation.
 - **Research-Use-Only:** PhenoCel outputs are *in silico* computational hypotheses and are **not** intended for clinical diagnosis or medical decision-making. Experimental wet-lab validation is required.
 
+[0.2.0]: https://github.com/blaasshhh/phenocel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/blaasshhh/phenocel/releases/tag/v0.1.0

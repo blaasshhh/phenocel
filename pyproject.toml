@@ -4,15 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 name = "phenocel"
-version = "0.1.0"
-description = "Zero-GPU First inverse pharmacotranscriptomics engine and MCP server built on google/cellgemma-e4b"
+version = "0.2.0"
+description = "Experimental-First, Virtual-Cell-Extended, Zero-GPU inverse pharmacotranscriptomics engine, Python SDK, CLI, and hardened MCP server"
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
 requires-python = ">=3.11"
 authors = [{ name = "Alejandro (blaasshhh)" }]
 keywords = [
     "pharmacotranscriptomics",
+    "experimental-first",
+    "tahoe-100m",
+    "perturb-seq",
     "single-cell",
     "cellgemma",
     "drug-repurposing",
@@ -100,6 +103,7 @@ include = [
     "/pyproject.toml",
     "/README.md",
     "/LICENSE",
+    "/THIRD_PARTY_LICENSES.md",
     "/CHANGELOG.md",
     "/CITATION.cff",
 ]

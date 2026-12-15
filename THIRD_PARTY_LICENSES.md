@@ -2,7 +2,7 @@
 
 > **PhenoCel Core Software License:** [Apache License 2.0](LICENSE) (`Apache-2.0`)  
 > **Architecture Decision Record:** `ADR-004` (*Strict 3-Tier Commercial-Safe Licensing*)  
-> **Upstream Primary-Source Audit Date:** `2026-12-12`
+> **Release Sync & Audit Date:** `2026-12-15` (Primary upstream source audit: `2026-12-12`)
 
 PhenoCel (`v0.2`) is open-source software distributed under the **Apache License 2.0** (`LICENSE`). Because pharmacotranscriptomics engines combine software, perturbation atlases, biological identifier mappings, chemical/clinical annotations, pathway/regulon collections, and optional virtual-cell models, PhenoCel enforces an explicit **3-Tier License Policy (`LicenseTier`)** in code (`PackRegistry`, `PackStore`, `PackBuilder`, and `ProvenanceBlock`).
 
@@ -20,11 +20,12 @@ PhenoCel (`v0.2`) is open-source software distributed under the **Apache License
 
 ## 1. Official `commercial_safe` Perturbation Atlases (Pack `v2`)
 
-| Pack ID(s) | Upstream Dataset | Pinned Revision / Checksum / DOI | Upstream SPDX | `LicenseTier` |
-| :--- | :--- | :--- | :--- | :--- |
-| `tahoe_100m_full` | Tahoe-100M (`tahoebio/Tahoe-100M` & `tahoebio/tahoe-de-rhaister`) | Rev `349e2a55f5538a3e73b32a06c6bdd8e9e87011e8` (PyDESeq2); companion rev `c7963cf334bec0683225d41c9586d900ca6303a2` | `CC0-1.0` | `commercial_safe` |
-| `replogle_k562`, `replogle_rpe1` | Replogle et al. 2022 Genome-Scale Perturb-seq | DOI `10.25452/figshare.plus.20029387.v1` (MD5s below) | `CC-BY-4.0` | `commercial_safe` |
-| `emeraldbay` | Tahoe EmeraldBay (+ 5-day experimental viability) | Rev `752eb8f0d68765fe554194b6c003dfb782ad661d` | `CC-BY-4.0` | `commercial_safe` |
+| Pack ID(s) | Upstream Dataset | Pinned Revision / Checksum / DOI | Compiled `0.2.0` Pack `v2` `manifest.json` SHA-256 | Upstream SPDX | `LicenseTier` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `tahoe_100m_full` | Tahoe-100M (`tahoebio/Tahoe-100M` & `tahoebio/tahoe-de-rhaister`) | Rev `349e2a55f5538a3e73b32a06c6bdd8e9e87011e8` (PyDESeq2); companion rev `c7963cf334bec0683225d41c9586d900ca6303a2` | `4b03ae3f88326ad26d52992dc5a1d6fbe7bf902576c7b94c47cc6df741fd0d99` | `CC0-1.0` | `commercial_safe` |
+| `replogle_k562` | Replogle et al. 2022 Genome-Scale Perturb-seq (K562) | DOI `10.25452/figshare.plus.20029387.v1` (MD5 below) | `1bf11ecc29ba30835608fe6ec54250488e491b0b9bc751a3597e46b652191ccc` | `CC-BY-4.0` | `commercial_safe` |
+| `replogle_rpe1` | Replogle et al. 2022 Genome-Scale Perturb-seq (RPE1) | DOI `10.25452/figshare.plus.20029387.v1` (MD5 below) | `5a8a83e47ffd8218c537f4816ea05e854299b04f884c2abc376ae2580b5235b7` | `CC-BY-4.0` | `commercial_safe` |
+| `emeraldbay` | Tahoe EmeraldBay (+ 5-day experimental viability) | Rev `752eb8f0d68765fe554194b6c003dfb782ad661d` | `6da6cf77f77f0c316a2ca6b12c143f327c5ccad62ecc6c4fe616945b77d9fe12` | `CC-BY-4.0` | `commercial_safe` |
 
 ### 1.1 Tahoe-100M (`tahoe_100m_full`)
 - **Primary URL:** `https://huggingface.co/datasets/tahoebio/Tahoe-100M`
@@ -40,7 +41,7 @@ PhenoCel (`v0.2`) is open-source software distributed under the **Apache License
   - `rpe1_normalized_bulk_01.h5ad` — MD5: `6f1e7d6a09e2f869759e3c4526b7f171`
 - **Upstream SPDX License:** **`CC-BY-4.0`** (verified directly via Figshare Plus API `license.name == "CC BY 4.0"`).
 - **`LicenseTier`:** `commercial_safe`.
-- **Attribution & Modification Notice (CC-BY-4.0 § 3(a)(1)(B)):** Replogle, J. M., Saunders, R. A., Pogson, A. N., Hussmann, J. A., Lenail, A., Guna, A., Mascibroda, L., Wagner, E. J., Adelman, K., Lithwick-Yanai, G., Iremadze, N., Oberstrass, F., Lipson, D., Bonnar, J. L., Jost, M., Norman, T. M., & Weissman, J. S. (2022). *Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq.* Cell, 185(14), 2559–2575. Licensed under Creative Commons Attribution 4.0 International (`CC-BY-4.0`). **Data Sanitization Note:** `253` non-finite `+inf` entries in `rpe1` (`ATF3`/`CCL2`) are sanitized to `NaN` (`not_measured`) during Pack `v2` compilation and recorded in `manifest.json["sanitized_nonfinite_audit"]`.
+- **Attribution & Modification Notice (CC-BY-4.0 § 3(a)(1)(B)):** Replogle, J. M., Saunders, R. A., Pogson, A. N., Hussmann, J. A., Lenail, A., Guna, A., Mascibroda, L., Wagner, E. J., Adelman, K., Lithwick-Yanai, G., Iremadze, N., Oberstrass, F., Lipson, D., Bonnar, J. L., Jost, M., Norman, T. M., & Weissman, J. S. (2022). *Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq.* Cell, 185(14), 2559–2575. Licensed under Creative Commons Attribution 4.0 International (`CC-BY-4.0`). **Data Sanitization Note:** `213` non-finite `+inf` entries in the compiled `2,393`-perturbation `replogle_rpe1` Pack `v2` (`ATF3: 91`, `CCL2: 122`; `253` total in the raw upstream `.h5ad` prior to non-targeting control and gene filtering) are sanitized to IEEE-754 `NaN` (`not_measured`) during compilation and recorded in `manifest.json["sanitized_nonfinite_audit"]`.
 
 ### 1.3 EmeraldBay (`emeraldbay` + 5-Day Experimental Viability)
 - **Primary URL:** `https://huggingface.co/datasets/tahoebio/EmeraldBay` (pinned revision `752eb8f0d68765fe554194b6c003dfb782ad661d`).
@@ -110,21 +111,25 @@ PhenoCel `v0.2` replaces the legacy `v0.1` Broad Drug Repurposing Hub `20200324`
 
 ## 4. Offline Functional Space Collections (`phenocel.functional`, `commercial_safe`)
 
-PhenoCel's air-gapped pure-NumPy functional projection engine (`ULM` / `WMean`) ships strictly `commercial_safe` pathway and transcription-factor regulon collections:
+PhenoCel's air-gapped pure-NumPy functional projection engine (`ULM` / `WMean`) ships two SHA-256-verified `commercial_safe` compressed JSON bundles under `src/phenocel/functional/data/` (indexed by `src/phenocel/functional/data/manifest.json`):
 
-| Collection | Release / Scope | Primary Upstream URL | Upstream SPDX | `LicenseTier` | Attribution |
+- **`core_compact_v1.json.gz`** (`109,971 B`, SHA-256 `c797579dcaab4ab98a424b8ee88084652063dbb5b64b6ed884674d7d22969072`, loaded by default): `50` MSigDB Hallmark (`CC-BY-4.0`), `14` PROGENy (`Apache-2.0`), and `860` zero-taint `CC-BY-4.0` TF regulons (`416` active `>= 5` target genes in the compiled `V2-S4` bundle vs. `414` in the `V2-Gate-F` Tahoe pilot; `24,764` raw / `24,400` unique TF–target edges across the `21` non-empty `CC-BY-4.0` sub-sources out of `24` audited OmniPath commercial-safe sub-sources; `0` SA/NC/GPL/AFL edges).
+- **`reactome_wikipathways_v1.json.gz`** (`348,686 B`, SHA-256 `2de1dfab2596955b3da2f1296065843232bf8d1bcaf7bad3040d93149824e3fa`, lazy-loaded on demand): `1,839` Reactome pathways (`CC0-1.0`) and `925` WikiPathways (`CC0-1.0`).
+- **External GMT Support (`GO BP`):** `Gene Ontology Biological Process` (`GO BP`, `CC-BY-4.0`) is audited `commercial_safe` and supported via PhenoCel's external GMT loader (`load_gmt_collection`) rather than bundled inside the default wheel to keep wheel size lean.
+
+| Collection | Release / Bundled Scope | Primary Upstream URL | Upstream SPDX | `LicenseTier` | Attribution |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **MSigDB Hallmark** (`h.all.v2026.1.Hs.symbols.gmt`) | Release `2026.1.Hs` | `https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/h.all.v2026.1.Hs.symbols.gmt` | `CC-BY-4.0` | `commercial_safe` | Liberzon et al. (2015), Broad Institute MSigDB |
-| **PROGENy** (14 signaling pathways) | Verified GitHub SPDX + OmniPath `/resources` | `https://github.com/saezlab/progeny` | `Apache-2.0` | `commercial_safe` | Schubert et al. (2018), Saez-Rodriguez Lab |
-| **Reactome Pathways** | Release `2026.1.Hs` | `https://reactome.org/download/current/ReactomePathways.gmt.zip` (MSigDB mirror: `c2.cp.reactome.v2026.1.Hs.symbols.gmt`) | `CC0-1.0` | `commercial_safe` | Reactome Consortium (`https://reactome.org/license`) |
-| **WikiPathways** | Release `2026.1.Hs` | `https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | `CC0-1.0` | `commercial_safe` | WikiPathways Consortium (`https://wikipathways.org/`) |
-| **Gene Ontology Biological Process (`GO BP`)** | Release `2026.1.Hs` | `https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c5.go.bp.v2026.1.Hs.symbols.gmt` | `CC-BY-4.0` | `commercial_safe` | Gene Ontology Consortium (`http://geneontology.org/docs/go-citation-policy/`) |
-| **Zero-Taint `CC-BY-4.0` TF Regulon Subset** | `414` active TF regulons (`>= 5` genes) from `860` zero-taint TFs (`24,764` edges) | Edge-filtered reconstruction from OmniPath `/resources` (`24` verified `CC-BY-4.0` sub-sources) | `CC-BY-4.0` | `commercial_safe` | Müller-Dott et al. (2023) / Saez-Rodriguez Lab & respective `CC-BY-4.0` primary sources (below) |
+| **MSigDB Hallmark** (`h.all.v2026.1.Hs.symbols.gmt`) | Release `2026.1.Hs` (`50` gene sets in `core_compact_v1.json.gz`) | `https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/h.all.v2026.1.Hs.symbols.gmt` | `CC-BY-4.0` | `commercial_safe` | Liberzon et al. (2015), Broad Institute MSigDB |
+| **PROGENy** (14 signaling pathways) | Verified GitHub SPDX + OmniPath `/resources` (`14` pathways in `core_compact_v1.json.gz`) | `https://github.com/saezlab/progeny` | `Apache-2.0` | `commercial_safe` | Schubert et al. (2018), Saez-Rodriguez Lab |
+| **Reactome Pathways** | Release `2026.1.Hs` (`1,839` pathways in `reactome_wikipathways_v1.json.gz`, lazy) | `https://reactome.org/download/current/ReactomePathways.gmt.zip` (MSigDB mirror: `c2.cp.reactome.v2026.1.Hs.symbols.gmt`) | `CC0-1.0` | `commercial_safe` | Reactome Consortium (`https://reactome.org/license`) |
+| **WikiPathways** | Release `2026.1.Hs` (`925` pathways in `reactome_wikipathways_v1.json.gz`, lazy) | `https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | `CC0-1.0` | `commercial_safe` | WikiPathways Consortium (`https://wikipathways.org/`) |
+| **Gene Ontology Biological Process (`GO BP`)** | Release `2026.1.Hs` (audited `commercial_safe`; external GMT via `load_gmt_collection`, not bundled in wheel) | `https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c5.go.bp.v2026.1.Hs.symbols.gmt` | `CC-BY-4.0` | `commercial_safe` | Gene Ontology Consortium (`http://geneontology.org/docs/go-citation-policy/`) |
+| **Zero-Taint `CC-BY-4.0` TF Regulon Subset** | `860` zero-taint TFs (`416` active `>= 5` genes in compiled `core_compact_v1.json.gz` vs. `414` in `V2-Gate-F` Tahoe pilot; `24,764` raw / `24,400` unique TF–target edges) | Edge-filtered reconstruction from OmniPath `/resources` (`21` non-empty out of `24` audited `CC-BY-4.0` sub-sources) | `CC-BY-4.0` | `commercial_safe` | Müller-Dott et al. (2023) / Saez-Rodriguez Lab & respective `CC-BY-4.0` primary sources (below) |
 
 ### Zero-Taint `CC-BY-4.0` TF Regulon Subset Audit Details
-- Reconstructed strictly at the edge-source level from the **`24` verified `CC-BY-4.0`** (`purpose="commercial"`, `sharing="free"`) sub-sources in OmniPath `/resources`:
-  `ARACNe-GTEx_DoRothEA`, `CytReg_CollecTRI`, `CytReg_CollecTRI2`, `DoRothEA-reviews_DoRothEA`, `ENCODE-distal`, `ENCODE-proximal`, `ExTRI_CollecTRI`, `FANTOM4_DoRothEA`, `GOA_CollecTRI`, `GOA_CollecTRI2`, `HOCOMOCO_DoRothEA`, `IntAct_CollecTRI`, `IntAct_CollecTRI2`, `IntAct_DoRothEA`, `JASPAR_DoRothEA`, `NTNU.Curated_CollecTRI`, `Pavlidis2021_CollecTRI`, `ReMap_DoRothEA`, `SIGNOR`, `SIGNOR_CollecTRI`, `SIGNOR_CollecTRI2`, `TFactS_CollecTRI`, `TFactS_DoRothEA`, and `TRRD_DoRothEA`.
-- Yields **`24,764` zero-taint edges** across **`860` TFs** (**`414` active TF regulons** with `>= 5` target genes), with **`0` edges** touching `AFL 3.0`, `CC-BY-SA`, `LGPLv3`, `NAR Open Access` share-alike, informal, or unknown licenses.
+- Reconstructed strictly at the edge-source level from the **`24` audited `CC-BY-4.0`** (`purpose="commercial"`, `sharing="free"`) sub-sources in OmniPath `/resources`:
+  `ARACNe-GTEx_DoRothEA`, `CytReg_CollecTRI`, `CytReg_CollecTRI2`, `DoRothEA-reviews_DoRothEA`, `ENCODE-distal`, `ENCODE-proximal`, `ExTRI_CollecTRI`, `FANTOM4_DoRothEA`, `GOA_CollecTRI`, `GOA_CollecTRI2`, `HOCOMOCO_DoRothEA`, `IntAct_CollecTRI`, `IntAct_CollecTRI2`, `IntAct_DoRothEA`, `JASPAR_DoRothEA`, `NTNU.Curated_CollecTRI`, `Pavlidis2021_CollecTRI`, `ReMap_DoRothEA`, `SIGNOR`, `SIGNOR_CollecTRI`, `SIGNOR_CollecTRI2`, `TFactS_CollecTRI`, `TFactS_DoRothEA`, and `TRRD_DoRothEA` (`21` of these `24` sub-sources are non-empty in the compiled `V2-S4` snapshot; `DoRothEA-reviews_DoRothEA`, `TFactS_DoRothEA`, and `TRRD_DoRothEA` contributed `0` edges in the OmniPath `CollecTRI` dump).
+- Yields **`24,764` raw zero-taint edges** (**`24,400` unique TF–target edges**) across **`860` TFs** (**`416` active TF regulons** with `>= 5` target genes in `core_compact_v1.json.gz`, vs. `414` in the `V2-Gate-F` Tahoe pilot gene intersection), with **`0` edges** touching `AFL 3.0`, `CC-BY-SA`, `LGPLv3`, `NAR Open Access` share-alike, informal, or unknown licenses.
 - Full `CollecTRI` (`64,516` edges) is **EXCLUDED** from `commercial_safe` (see Section 7).
 
 ---

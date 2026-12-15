@@ -1,4 +1,4 @@
-"""PhenoCel: Zero-GPU First inverse pharmacotranscriptomics engine on google/cellgemma-e4b.
+"""PhenoCel: Experimental-First, Virtual-Cell-Extended, Zero-GPU pharmacotranscriptomics engine.
 
 Core package imports MUST remain strictly Zero-PyTorch and Zero-FastMCP.
 """
@@ -88,7 +88,7 @@ if TYPE_CHECKING:
         target,
     )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 _LAZY_INFERENCE_EXPORTS: dict[str, str] = {
     "NumPyExpressionDecoder": "phenocel.inference.decoder_numpy",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
 import shutil
@@ -21,9 +22,12 @@ from phenocel.packs.manifest import (
     verify_pack_integrity,
 )
 from phenocel.packs.registry import (
+    DEFAULT_PACK_RELEASE_TAG,
     ENV_CACHE_DIR,
     ENV_INDEX_REPO_ID,
     ENV_PACK_ROOT,
+    OFFICIAL_REMOTE_CATALOG,
+    PINNED_MANIFEST_SHA256,
     PackRegistry,
     RemotePackCatalogEntry,
     resolve_packs_root,
@@ -622,3 +626,205 @@ def test_ensure_local_atomic_manifest_staging_recovers_on_same_root(
     assert reg_retry.verify("tahoe_v2", "v1.0", full_sha256=True).ok
     listed_after_ok = {p.pack_id: p for p in reg_retry.list_packs().packs}
     assert listed_after_ok["tahoe_v2"].installed_locally is True
+
+
+# ---------------------------------------------------------------------------
+# Official v0.2 remote catalog, SHA-256 trust anchors & HF staging validator
+# ---------------------------------------------------------------------------
+
+
+def _load_publish_hf_packs_v2_module() -> Any:
+    repo_root = Path(__file__).resolve().parents[2]
+    script_path = repo_root / "scripts" / "publish_hf_packs_v2.py"
+    spec = importlib.util.spec_from_file_location("publish_hf_packs_v2", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_official_remote_catalog_v02_contracts_and_pins(tmp_path: Path) -> None:
+    """OFFICIAL_REMOTE_CATALOG exposes 4 pinned commercial_safe experimental_direct v0.2.0 packs."""
+    expected_ids = ("emeraldbay", "replogle_k562", "replogle_rpe1", "tahoe_100m_full")
+    actual_ids = tuple(entry.pack_id for entry in OFFICIAL_REMOTE_CATALOG)
+    assert actual_ids == expected_ids
+    assert set(PINNED_MANIFEST_SHA256["v0.2"].keys()) == set(expected_ids)
+
+    expected_disk_mb = {
+        "emeraldbay": 40.835,
+        "replogle_k562": 42.487,
+        "replogle_rpe1": 50.289,
+        "tahoe_100m_full": 237.863,
+    }
+    for entry in OFFICIAL_REMOTE_CATALOG:
+        assert entry.version == "0.2.0"
+        assert entry.license_tier == "commercial_safe"
+        assert entry.evidence_tier == "experimental_direct"
+        assert entry.repo_subdir is None
+        assert entry.revision == DEFAULT_PACK_RELEASE_TAG == "v0.2"
+        assert entry.manifest_sha256 is not None
+        assert len(entry.manifest_sha256) == 64
+        assert entry.manifest_sha256 == PINNED_MANIFEST_SHA256["v0.2"][entry.pack_id]
+        assert entry.disk_mb == expected_disk_mb[entry.pack_id]
+        assert entry.n_perturbations > 0
+        assert entry.n_genes > 0
+        assert len(entry.cell_lines) >= 1
+
+    # Offline registry with empty local dir lists all 4 official packs as remote commercial_safe.
+    reg = PackRegistry(root=tmp_path, offline=True)
+    listed = reg.list_packs(include_remote=True)
+    assert tuple(p.pack_id for p in listed.packs) == expected_ids
+    assert all(p.installed_locally is False for p in listed.packs)
+    assert all(p.license_tier == "commercial_safe" for p in listed.packs)
+    assert all(p.evidence_tier == "experimental_direct" for p in listed.packs)
+    assert sum(1 for p in listed.packs if p.license_tier == "academic_nc") == 0
+
+
+def test_publish_hf_packs_v2_dry_run_validation_and_registry_path_parity(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """scripts/publish_hf_packs_v2.py validates pins/licenses and matches ensure_local paths."""
+    monkeypatch.delenv(ENV_INDEX_REPO_ID, raising=False)
+    mod = _load_publish_hf_packs_v2_module()
+
+    staging_root = tmp_path / "staging"
+    local_cache = tmp_path / "local_cache"
+
+    _, comm_manifest, comm_sha = _create_synthetic_pack_v2(
+        staging_root,
+        "synth_comm",
+        "0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="commercial_safe",
+        extra_layers={"pathway_activity": "layers/pathway_activity.npy"},
+    )
+    _, _nc_manifest, nc_sha = _create_synthetic_pack_v2(
+        staging_root,
+        "synth_nc",
+        "0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="academic_nc",
+        upstream_license="CC-BY-NC-4.0",
+    )
+    _, _local_manifest, local_sha = _create_synthetic_pack_v2(
+        staging_root,
+        "synth_lincs",
+        "0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="local_import_only",
+        upstream_license="NCBI GEO",
+    )
+
+    pins = {
+        "v0.2": {
+            "synth_comm": comm_sha,
+            "synth_nc": nc_sha,
+            "synth_lincs": local_sha,
+        }
+    }
+
+    # 1) Passes on commercial_safe + pinned SHA-256 (0 network calls in --dry-run)
+    summary = mod.publish_packs(
+        packs_root=staging_root,
+        tag="v0.2",
+        pack_ids=["synth_comm"],
+        version="0.2.0",
+        dry_run=True,
+        pinned_manifest_sha256=pins,
+    )
+    assert summary["dry_run"] is True
+    assert summary["published"] is False
+    assert summary["n_packs"] == 1
+    pack_info = summary["packs"][0]
+    assert pack_info["pack_id"] == "synth_comm"
+    assert pack_info["path_in_repo"] == "synth_comm/0.2.0"
+    assert pack_info["manifest_sha256"] == comm_sha
+    assert pack_info["pinned_sha256_verified"] is True
+
+    staged_repo_paths = [f["repo_path"] for f in pack_info["files"]]
+    expected_repo_paths = [
+        f"synth_comm/0.2.0/{rel}"
+        for rel in ["manifest.json", *comm_manifest.expected_artifact_files()]
+    ]
+    assert staged_repo_paths == expected_repo_paths
+
+    # 2) CLI --dry-run --json produces portable JSON containing zero host absolute paths
+    exit_code = mod.main(
+        [
+            "--packs-root",
+            str(staging_root),
+            "--packs",
+            "synth_comm",
+            "--version",
+            "0.2.0",
+            "--dry-run",
+            "--allow-unpinned",
+            "--json",
+        ]
+    )
+    assert exit_code == 0
+    raw_json_out = capsys.readouterr().out
+    assert str(staging_root) not in raw_json_out
+    parsed_cli = json.loads(raw_json_out)
+    assert parsed_cli["packs"][0]["path_in_repo"] == "synth_comm/0.2.0"
+
+    # 3) Rejects academic_nc pack
+    with pytest.raises(PackLicenseError, match="academic_nc"):
+        mod.validate_staging_packs(
+            packs_root=staging_root,
+            tag="v0.2",
+            pack_ids=["synth_nc"],
+            version="0.2.0",
+            pinned_manifest_sha256=pins,
+        )
+
+    # 4) Rejects local_import_only pack
+    with pytest.raises(PackLicenseError, match="local_import_only"):
+        mod.validate_staging_packs(
+            packs_root=staging_root,
+            tag="v0.2",
+            pack_ids=["synth_lincs"],
+            version="0.2.0",
+            pinned_manifest_sha256=pins,
+        )
+
+    # 5) Rejects SHA-256 pin mismatch
+    with pytest.raises(PackIntegrityError, match="sha256_mismatch"):
+        mod.validate_staging_packs(
+            packs_root=staging_root,
+            tag="v0.2",
+            pack_ids=["synth_comm"],
+            version="0.2.0",
+            pinned_manifest_sha256={"v0.2": {"synth_comm": "0" * 64}},
+        )
+
+    # 6) Exact remote_path == "<pack_id>/<version>/<rel>" parity with PackRegistry.ensure_local
+    dl_calls: list[dict[str, Any]] = []
+    entry = RemotePackCatalogEntry(
+        pack_id="synth_comm",
+        version="0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="commercial_safe",
+        upstream_license="CC-BY-4.0",
+        attribution="Synthetic",
+        n_perturbations=4,
+        n_genes=10,
+        layers_available=("gene_de", "pathway_activity"),
+        manifest_sha256=comm_sha,
+        repo_subdir=None,
+        revision="v0.2",
+    )
+    reg = PackRegistry(
+        root=local_cache,
+        remote_catalog=(entry,),
+        pinned_manifest_sha256=pins,
+        download_fn=_make_mock_downloader(staging_root, call_log=dl_calls),
+    )
+    out_dir = reg.ensure_local("synth_comm", version="0.2.0", verify_sha256=True)
+    assert out_dir == local_cache / "synth_comm" / "0.2.0"
+    downloaded_repo_paths = [call["filename"] for call in dl_calls]
+    assert downloaded_repo_paths == staged_repo_paths
+    assert all(call["revision"] == "v0.2" for call in dl_calls)
+    assert all(call["repo_type"] == "dataset" for call in dl_calls)

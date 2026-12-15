@@ -156,7 +156,7 @@ def create_mcp_server_v2(
     report_dir: str | Path | None = None,
     predictor: Any | None = None,
     name: str = "phenocel-mcp",
-    version: str = "0.2.0-dev",
+    version: str = "0.2.0",
     mask_error_details: bool = False,
 ) -> Any:
     """Create and configure the hardened PhenoCel v0.2 FastMCP server instance.

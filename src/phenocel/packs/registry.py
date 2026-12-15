@@ -51,7 +51,12 @@ ENV_OFFLINE: Final[str] = "PHENOCEL_OFFLINE"
 ENV_LEGACY_INDEX_ROOT: Final[str] = "PHENOCEL_INDEX_ROOT"
 
 PINNED_MANIFEST_SHA256: Final[Mapping[str, Mapping[str, str]]] = {
-    "v0.2": {},
+    "v0.2": {
+        "emeraldbay": "6da6cf77f77f0c316a2ca6b12c143f327c5ccad62ecc6c4fe616945b77d9fe12",
+        "replogle_k562": "1bf11ecc29ba30835608fe6ec54250488e491b0b9bc751a3597e46b652191ccc",
+        "replogle_rpe1": "5a8a83e47ffd8218c537f4816ea05e854299b04f884c2abc376ae2580b5235b7",
+        "tahoe_100m_full": "4b03ae3f88326ad26d52992dc5a1d6fbe7bf902576c7b94c47cc6df741fd0d99",
+    },
 }
 
 LEGACY_V01_CONTEXT_IDS: Final[tuple[str, ...]] = ("k562_aligned", "tahoe_solid")
@@ -169,7 +174,237 @@ class RemotePackCatalogEntry:
         )
 
 
-OFFICIAL_REMOTE_CATALOG: Final[tuple[RemotePackCatalogEntry, ...]] = ()
+_EMERALDBAY_CELL_LINES: Final[tuple[str, ...]] = (
+    "CVCL_0023",
+    "CVCL_0028",
+    "CVCL_0069",
+    "CVCL_0099",
+    "CVCL_0131",
+    "CVCL_0152",
+    "CVCL_0179",
+    "CVCL_0186",
+    "CVCL_0218",
+    "CVCL_0292",
+    "CVCL_0293",
+    "CVCL_0320",
+    "CVCL_0332",
+    "CVCL_0334",
+    "CVCL_0359",
+    "CVCL_0366",
+    "CVCL_0399",
+    "CVCL_0428",
+    "CVCL_0459",
+    "CVCL_0480",
+    "CVCL_0504",
+    "CVCL_0546",
+    "CVCL_0950",
+    "CVCL_1055",
+    "CVCL_1056",
+    "CVCL_1094",
+    "CVCL_1097",
+    "CVCL_1098",
+    "CVCL_1118",
+    "CVCL_1119",
+    "CVCL_1125",
+    "CVCL_1239",
+    "CVCL_1285",
+    "CVCL_1381",
+    "CVCL_1384",
+    "CVCL_1478",
+    "CVCL_1495",
+    "CVCL_1517",
+    "CVCL_1531",
+    "CVCL_1547",
+    "CVCL_1550",
+    "CVCL_1571",
+    "CVCL_1577",
+    "CVCL_1603",
+    "CVCL_1635",
+    "CVCL_1666",
+    "CVCL_1693",
+    "CVCL_1715",
+    "CVCL_1716",
+    "CVCL_1717",
+    "CVCL_1724",
+    "CVCL_C466",
+)
+
+_TAHOE_100M_CELL_LINES: Final[tuple[str, ...]] = (
+    "CVCL_0023",
+    "CVCL_0028",
+    "CVCL_0069",
+    "CVCL_0099",
+    "CVCL_0131",
+    "CVCL_0152",
+    "CVCL_0179",
+    "CVCL_0218",
+    "CVCL_0292",
+    "CVCL_0293",
+    "CVCL_0320",
+    "CVCL_0332",
+    "CVCL_0334",
+    "CVCL_0359",
+    "CVCL_0366",
+    "CVCL_0371",
+    "CVCL_0397",
+    "CVCL_0399",
+    "CVCL_0428",
+    "CVCL_0459",
+    "CVCL_0480",
+    "CVCL_0504",
+    "CVCL_0546",
+    "CVCL_1055",
+    "CVCL_1056",
+    "CVCL_1094",
+    "CVCL_1097",
+    "CVCL_1098",
+    "CVCL_1119",
+    "CVCL_1125",
+    "CVCL_1239",
+    "CVCL_1285",
+    "CVCL_1381",
+    "CVCL_1478",
+    "CVCL_1495",
+    "CVCL_1517",
+    "CVCL_1531",
+    "CVCL_1547",
+    "CVCL_1550",
+    "CVCL_1571",
+    "CVCL_1577",
+    "CVCL_1635",
+    "CVCL_1666",
+    "CVCL_1693",
+    "CVCL_1715",
+    "CVCL_1716",
+    "CVCL_1717",
+    "CVCL_1724",
+    "CVCL_1731",
+    "CVCL_C466",
+)
+
+OFFICIAL_REMOTE_CATALOG: Final[tuple[RemotePackCatalogEntry, ...]] = (
+    RemotePackCatalogEntry(
+        pack_id="emeraldbay",
+        version="0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="commercial_safe",
+        upstream_license=(
+            "CC-BY-4.0 (EmeraldBay) + CC0-1.0 (Open Targets) + "
+            "US Public Domain (FDA Orange Book)"
+        ),
+        attribution=(
+            "EmeraldBay perturbation & 5d viability atlas (Tahoe Therapeutics, CC-BY-4.0, "
+            "HF rev 752eb8f0d687); FDA Orange Book (US Public Domain); "
+            "Open Targets Platform v26.09 (CC0-1.0)"
+        ),
+        n_perturbations=91,
+        n_genes=25321,
+        cell_lines=_EMERALDBAY_CELL_LINES,
+        doses_um=(
+            0.00067568,
+            0.001,
+            0.005,
+            0.0067568,
+            0.0068596,
+            0.00692885,
+            0.01,
+            0.05,
+            0.068596,
+            0.0692885,
+            0.1,
+            0.5,
+            1.0,
+            2.0,
+            4.0,
+            5.0,
+            7.5,
+            10.0,
+            20.0,
+            25.0,
+            100.0,
+        ),
+        layers_available=(
+            "gene_de",
+            "cell_line_stats",
+            "phenotype_viability",
+            "pathway_activity",
+        ),
+        disk_mb=40.835,
+        manifest_sha256=PINNED_MANIFEST_SHA256["v0.2"]["emeraldbay"],
+        repo_subdir=None,
+        revision=DEFAULT_PACK_RELEASE_TAG,
+    ),
+    RemotePackCatalogEntry(
+        pack_id="replogle_k562",
+        version="0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="commercial_safe",
+        upstream_license="CC-BY-4.0",
+        attribution=(
+            "Replogle et al. 2022 Cell (Perturb-seq K562 normalized bulk, "
+            "Figshare Plus DOI 10.25452/figshare.plus.20029387.v1, CC-BY-4.0)"
+        ),
+        n_perturbations=2057,
+        n_genes=8481,
+        cell_lines=("K562",),
+        doses_um=(),
+        layers_available=("gene_de", "pathway_activity"),
+        disk_mb=42.487,
+        manifest_sha256=PINNED_MANIFEST_SHA256["v0.2"]["replogle_k562"],
+        repo_subdir=None,
+        revision=DEFAULT_PACK_RELEASE_TAG,
+    ),
+    RemotePackCatalogEntry(
+        pack_id="replogle_rpe1",
+        version="0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="commercial_safe",
+        upstream_license="CC-BY-4.0",
+        attribution=(
+            "Replogle et al. 2022 Cell (Perturb-seq RPE1 normalized bulk, "
+            "Figshare Plus DOI 10.25452/figshare.plus.20029387.v1, CC-BY-4.0)"
+        ),
+        n_perturbations=2393,
+        n_genes=8712,
+        cell_lines=("RPE1",),
+        doses_um=(),
+        layers_available=("gene_de", "pathway_activity"),
+        disk_mb=50.289,
+        manifest_sha256=PINNED_MANIFEST_SHA256["v0.2"]["replogle_rpe1"],
+        repo_subdir=None,
+        revision=DEFAULT_PACK_RELEASE_TAG,
+    ),
+    RemotePackCatalogEntry(
+        pack_id="tahoe_100m_full",
+        version="0.2.0",
+        evidence_tier="experimental_direct",
+        license_tier="commercial_safe",
+        upstream_license=(
+            "CC0-1.0 (Tahoe-100M, Open Targets) + "
+            "CC-BY-4.0 (EmeraldBay 5d viability) + "
+            "US Public Domain (FDA Orange Book)"
+        ),
+        attribution=(
+            "Tahoe-100M PyDESeq2 pseudobulk DE (Tahoe Therapeutics / Vevo, CC0-1.0, "
+            "HF rev 349e2a55f553); EmeraldBay 5d viability (CC-BY-4.0, HF rev 752eb8f0d687); "
+            "FDA Orange Book (US Public Domain); Open Targets Platform v26.09 (CC0-1.0)"
+        ),
+        n_perturbations=1137,
+        n_genes=25321,
+        cell_lines=_TAHOE_100M_CELL_LINES,
+        doses_um=(0.05, 0.5, 5.0),
+        layers_available=(
+            "gene_de",
+            "cell_line_stats",
+            "phenotype_viability",
+            "pathway_activity",
+        ),
+        disk_mb=237.863,
+        manifest_sha256=PINNED_MANIFEST_SHA256["v0.2"]["tahoe_100m_full"],
+        repo_subdir=None,
+        revision=DEFAULT_PACK_RELEASE_TAG,
+    ),
+)
 
 
 def _compute_local_disk_mb(manifest: PackManifest, manifest_path: Path) -> float:

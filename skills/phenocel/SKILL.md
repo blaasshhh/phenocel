@@ -1,11 +1,11 @@
 ---
 name: phenocel
-version: 0.2.0-dev
+version: 0.2.0
 license: Apache-2.0
 description: "Experimental-First, Virtual-Cell-Extended, Zero-GPU, air-gapped, commercially clean inverse pharmacotranscriptomics skill for BioAI agents (Claude Code, Cursor, T3 Code, Antigravity, Biomni, ToolUniverse) over hardened MCP v2 and CLI."
 ---
 
-# PhenoCel Agent Skill (`v0.2.0-dev`)
+# PhenoCel Agent Skill (`v0.2.0`)
 
 **PhenoCel** is an Apache 2.0, **Experimental-First, Virtual-Cell-Extended**, Zero-GPU, air-gapped inverse pharmacotranscriptomics engine. It prioritizes compounds and genetic phenocopies from full-genome experimental perturbation packs (`tahoe_100m_full`, `replogle_k562`, `replogle_rpe1`, `emeraldbay`, local `pack import lincs`, or private `pack build`) with optional Layer 3 virtual-cell simulation (`google/cellgemma-e4b`).
 
@@ -68,7 +68,7 @@ phenocel serve-mcp --transport stdio
 3. **Check `confidence`:**
    - If `confidence.status == "abstain"`: stop, report `confidence.reasons`, and suggest valid next steps (e.g., alternative pack, expressed tissue, or `pack import lincs` / `pack build`).
    - Otherwise, inspect `consensus` (`n_lines_supporting / n_lines_measured`), `fdr_bh`, `viability` (`emeraldbay_5d` or `not_measured`), and decoupled Szalai (`szalai_acute_stress_z`, `szalai_prolif_arrest_z`).
-4. **Explain top hits ($O(1)$ offline):** Call `explain_match` for top 1–3 candidates to retrieve reversed offline pathways (`ULM`/`WMean`), leading-edge genes, `uniprot_ids`, `known_target_kinase_families`, `smiles_canonical`, and `inchikey`.
+4. **Explain top hits ($O(1)$ offline):** Call `explain_match` for top 1–3 candidates to retrieve reversed offline pathways (`ULM`/`WMean`), leading-edge genes, `known_target_uniprot_ids`, `known_target_kinase_families`, `smiles_canonical`, and `inchikey`.
 5. **Optional Layer 3 simulation:** Only for novel SMILES or unmeasured doses/combinations, invoke `simulate_perturbation` (tagged `evidence_tier="virtual_cell_gpu"`, `confidence.status` capped at `"moderate"`).
 6. **Optional external chaining:**
    - **BioMCP (`biomcp-python==0.7.3`):** Always call `biomcp:think` first, then chain `drug_getter`, `trial_searcher`, `openfda_approval_searcher`, and `article_searcher` using PhenoCel's canonical drug names, `InChIKey`, and `HGNC`/`UniProt` targets.
@@ -80,7 +80,7 @@ phenocel serve-mcp --transport stdio
 ## 4. Reference Documents
 
 - [`DECLARED-USE-CASE.md`](./DECLARED-USE-CASE.md) — Exact scope, 3-tier evidence and licensing boundaries, and explicit non-goals.
-- [`backtests.md`](./backtests.md) — Verified metrics traced 1:1 to closed benchmark artifacts (`V2-Gate-F`, `V2-Gate-B3`, Gates `A–E`, `v0.1`, `V2-S4`) with symmetric anti-hype comparisons.
+- [`backtests.md`](./backtests.md) — Verified metrics traced 1:1 to `benchmarks/results_v0.2.json` and closed gate artifacts (`V2-Gate-F`, `V2-Gate-B3`, Gates `A–E`, Gate `5`, `v0.1`) with symmetric anti-hype comparisons.
 - [`references/honest-limits.md`](./references/honest-limits.md) — Known biological, dataset, and virtual-cell failure modes.
 - [`references/thresholds.md`](./references/thresholds.md) — Tara rule, viability policy (`EmeraldBay` default vs `DepMap PRISM 24Q2` `academic_nc`), Szalai cutoffs, abstention rules, and MCP budgets.
 - [`references/alphafold-kinome-recipe.md`](./references/alphafold-kinome-recipe.md) — Bidirectional `UniProt` chaining recipe (`AlphaFold Kinome` ↔ `PhenoCel` ↔ `BioMCP`) with strict Ser/Thr-only and `CC BY-NC 4.0` guardrails.

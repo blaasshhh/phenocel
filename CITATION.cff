@@ -1,25 +1,113 @@
 cff-version: 1.2.0
-title: "PhenoCel: Zero-GPU First Inverse Pharmacotranscriptomics Engine and MCP Server Built on CellGemma"
-message: "If you use PhenoCel or its v0.1 reference indices in academic or preclinical research, please cite this software alongside google/cellgemma-e4b and the underlying methodological references."
+title: "PhenoCel: Experimental-First, Virtual-Cell-Extended, Zero-GPU Inverse Pharmacotranscriptomics Engine, Python SDK, CLI, and Hardened MCP Server"
+message: "If you use PhenoCel or its v0.2 Pack v2 reference atlases in academic or preclinical research, please cite this software alongside the underlying experimental perturbation atlases, methodological references, and optional Layer 3 virtual-cell model."
 type: software
-version: "0.1.0"
-date-released: "2026-12-09"
+version: "0.2.0"
+date-released: "2026-12-15"
 license: Apache-2.0
 repository-code: "https://github.com/blaasshhh/phenocel"
-url: "https://huggingface.co/spaces/blaasshhh/phenocel-spatial-atlas"
+url: "https://github.com/blaasshhh/phenocel"
 keywords:
   - pharmacotranscriptomics
+  - perturbation-biology
   - single-cell
-  - cellgemma
   - drug-repurposing
   - bioinformatics
   - mcp
-  - virtual-cell
+  - agent-plugins
+  - tahoe-100m
+  - perturb-seq
+  - cellgemma
   - connectivity-map
 authors:
   - given-names: "Alejandro"
     alias: "blaasshhh"
 references:
+  - type: dataset
+    title: "Tahoe-100M: A Giga-Scale Single-Cell Perturbation Atlas for Context-Dependent Gene Regulation and Modeling"
+    authors:
+      - family-names: "Svensson"
+        given-names: "Valentine"
+      - name: "Tahoe Bio / Vevo Therapeutics"
+    year: 2025
+    license: CC0-1.0
+    url: "https://huggingface.co/datasets/tahoebio/Tahoe-100M"
+    notes: "Primary commercial_safe full-genome experimental small-molecule perturbation atlas (CC0-1.0) powering tahoe_100m_full."
+  - type: article
+    title: "Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq"
+    authors:
+      - family-names: "Replogle"
+        given-names: "Joseph M."
+      - family-names: "Saunders"
+        given-names: "Reuben A."
+      - family-names: "Pogson"
+        given-names: "Angela N."
+      - family-names: "Norman"
+        given-names: "Thomas M."
+      - family-names: "Weissman"
+        given-names: "Jonathan S."
+    journal: "Cell"
+    volume: 185
+    issue: 14
+    start: 2559
+    end: 2575
+    year: 2022
+    doi: "10.1016/j.cell.2022.05.013"
+    license: CC-BY-4.0
+    url: "https://figshare.com/articles/dataset/20029387"
+    notes: "Genome-scale CRISPRi Perturb-seq atlases (CC-BY-4.0) powering replogle_k562 and replogle_rpe1."
+  - type: dataset
+    title: "EmeraldBay: Single-Cell Perturbation and 5-Day Experimental Viability Atlas"
+    authors:
+      - name: "Tahoe Therapeutics"
+    year: 2026
+    license: CC-BY-4.0
+    url: "https://huggingface.co/datasets/tahoebio/EmeraldBay"
+    notes: "Commercial-safe single-cell perturbation and 5-day experimental growth/viability atlas (CC-BY-4.0)."
+  - type: article
+    title: "decoupleR: ensemble of computational methods to infer biological activities from omics data"
+    authors:
+      - family-names: "Badia-i-Mompel"
+        given-names: "Pau"
+      - family-names: "Vélez Santiago"
+        given-names: "Jesús"
+      - family-names: "Braunger"
+        given-names: "Jana"
+      - family-names: "Geiss"
+        given-names: "Celina"
+      - family-names: "Dimitrov"
+        given-names: "Daniel"
+      - family-names: "Müller-Dott"
+        given-names: "Sophia"
+      - family-names: "Taus"
+        given-names: "Petr"
+      - family-names: "Dugourd"
+        given-names: "Aurelien"
+      - family-names: "Holland"
+        given-names: "Christian H."
+      - family-names: "Ramirez Flores"
+        given-names: "Ricardo O."
+      - family-names: "Saez-Rodriguez"
+        given-names: "Julio"
+    journal: "Bioinformatics Advances"
+    volume: 2
+    issue: 1
+    year: 2022
+    doi: "10.1093/bioadv/vbac016"
+    notes: "Univariate Linear Model (ULM) and Weighted Mean (WMean) functional activity formulations implemented in pure NumPy."
+  - type: article
+    title: "Deep-learning-based gene perturbation effect prediction does not yet outperform simple linear baselines"
+    authors:
+      - family-names: "Ahlmann-Eltze"
+        given-names: "Constantin"
+      - family-names: "Huber"
+        given-names: "Wolfgang"
+      - family-names: "Anders"
+        given-names: "Simon"
+    journal: "Nature Methods"
+    year: 2025
+    doi: "10.1038/s41592-025-02772-6"
+    notes: "Perturbation evaluation discipline prohibiting global absolute-expression Pearson correlation."
   - type: software
     title: "CellGemma (google/cellgemma-e4b)"
     authors:
@@ -88,4 +176,4 @@ references:
     doi: "10.1038/ncomms12846"
     license: CC-BY-4.0
     url: "https://maayanlab.cloud/CREEDS/"
-    notes: "CREEDS human disease signatures (CC-BY-4.0) used in Benchmark 4 Mode B validation."
+    notes: "CREEDS human disease signatures (CC-BY-4.0) used in Mode B validation."

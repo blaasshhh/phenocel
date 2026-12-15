@@ -101,7 +101,7 @@ def _package_version() -> str:
     try:
         return importlib.metadata.version("phenocel")
     except importlib.metadata.PackageNotFoundError:
-        return "0.1.0"
+        return "0.2.0"
 
 
 USER_AGENT: Final[str] = (
