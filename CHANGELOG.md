@@ -46,7 +46,7 @@ Major architectural release pivoting **PhenoCel** to an **Experimental-First, Vi
 ### Changed
 
 - **Air-Gapped Default:** `explain_match` now defaults to `enrichment_provider="offline"` (`0` outbound HTTP traffic); `enrichr`, `gprofiler`, and `europepmc` are strictly opt-in.
-- **`app/` (`PhenoCel Spatial Atlas`) Frozen at `v0.1`:** Marked `frozen-v0.1` (Hugging Face Space pinned on `phenocel==0.1.0`); `v0.2` focuses on CLI/SDK/MCP/HTML reports.
+- **`app/` (`PhenoCel Spatial Atlas`) Extracted (`frozen-v0.1`):** Extracted out of `main` into a standalone companion repository (`phenocel-spatial-atlas`, Hugging Face Space pinned on `phenocel==0.1.0`); `v0.2` focuses strictly on the Python SDK, CLI v2, hardened MCP v2 server, `Agent Plugins 1.0`, and compact offline HTML reports.
 
 ## [0.1.0] - 2026-12-09
 

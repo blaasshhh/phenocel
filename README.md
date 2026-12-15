@@ -176,10 +176,9 @@ Every metric below is transcribed **1:1 verbatim** from [`benchmarks/results_v0.
 | `pip install "phenocel[mcp]"` | Hardened `phenocel-mcp` FastMCP v2 server (`stdio` and `streamable-http`) | None |
 | `pip install "phenocel[inference-local]"` | Optional Layer 3 local GPU `CellGemma` (`torch`, `transformers`, `accelerate`, `bitsandbytes`) | GPU / PyTorch |
 | `pip install "phenocel[batch]"` | Modal GPU batch/ablation scripts & RDKit ETL (`modal`, `rdkit`, `pandas`, `datasets`) | Batch tooling |
-| `pip install "phenocel[ui]"` | Legacy `frozen-v0.1` FastAPI backend for `app/` (`PhenoCel Spatial Atlas`) | None |
 | `pip install "phenocel[dev]"` | Test, lint, and type-check suite (`pytest`, `ruff`, `mypy`, `respx`) | None |
 
-> **`app/` (`PhenoCel Spatial Atlas`) Status — `frozen-v0.1`:** The interactive 3D web application under `app/` and the live Hugging Face Space (`blaasshhh/phenocel-spatial-atlas`) remain frozen at `v0.1` (pinned on `phenocel==0.1.0`) and are not imported by `src/phenocel/`. All `v0.2.0` features live in the Python SDK, CLI v2, hardened MCP v2 server, `Agent Plugins 1.0`, and compact offline HTML reports.
+> **Companion Visual Prototype (`PhenoCel Spatial Atlas`, `frozen-v0.1`):** The interactive 3D web application (`app/`) for the `v0.1` CellGemma prototype has been extracted out of this repository into a standalone companion project (`phenocel-spatial-atlas`, Hugging Face Space [`blaasshhh/phenocel-spatial-atlas`](https://huggingface.co/spaces/blaasshhh/phenocel-spatial-atlas) pinned on `phenocel==0.1.0`). All `v0.2.0` features live here in the Python SDK, CLI v2, hardened MCP v2 server, `Agent Plugins 1.0`, and compact offline HTML reports.
 
 ---
 

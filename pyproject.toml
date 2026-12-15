@@ -52,7 +52,7 @@ Homepage = "https://github.com/blaasshhh/phenocel"
 Repository = "https://github.com/blaasshhh/phenocel"
 Documentation = "https://github.com/blaasshhh/phenocel#documentation-map"
 Changelog = "https://github.com/blaasshhh/phenocel/blob/main/CHANGELOG.md"
-"Live Demo" = "https://huggingface.co/spaces/blaasshhh/phenocel-spatial-atlas"
+"Spatial Atlas (v0.1 Demo)" = "https://huggingface.co/spaces/blaasshhh/phenocel-spatial-atlas"
 "Indices Dataset" = "https://huggingface.co/datasets/blaasshhh/phenocel-indices"
 
 [project.optional-dependencies]
@@ -77,10 +77,6 @@ batch = [
     "pandas>=2.2",
     "datasets>=3.0",
     "tqdm>=4.66",
-]
-ui = [
-    "fastapi>=0.115",
-    "uvicorn>=0.30",
 ]
 dev = [
     "pytest>=8.0",

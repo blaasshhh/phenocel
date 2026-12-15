@@ -296,7 +296,8 @@
   - `uv run --no-sync mypy src/`: `Success: no issues found in 77 source files`.
   - `ZERO_HEAVY_CORE_OK 0.2.0`, `scripts/publish_hf_packs_v2.py --packs-root .cache/packs/v0.2 --dry-run` (`Exit 0`), `uv build` (`phenocel-0.2.0-py3-none-any.whl` `2,170,326 B` / `phenocel-0.2.0.tar.gz` `2,144,026 B`, `0` fugas de `app/` o artefactos locales, `THIRD_PARTY_LICENSES.md` + `ids`/`functional` verificados) + `.venv-smoke` (`35` paquetes CPU instalados en **`2.36 s`**, `VENV_SMOKE_OK version=0.2.0 n_packs=4`, `.venv-smoke` y `dist/` eliminados), AST Python 3.11 (`77/77`) y LF puro (`0` CR/CRLF).
 - **Gate cerrado:** **`V2-Gate-H` = `CLOSED_LOCAL_AUDIT (ready for HF/PyPI publish)`**.
-- **Pendientes manuales del mantenedor para el lanzamiento `v0.2.0`:** revisar `git diff --stat --ignore-cr-at-eol`, realizar `git commit` + tag `v0.2.0` + `git push`, disparar subida HF Datasets (`scripts/publish_hf_packs_v2.py --packs-root .cache/packs/v0.2`), construir y publicar `phenocel==0.2.0` en PyPI (`uv build` + `uv publish`), y decidir destino futuro de `app/` (`frozen-v0.1`).
+- **Extracción de `app/` (`frozen-v0.1`, 2026-12-15):** por decisión del mantenedor antes del tag `v0.2.0`, `app/` (`PhenoCel Spatial Atlas`), `scripts/deploy_hf_space.py`, `scripts/build_spatial_embeddings.py` y sus tests específicos se extrajeron fuera de `main` hacia la carpeta autónoma hermana `phenocel-spatial-atlas` (fijada a `phenocel[ui]==0.1.0`), retirando `[ui]` y `paths-ignore: app/**` de `phenocel`.
+- **Pendientes manuales del mantenedor para el lanzamiento `v0.2.0`:** disparar subida HF Datasets (`scripts/publish_hf_packs_v2.py --packs-root .cache/packs/v0.2`), construir y publicar `phenocel==0.2.0` en PyPI (`uv build` + `uv publish`) y crear el tag git `v0.2.0`.
 
 ---
 

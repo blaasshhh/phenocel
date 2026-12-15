@@ -849,24 +849,6 @@ wheels = [
 ]
 
 [[package]]
-name = "fastapi"
-version = "0.165.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "annotated-doc" },
-    { name = "anyio" },
-    { name = "opentelemetry-api" },
-    { name = "pydantic" },
-    { name = "starlette" },
-    { name = "typing-extensions" },
-    { name = "typing-inspection" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/24/06/01d4248ce9aa478969328411e9028c04b07df549239f720457e0a3e8c7a7/fastapi-0.165.1.tar.gz", hash = "sha256:d8c10e536963d61a40379cc9e7e3dc677b4be27061aa4c8b5332dea7ec30c4a8", size = 558685, upload-time = "2026-12-03T13:11:39.62Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/f7/7b5ee0a6b83e48196f2b7c7f407c917dbaa5996f37e91aa29e4c0f258fe7/fastapi-0.165.1-py3-none-any.whl", hash = "sha256:67064692e45839910709f7d39e1ebaafcc7af022e3b2e1d3a80eea6baceb3c8b", size = 159878, upload-time = "2026-12-03T13:11:38.202Z" },
-]
-
-[[package]]
 name = "fastmcp"
 version = "4.2.6"
 source = { registry = "https://pypi.org/simple" }
@@ -2554,17 +2536,12 @@ mcp = [
     { name = "starlette" },
     { name = "uvicorn" },
 ]
-ui = [
-    { name = "fastapi" },
-    { name = "uvicorn" },
-]
 
 [package.metadata]
 requires-dist = [
     { name = "accelerate", marker = "extra == 'inference-local'", specifier = ">=1.0" },
     { name = "bitsandbytes", marker = "extra == 'inference-local'", specifier = ">=0.45" },
     { name = "datasets", marker = "extra == 'batch'", specifier = ">=3.0" },
-    { name = "fastapi", marker = "extra == 'ui'", specifier = ">=0.115" },
     { name = "fastmcp", marker = "extra == 'mcp'", specifier = ">=2.0" },
     { name = "h5py", marker = "extra == 'io'", specifier = ">=3.10" },
     { name = "httpx", specifier = ">=0.27" },
@@ -2588,9 +2565,8 @@ requires-dist = [
     { name = "transformers", marker = "extra == 'inference-local'", specifier = ">=5.18" },
     { name = "typer", specifier = ">=0.12" },
     { name = "uvicorn", marker = "extra == 'mcp'", specifier = ">=0.30" },
-    { name = "uvicorn", marker = "extra == 'ui'", specifier = ">=0.30" },
 ]
-provides-extras = ["io", "mcp", "inference-local", "batch", "ui", "dev"]
+provides-extras = ["io", "mcp", "inference-local", "batch", "dev"]
 
 [[package]]
 name = "pillow"
