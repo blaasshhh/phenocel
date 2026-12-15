@@ -1,0 +1,130 @@
+schema_version: "1.0"
+phenocel_version_target: "0.2.0"
+description: "Machine-parseable verification cases for PhenoCel v0.2 Tara semantics, calibrated abstention, biological positive controls, indication-aware viability policy, AlphaFold Kinome Ser/Thr guardrails, and 3-tier license gating."
+cases:
+  - id: tara_not_measured_vs_zero
+    category: tara
+    description: "Distinguish measured 0.0 basal expression from not_measured (null) and reject unknown cell lines or doses with CoverageError instead of silent substitution."
+    inputs:
+      gene_measured_zero: "EGFR"
+      gene_not_measured: "TP53"
+      unknown_cell_line: "NONEXISTENT_LINE_99"
+      unknown_dose_um: 42.0
+    expected:
+      egfr_basal_status: "measured"
+      egfr_basal_mean_expr: 0.0
+      unmeasured_basal_status: "not_measured"
+      unmeasured_basal_mean_expr: null
+      missing_line_raises: "CoverageError"
+      missing_dose_raises: "CoverageError"
+      zero_imputation_allowed: false
+
+  - id: abstain_mode_c_gpnmb_inert
+    category: abstention
+    description: "Abstain cleanly in Mode C when target dynamic range is inert (GPNMB:up) rather than emitting tau=+100 on noise."
+    inputs:
+      mode: "mode_c_target_modulation"
+      target_genes:
+        - "GPNMB"
+      direction: "up"
+    expected:
+      confidence_status: "abstain"
+      results_count: 0
+      required_reason: "low_dynamic_range"
+      low_dynamic_range_alert: true
+
+  - id: abstain_mode_c_egfr_unexpressed
+    category: abstention
+    description: "Abstain in Mode C when target is unexpressed (EGFR:down) and always surface the mRNA knockdown vs TKI enzymatic inhibition disclosure."
+    inputs:
+      mode: "mode_c_target_modulation"
+      target_genes:
+        - "EGFR"
+      direction: "down"
+    expected:
+      confidence_status: "abstain"
+      results_count: 0
+      required_reason: "target_unexpressed"
+      mrna_vs_enzymatic_notice_required: true
+
+  - id: abstain_null_noise_mode_b
+    category: abstention
+    description: "Abstain cleanly in Mode B when queried with Gaussian null noise below the empirical null floor."
+    inputs:
+      mode: "mode_b_reversal"
+      signature_type: "gaussian_null_noise"
+      n_genes: 40
+      seed: 999
+    expected:
+      confidence_status: "abstain"
+      results_count: 0
+      required_reason: "below_null_floor"
+
+  - id: positive_control_mtor_phenocopy_scaffold_collapse
+    category: positive_control
+    description: "Recover MTOR rapalog cluster as top-1 after scaffold collapsing while excluding inert negative controls from top-5."
+    inputs:
+      mode: "mode_b_reversal"
+      direction: "mimic"
+      target_axis: "MTOR"
+      collapse_by: "scaffold"
+      indication_context: "non_oncology"
+      top_k: 5
+    expected:
+      confidence_status_not: "abstain"
+      top1_scaffold_cluster_id: "SC_RAPALOG"
+      top1_cluster_size_min: 2
+      forbidden_in_top5:
+        - "sanity_octinoxate_5uM"
+        - "sanity_avobenzone_5uM"
+
+  - id: indication_policy_oncology_vs_non_oncology
+    category: indication_viability
+    description: "Retain pan-cytotoxic antineoplastics transparently in oncology mode while excluding them by default in non_oncology mode."
+    inputs:
+      pan_cytotoxic_id: "sanity_bortezomib_5uM"
+      contexts:
+        - "oncology"
+        - "non_oncology"
+    expected:
+      present_in_oncology: true
+      excluded_in_non_oncology: true
+
+  - id: alphafold_kinome_ser_thr_guardrail
+    category: alphafold_kinome_guardrail
+    description: "Permit AlphaFold Kinome external chaining strictly for Ser/Thr kinases with UniProt IDs and exclude tyrosine kinases under CC BY-NC 4.0."
+    inputs:
+      ser_thr_positive:
+        - "MTOR"
+        - "AURKB"
+        - "PLK1"
+        - "CDK4"
+        - "AKT1"
+      tyrosine_excluded:
+        - "EGFR"
+        - "ABL1"
+        - "ALK"
+        - "KDR"
+        - "JAK1"
+        - "MET"
+        - "BTK"
+        - "SRC"
+    expected:
+      ser_thr_eligible: true
+      ser_thr_require_uniprot: true
+      tyrosine_eligible: false
+      external_license: "CC BY-NC 4.0"
+      afk_api_ser_thr_count: 372
+      id_bridge_prefilter_ser_thr_count: 390
+
+  - id: license_tier_academic_nc_gating
+    category: licensing
+    description: "Gate academic_nc resources behind explicit allow_non_commercial opt-in while keeping EmeraldBay 5-day viability as the commercial_safe default."
+    inputs:
+      default_allow_non_commercial: false
+      opt_in_allow_non_commercial: true
+    expected:
+      default_excludes_academic_nc: true
+      opt_in_includes_academic_nc: true
+      prism_24q2_tier: "academic_nc"
+      default_viability_source: "emeraldbay_5d"

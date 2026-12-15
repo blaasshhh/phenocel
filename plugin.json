@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "name": "phenocel",
+  "displayName": "PhenoCel — Inverse Pharmacotranscriptomics Engine",
+  "version": "0.2.0-dev",
+  "license": "Apache-2.0",
+  "description": "Experimental-First, Virtual-Cell-Extended, Zero-GPU, air-gapped, commercially clean inverse pharmacotranscriptomics engine, Python SDK, CLI, and hardened MCP v2 server with Tara not_measured!=0.0 semantics and calibrated abstention.",
+  "skills": [
+    "./skills/phenocel"
+  ],
+  "mcpServers": "./.mcp.json",
+  "homepage": "https://github.com/blaasshhh/phenocel",
+  "repository": "https://github.com/blaasshhh/phenocel"
+}

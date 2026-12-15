@@ -1468,7 +1468,8 @@ class PhenoCel:
         provider = _validate_provider_local(enrichment_provider)
         compute_offline_pw = provider != "none"
 
-        base_resp, leading_genes = self._explain_offline_core(
+        base_resp, leading_genes = await asyncio.to_thread(
+            self._explain_offline_core,
             query_or_response=query_or_response,
             candidate_id=candidate_id,
             pack=pack,
@@ -1501,7 +1502,38 @@ class PhenoCel:
         if not needs_external:
             return base_resp
 
-        # Strictly lazy import of phenocel.enrichment ONLY when explicitly opted in.
+        effective_gene = gene
+        if (
+            (effective_gene is None or not effective_gene.strip())
+            and isinstance(query_or_response, ScreeningResultV2)
+            and query_or_response._query_context is not None
+        ):
+            effective_gene = query_or_response._query_context.gene_symbol
+
+        return await self._attach_external_enrichment_async(
+            base_resp,
+            leading_genes,
+            provider=provider,
+            include_literature=include_literature,
+            gene=effective_gene,
+            enrichr_library=enrichr_library,
+            enrichment_top_n=enrichment_top_n,
+            literature_page_size=literature_page_size,
+        )
+
+    async def _attach_external_enrichment_async(
+        self,
+        base_resp: ExplainMatchResponseV2,
+        leading_genes: Sequence[str],
+        *,
+        provider: Literal["offline", "enrichr", "gprofiler", "none"],
+        include_literature: bool,
+        gene: str | None = None,
+        enrichr_library: str = "MSigDB_Hallmark_2020",
+        enrichment_top_n: int = 10,
+        literature_page_size: int = 5,
+    ) -> ExplainMatchResponseV2:
+        """Opt-in external Enrichr/g:Profiler/Europe PMC helper honoring offline air-gap."""
         from phenocel.enrichment import THIRD_PARTY_PRIVACY_NOTICE
 
         client = self._get_enrichment_client()
@@ -1524,18 +1556,14 @@ class PhenoCel:
 
         if include_literature:
             lit_terms: list[str] = [base_resp.candidate.name]
-            effective_gene = gene
-            if (
-                (effective_gene is None or not effective_gene.strip())
-                and isinstance(query_or_response, ScreeningResultV2)
-                and query_or_response._query_context is not None
-            ):
-                effective_gene = query_or_response._query_context.gene_symbol
-            if effective_gene is not None and effective_gene.strip():
-                lit_terms.append(effective_gene.strip().upper())
+            if gene is not None and gene.strip():
+                lit_terms.append(gene.strip().upper())
             elif base_resp.candidate.known_targets:
                 lit_terms.append(base_resp.candidate.known_targets[0])
-            lit_res = await client.europe_pmc(lit_terms, page_size=literature_page_size)
+            lit_res = await client.europe_pmc(
+                lit_terms,
+                page_size=literature_page_size,
+            )
             literature_ext = lit_res.to_dict()
 
         updated_prov = base_resp.provenance.model_copy(
@@ -1667,7 +1695,7 @@ class PhenoCel:
     # Layer 3 Forward Simulation (Strictly Lazy Predictor Plugin)
     # ------------------------------------------------------------------
 
-    async def simulate_async(
+    async def predict_artifact_async(
         self,
         spec: PerturbationSpecV2,
         *,
@@ -1680,14 +1708,10 @@ class PhenoCel:
         max_new_tokens: int | None = None,
         seed: int | None = None,
         allow_non_commercial: bool | None = None,
-        search_pack: str | None = None,
-        search_pack_version: str | None = None,
-        search_direction: Literal["mimic", "reverse"] = "mimic",
-        top_k: int = 25,
         predictor: PerturbationPredictor | None = None,
-    ) -> SimulationSummaryResponse:
-        """Async opt-in Layer 2/3 forward simulation honoring Tara Stage-1-only semantics."""
-        from phenocel.predictors import PredictionRequest
+    ) -> Any:
+        """Run a Layer 2/3 predictor and return the full in-memory ``PredictionArtifact``."""
+        from phenocel.predictors import PredictionRequest, PredictorUnavailableError
 
         eff_nc = self._effective_nc(allow_non_commercial)
         created_predictor = predictor is None
@@ -1710,117 +1734,391 @@ class PhenoCel:
             seed=seed,
         )
         try:
-            artifact = await active_predictor.predict(req)
+            if self._registry.offline:
+                if (
+                    created_predictor
+                    and hasattr(active_predictor, "_offline")
+                    and getattr(active_predictor, "_offline", None) is None
+                ):
+                    active_predictor._offline = True
+                backend = getattr(active_predictor, "backend", None)
+                if backend is not None and getattr(backend, "backend_type", None) == "remote_http":
+                    raise PredictorUnavailableError(
+                        "Offline mode is active (offline=True): remote_http Layer 3 simulation "
+                        "backend is disabled to preserve air-gapped guarantees."
+                    )
+            return await active_predictor.predict(req)
         finally:
             if created_predictor:
                 await active_predictor.aclose()
+
+    def score_prediction_artifact(
+        self,
+        artifact: Any,
+        *,
+        search_pack: str,
+        search_pack_version: str | None = None,
+        search_direction: Literal["mimic", "reverse"] = "mimic",
+        top_k: int = 25,
+        rank_metric: RankMetricV2 = "wxsum",
+        use_multiline_consensus: bool = True,
+        use_pathway_space: bool = False,
+        strict_sign: bool = True,
+        top_n: int | None = None,
+        cell_lines: Sequence[str] | None = None,
+        organ_scope: str | None = None,
+        dose_um: float | None = None,
+        modalities: Collection[Modality] | None = None,
+        clinical_phases: Collection[str] | None = None,
+        max_promiscuity: float | None = None,
+        indication: IndicationContext = "unspecified",
+        exclude_pan_cytotoxic: bool | None = None,
+        collapse_by: CollapseBy = "none",
+        allow_low_signal: bool = False,
+        allow_non_commercial: bool | None = None,
+        max_matched_genes: int = 15,
+        mode: Literal["mode_a_phenocopy", "mode_b_reversal"] = "mode_b_reversal",
+    ) -> tuple[ScreeningResponseV2, list[str]]:
+        """Screen an in-memory ``PredictionArtifact`` against a Pack v2 honoring Tara rules."""
+        eff_nc = self._effective_nc(allow_non_commercial)
+        target_pack = self._load_pack(
+            search_pack,
+            version=search_pack_version,
+            allow_non_commercial=eff_nc,
+        )
+        spec = artifact.spec
+        label_target = (
+            spec.drug_name or spec.gene_symbol or spec.treatment_name or spec.modality
+        )
+        q_label = f"Simulated ({artifact.predictor_id}): {label_target}"
+        extra_warnings: list[str] = []
+
+        if artifact.stage2_status == "measured" and artifact.predicted_lfc is not None:
+            lfc_map: dict[str, float] = {}
+            for g, val, is_meas in zip(
+                artifact.genes,
+                artifact.predicted_lfc,
+                artifact.measured_mask,
+                strict=True,
+            ):
+                if bool(is_meas):
+                    fv = float(val)
+                    if math.isfinite(fv):
+                        lfc_map[g] = fv
+            if mode == "mode_a_phenocopy":
+                raw_screen = self._scorer.search_phenocopies(
+                    target_pack,
+                    lfc_map=lfc_map,
+                    direction=search_direction,
+                    rank_metric=rank_metric,
+                    use_multiline_consensus=use_multiline_consensus,
+                    use_pathway_space=use_pathway_space,
+                    strict_sign=strict_sign,
+                    top_k=top_k,
+                    top_n=top_n,
+                    cell_lines=cell_lines,
+                    organ_scope=organ_scope,
+                    dose_um=dose_um,
+                    modalities=modalities,
+                    clinical_phases=clinical_phases,
+                    max_promiscuity=max_promiscuity,
+                    indication_context=indication,
+                    exclude_pan_cytotoxic=exclude_pan_cytotoxic,
+                    collapse_by=collapse_by,
+                    allow_low_signal=allow_low_signal,
+                    max_matched_genes=max_matched_genes,
+                    query_label=q_label,
+                )
+            else:
+                raw_screen = self._scorer.reverse_disease_signature(
+                    target_pack,
+                    lfc_map=lfc_map,
+                    direction=search_direction,
+                    rank_metric=rank_metric,
+                    use_multiline_consensus=use_multiline_consensus,
+                    use_pathway_space=use_pathway_space,
+                    strict_sign=strict_sign,
+                    top_k=top_k,
+                    top_n=top_n,
+                    cell_lines=cell_lines,
+                    organ_scope=organ_scope,
+                    dose_um=dose_um,
+                    modalities=modalities,
+                    clinical_phases=clinical_phases,
+                    max_promiscuity=max_promiscuity,
+                    indication_context=indication,
+                    exclude_pan_cytotoxic=exclude_pan_cytotoxic,
+                    collapse_by=collapse_by,
+                    allow_low_signal=allow_low_signal,
+                    max_matched_genes=max_matched_genes,
+                    query_label=q_label,
+                )
+        else:
+            # Tara rule: Stage-1-only artifact -> NEVER impute 0.0 for unmeasured genes.
+            extra_warnings.append(
+                "Stage-1-only simulation (stage2_status='not_measured'): secondary pack "
+                "search uses discrete Stage 1 genes only without zero-imputation."
+            )
+            if artifact.stage1_up or artifact.stage1_down:
+                raw_screen = self._scorer.reverse_disease_signature(
+                    target_pack,
+                    up_genes=artifact.stage1_up,
+                    down_genes=artifact.stage1_down,
+                    direction=search_direction,
+                    rank_metric=rank_metric,
+                    use_multiline_consensus=use_multiline_consensus,
+                    use_pathway_space=use_pathway_space,
+                    strict_sign=strict_sign,
+                    top_k=top_k,
+                    top_n=top_n,
+                    cell_lines=cell_lines,
+                    organ_scope=organ_scope,
+                    dose_um=dose_um,
+                    modalities=modalities,
+                    clinical_phases=clinical_phases,
+                    max_promiscuity=max_promiscuity,
+                    indication_context=indication,
+                    exclude_pan_cytotoxic=exclude_pan_cytotoxic,
+                    collapse_by=collapse_by,
+                    allow_low_signal=allow_low_signal,
+                    max_matched_genes=max_matched_genes,
+                    query_label=f"{q_label} [Stage-1-only]",
+                )
+                if raw_screen.mode != mode:
+                    raw_screen = raw_screen.model_copy(update={"mode": mode})
+            else:
+                raw_screen = ScreeningResponseV2(
+                    mode=mode,
+                    query_summary=f"{q_label} [Stage-1-only empty]",
+                    results=[],
+                    confidence=QueryConfidence(
+                        status="abstain",
+                        reasons=["low_gene_overlap"],
+                        advisory_note=(
+                            "Stage-1-only simulation produced no discrete DEGs and Stage 2 "
+                            "continuous LFCs are not_measured; abstaining without zero "
+                            "imputation."
+                        ),
+                    ),
+                    allow_low_signal=False,
+                    n_genes_input=0,
+                    n_genes_measured=0,
+                    query_coverage=None,
+                    warnings=list(extra_warnings),
+                    provenance=ProvenanceBlockV2(
+                        pack_id=target_pack.pack_id,
+                        pack_version=target_pack.version,
+                        evidence_tier=artifact.evidence_tier,
+                        license_tier=target_pack.license_tier,
+                        upstream_license=target_pack.upstream_license,
+                        cell_lines_scope=list(target_pack.cell_lines),
+                        predictor_id=artifact.predictor_id,
+                        quantization=artifact.provenance.quantization,
+                        domain_status=artifact.domain_status,
+                        scoring_method="stage1_only_abstain",
+                        indication_context=indication,
+                        air_gapped=artifact.provenance.air_gapped,
+                    ),
+                )
+
+        # Never hide virtual_cell_gpu provenance on secondary search of a simulated profile.
+        updated_search_prov = raw_screen.provenance.model_copy(
+            update={
+                "evidence_tier": artifact.evidence_tier,
+                "predictor_id": artifact.predictor_id,
+                "quantization": artifact.provenance.quantization,
+                "precision_warning": artifact.provenance.precision_warning,
+                "domain_status": artifact.domain_status,
+            }
+        )
+        search_summary = raw_screen.model_copy(
+            update={
+                "provenance": updated_search_prov,
+                "warnings": list(dict.fromkeys([*extra_warnings, *raw_screen.warnings])),
+            }
+        )
+        return search_summary, extra_warnings
+
+    def explain_prediction_artifact_row(
+        self,
+        artifact: Any,
+        candidate_id: str,
+        *,
+        pack: str,
+        version: str | None = None,
+        mode: Literal["mode_a_phenocopy", "mode_b_reversal"] = "mode_b_reversal",
+        direction: Literal["mimic", "reverse"] = "mimic",
+        rank_metric: RankMetricV2 = "wxsum",
+        use_multiline_consensus: bool = True,
+        use_pathway_space: bool = False,
+        top_n: int | None = None,
+        cell_lines: Sequence[str] | None = None,
+        organ_scope: str | None = None,
+        indication: IndicationContext = "unspecified",
+        allow_non_commercial: bool | None = None,
+        compute_functional_pathways: bool = True,
+        max_matched_genes: int = 15,
+    ) -> tuple[ExplainMatchResponseV2, list[str]]:
+        """Strictly O(1) single-row explanation of a catalog hit against a simulated artifact."""
+        eff_nc = self._effective_nc(allow_non_commercial)
+        loaded_pack = self._load_pack(
+            pack,
+            version=version,
+            allow_non_commercial=eff_nc,
+        )
+        spec = artifact.spec
+        label_target = (
+            spec.drug_name or spec.gene_symbol or spec.treatment_name or spec.modality
+        )
+        q_label = f"Simulated ({artifact.predictor_id}): {label_target}"
+
+        if artifact.stage2_status == "measured" and artifact.predicted_lfc is not None:
+            lfc_map: dict[str, float] = {}
+            for g, val, is_meas in zip(
+                artifact.genes,
+                artifact.predicted_lfc,
+                artifact.measured_mask,
+                strict=True,
+            ):
+                if bool(is_meas):
+                    fv = float(val)
+                    if math.isfinite(fv):
+                        lfc_map[g] = fv
+            sr = self._scorer.score_single_row(
+                loaded_pack,
+                candidate_id,
+                mode=mode,
+                lfc_map=lfc_map,
+                direction=direction,
+                rank_metric=rank_metric,
+                use_multiline_consensus=use_multiline_consensus,
+                use_pathway_space=use_pathway_space,
+                top_n=top_n,
+                cell_lines=cell_lines,
+                organ_scope=organ_scope,
+                indication_context=indication,
+                max_matched_genes=max_matched_genes,
+                compute_functional_pathways=compute_functional_pathways,
+                query_label=q_label,
+            )
+        else:
+            if not artifact.stage1_up and not artifact.stage1_down:
+                raise ValueError(
+                    "Stage-1-only simulation artifact produced no discrete DEGs and Stage 2 "
+                    "continuous LFCs are not_measured; cannot explain candidate without zero "
+                    "imputation."
+                )
+            sr = self._scorer.score_single_row(
+                loaded_pack,
+                candidate_id,
+                mode=mode,
+                up_genes=artifact.stage1_up,
+                down_genes=artifact.stage1_down,
+                direction=direction,
+                rank_metric=rank_metric,
+                use_multiline_consensus=use_multiline_consensus,
+                use_pathway_space=use_pathway_space,
+                top_n=top_n,
+                cell_lines=cell_lines,
+                organ_scope=organ_scope,
+                indication_context=indication,
+                max_matched_genes=max_matched_genes,
+                compute_functional_pathways=compute_functional_pathways,
+                query_label=f"{q_label} [Stage-1-only]",
+            )
+
+        cand_row = loaded_pack.row_of(candidate_id)
+        compound_meta = _build_compound_metadata(loaded_pack, cand_row)
+        leading_genes = list(dict.fromkeys([*sr.leading_edge_up, *sr.leading_edge_down]))
+
+        updated_prov = sr.provenance.model_copy(
+            update={
+                "evidence_tier": artifact.evidence_tier,
+                "predictor_id": artifact.predictor_id,
+                "quantization": artifact.provenance.quantization,
+                "precision_warning": artifact.provenance.precision_warning,
+                "domain_status": artifact.domain_status,
+            }
+        )
+        base_resp = ExplainMatchResponseV2(
+            mode=sr.mode,
+            query_label=sr.query_label,
+            candidate=sr.candidate,
+            confidence=sr.confidence,
+            leading_edge_up=list(sr.leading_edge_up),
+            leading_edge_down=list(sr.leading_edge_down),
+            aggravated_genes_up=list(sr.aggravated_genes_up),
+            aggravated_genes_down=list(sr.aggravated_genes_down),
+            functional_pathways=list(sr.functional_pathways),
+            target_basal_summaries=list(sr.target_basal_summaries),
+            compound_metadata=compound_meta,
+            enrichment_external=None,
+            literature_external=None,
+            id_mapping_report=None,
+            artifact_id=None,
+            third_party_privacy_notice=None,
+            provenance=updated_prov,
+            research_use_only_notice=RESEARCH_USE_ONLY_NOTICE_V2,
+        )
+        return base_resp, leading_genes
+
+    async def simulate_async(
+        self,
+        spec: PerturbationSpecV2,
+        *,
+        predictor_id: str = "cellgemma-e4b",
+        domain_status: DomainStatus = "zero_shot_OOD",
+        indication: IndicationContext = "unspecified",
+        use_cache: bool = True,
+        n_repeats: int | None = None,
+        temperature: float | None = None,
+        max_new_tokens: int | None = None,
+        seed: int | None = None,
+        allow_non_commercial: bool | None = None,
+        search_pack: str | None = None,
+        search_pack_version: str | None = None,
+        search_direction: Literal["mimic", "reverse"] = "mimic",
+        top_k: int = 25,
+        predictor: PerturbationPredictor | None = None,
+    ) -> SimulationSummaryResponse:
+        """Async opt-in Layer 2/3 forward simulation honoring Tara Stage-1-only semantics."""
+        eff_nc = self._effective_nc(allow_non_commercial)
+        artifact = await self.predict_artifact_async(
+            spec,
+            predictor_id=predictor_id,
+            domain_status=domain_status,
+            indication=indication,
+            use_cache=use_cache,
+            n_repeats=n_repeats,
+            temperature=temperature,
+            max_new_tokens=max_new_tokens,
+            seed=seed,
+            allow_non_commercial=eff_nc,
+            predictor=predictor,
+        )
 
         artifact_id = f"sim_{uuid.uuid4().hex[:12]}"
         search_summary: ScreeningResponseV2 | None = None
         extra_warnings: list[str] = []
 
         if search_pack is not None:
-            target_pack = self._load_pack(
-                search_pack,
-                version=search_pack_version,
+            search_summary, extra_warnings = await asyncio.to_thread(
+                self.score_prediction_artifact,
+                artifact,
+                search_pack=search_pack,
+                search_pack_version=search_pack_version,
+                search_direction=search_direction,
+                top_k=top_k,
+                indication=indication,
                 allow_non_commercial=eff_nc,
             )
-            label_target = (
-                spec.drug_name or spec.gene_symbol or spec.treatment_name or spec.modality
-            )
-            q_label = f"Simulated ({artifact.predictor_id}): {label_target}"
 
-            if artifact.stage2_status == "measured" and artifact.predicted_lfc is not None:
-                lfc_map: dict[str, float] = {}
-                for g, val, is_meas in zip(
-                    artifact.genes,
-                    artifact.predicted_lfc,
-                    artifact.measured_mask,
-                    strict=True,
-                ):
-                    if bool(is_meas):
-                        fv = float(val)
-                        if math.isfinite(fv):
-                            lfc_map[g] = fv
-                raw_screen = self._scorer.reverse_disease_signature(
-                    target_pack,
-                    lfc_map=lfc_map,
-                    direction=search_direction,
-                    top_k=top_k,
-                    indication_context=indication,
-                    query_label=q_label,
-                )
-            else:
-                # Ajuste #3 (Tara): Stage-1-only artifact -> NEVER impute 0.0 for unmeasured genes.
-                extra_warnings.append(
-                    "Stage-1-only simulation (stage2_status='not_measured'): secondary pack "
-                    "search uses discrete Stage 1 genes only without zero-imputation."
-                )
-                if artifact.stage1_up or artifact.stage1_down:
-                    raw_screen = self._scorer.reverse_disease_signature(
-                        target_pack,
-                        up_genes=artifact.stage1_up,
-                        down_genes=artifact.stage1_down,
-                        direction=search_direction,
-                        top_k=top_k,
-                        indication_context=indication,
-                        query_label=f"{q_label} [Stage-1-only]",
-                    )
-                else:
-                    raw_screen = ScreeningResponseV2(
-                        mode="mode_b_reversal",
-                        query_summary=f"{q_label} [Stage-1-only empty]",
-                        results=[],
-                        confidence=QueryConfidence(
-                            status="abstain",
-                            reasons=["low_gene_overlap"],
-                            advisory_note=(
-                                "Stage-1-only simulation produced no discrete DEGs and Stage 2 "
-                                "continuous LFCs are not_measured; abstaining without zero "
-                                "imputation."
-                            ),
-                        ),
-                        allow_low_signal=False,
-                        n_genes_input=0,
-                        n_genes_measured=0,
-                        query_coverage=None,
-                        warnings=list(extra_warnings),
-                        provenance=ProvenanceBlockV2(
-                            pack_id=target_pack.pack_id,
-                            pack_version=target_pack.version,
-                            evidence_tier=artifact.evidence_tier,
-                            license_tier=target_pack.license_tier,
-                            upstream_license=target_pack.upstream_license,
-                            cell_lines_scope=list(target_pack.cell_lines),
-                            predictor_id=artifact.predictor_id,
-                            quantization=artifact.provenance.quantization,
-                            domain_status=artifact.domain_status,
-                            scoring_method="stage1_only_abstain",
-                            indication_context=indication,
-                            air_gapped=artifact.provenance.air_gapped,
-                        ),
-                    )
-
-            # Never hide virtual_cell_gpu provenance on secondary search of a simulated profile.
-            updated_search_prov = raw_screen.provenance.model_copy(
-                update={
-                    "evidence_tier": artifact.evidence_tier,
-                    "predictor_id": artifact.predictor_id,
-                    "quantization": artifact.provenance.quantization,
-                    "precision_warning": artifact.provenance.precision_warning,
-                    "domain_status": artifact.domain_status,
-                }
-            )
-            search_summary = raw_screen.model_copy(
-                update={
-                    "provenance": updated_search_prov,
-                    "warnings": list(dict.fromkeys([*extra_warnings, *raw_screen.warnings])),
-                }
-            )
-
-        summary = artifact.to_summary_response(
-            artifact_id=artifact_id,
-            search_summary=search_summary,
+        summary: SimulationSummaryResponse = cast(
+            SimulationSummaryResponse,
+            artifact.to_summary_response(
+                artifact_id=artifact_id,
+                search_summary=search_summary,
+            ),
         )
         if extra_warnings:
             summary = summary.model_copy(

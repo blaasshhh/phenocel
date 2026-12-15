@@ -15,11 +15,13 @@ import importlib
 import json
 import sys
 from collections.abc import AsyncIterator, Sequence
+from pathlib import Path
 from typing import Any, Literal
 
 from phenocel.enrichment import DEFAULT_ENRICHR_LIBRARY
 from phenocel.index import IndexIntegrityError, IndexNotAvailableError, IndexRegistry
 from phenocel.inference import BackendUnavailableError, RemoteHTTPError
+from phenocel.mcp.artifacts import DEFAULT_MAX_ARTIFACTS, SessionArtifactStore
 from phenocel.mcp.resources import (
     CONTEXT_METADATA_URI_TEMPLATE,
     DOCS_BIOMCP_MD,
@@ -30,6 +32,7 @@ from phenocel.mcp.resources import (
     DOCS_GUARDRAILS_URI,
     INDICES_CATALOG_URI,
 )
+from phenocel.mcp.server_v2 import create_mcp_server_v2
 from phenocel.mcp.service import PhenoCelService
 from phenocel.schemas import (
     ContextId,
@@ -42,6 +45,7 @@ from phenocel.schemas import (
     SimulationResponse,
 )
 from phenocel.scoring import DEFAULT_RANK_METRIC, DEFAULT_TOP_N, Direction, RankMetric
+from phenocel.sdk import PhenoCel
 
 _MCP_INSTALL_ERROR = (
     'FastMCP is not installed. Install MCP support with: pip install "phenocel[mcp]"'
@@ -67,17 +71,42 @@ def _import_fastmcp() -> tuple[Any, type[Exception], type[Exception]]:
 
 
 def create_mcp_server(
+    service: PhenoCelService | PhenoCel | None = None,
+    *,
+    artifact_store: SessionArtifactStore | None = None,
+    report_dir: str | Path | None = None,
+    predictor: Any | None = None,
+    name: str = "phenocel-mcp",
+    mask_error_details: bool = False,
+) -> Any:
+    """Create and configure ``phenocel-mcp`` (v0.2 Pack Engine default; v0.1 when passed service).
+
+    - Passing a legacy v0.1 ``PhenoCelService`` constructs the frozen 6-tool v0.1 server.
+    - Passing ``None`` or a v0.2 ``PhenoCel`` SDK delegates to the hardened 7-tool MCP v2 server.
+    """
+    if isinstance(service, PhenoCelService):
+        return _create_mcp_server_v01(
+            service,
+            name=name,
+            mask_error_details=mask_error_details,
+        )
+    return create_mcp_server_v2(
+        sdk=service,
+        artifact_store=artifact_store,
+        report_dir=report_dir,
+        predictor=predictor,
+        name=name,
+        mask_error_details=mask_error_details,
+    )
+
+
+def _create_mcp_server_v01(
     service: PhenoCelService | None = None,
     *,
     name: str = "phenocel-mcp",
     mask_error_details: bool = False,
 ) -> Any:
-    """Create and configure the canonical ``phenocel-mcp`` FastMCP server instance.
-
-    Exposes the exact 6 canonical tools, 4 static read-only resources
-    (``phenocel://indices/catalog`` + 3 ``phenocel://docs/*`` guides), and 1 resource
-    template (``phenocel://contexts/{context_id}/metadata``).
-    """
+    """Create and configure the frozen v0.1 ``phenocel-mcp`` FastMCP server instance."""
     fastmcp_cls, tool_error_cls, resource_error_cls = _import_fastmcp()
 
     owns_service = service is None
@@ -443,13 +472,24 @@ def create_mcp_server(
 
 
 def create_http_app(
-    service: PhenoCelService | None = None,
+    service: PhenoCelService | PhenoCel | None = None,
     *,
+    artifact_store: SessionArtifactStore | None = None,
+    report_dir: str | Path | None = None,
+    predictor: Any | None = None,
     path: str = "/mcp",
     stateless_http: bool = False,
 ) -> Any:
     """Create a Starlette ASGI application serving ``phenocel-mcp`` via ``streamable-http``."""
-    server = create_mcp_server(service)
+    if artifact_store is None and report_dir is None and predictor is None:
+        server = create_mcp_server(service)
+    else:
+        server = create_mcp_server(
+            service,
+            artifact_store=artifact_store,
+            report_dir=report_dir,
+            predictor=predictor,
+        )
     return server.http_app(
         transport="streamable-http",
         path=path,
@@ -464,14 +504,25 @@ def run_server(
     port: int = 8000,
     path: str = "/mcp",
     show_banner: bool = False,
-    service: PhenoCelService | None = None,
+    service: PhenoCelService | PhenoCel | None = None,
+    artifact_store: SessionArtifactStore | None = None,
+    report_dir: str | Path | None = None,
+    predictor: Any | None = None,
 ) -> None:
     """Run the ``phenocel-mcp`` server over ``stdio`` or ``streamable-http``."""
     if transport not in ("stdio", "streamable-http"):
         raise ValueError(
             f"Unsupported MCP transport {transport!r}; expected 'stdio' or 'streamable-http'"
         )
-    server = create_mcp_server(service)
+    if artifact_store is None and report_dir is None and predictor is None:
+        server = create_mcp_server(service)
+    else:
+        server = create_mcp_server(
+            service,
+            artifact_store=artifact_store,
+            report_dir=report_dir,
+            predictor=predictor,
+        )
     if transport == "stdio":
         server.run(transport="stdio", show_banner=show_banner)
     else:
@@ -487,7 +538,10 @@ def run_server(
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="phenocel-mcp",
-        description="PhenoCel FastMCP server (Zero-GPU inverse pharmacotranscriptomics).",
+        description=(
+            "PhenoCel FastMCP server (v0.2 Pack Engine default; pass --legacy-v01 or "
+            "--index-root for frozen v0.1 indices)."
+        ),
     )
     parser.add_argument(
         "--transport",
@@ -512,14 +566,43 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="HTTP endpoint path for streamable-http transport (default: /mcp).",
     )
     parser.add_argument(
+        "--pack-root",
+        default=None,
+        help="Optional local PhenoCel Pack v2 root directory (MCP v2).",
+    )
+    parser.add_argument(
+        "--report-dir",
+        default=None,
+        help="Optional sandboxed HTML report directory (overrides PHENOCEL_REPORT_DIR; MCP v2).",
+    )
+    parser.add_argument(
+        "--allow-non-commercial",
+        action="store_true",
+        help="Opt in to academic_nc packs and predictors (MCP v2).",
+    )
+    parser.add_argument(
+        "--max-artifacts",
+        type=int,
+        default=None,
+        help=(
+            f"Maximum session artifacts retained in LRU cache "
+            f"(default: {DEFAULT_MAX_ARTIFACTS}; MCP v2)."
+        ),
+    )
+    parser.add_argument(
+        "--legacy-v01",
+        action="store_true",
+        help="Serve the frozen v0.1 6-tool MCP server instead of MCP v2.",
+    )
+    parser.add_argument(
         "--index-root",
         default=None,
-        help="Optional local PhenoCel index root directory.",
+        help="Optional local legacy v0.1 PhenoCel index root directory (implies --legacy-v01).",
     )
     parser.add_argument(
         "--offline",
         action="store_true",
-        help="Disable external network requests (indices & enrichment).",
+        help="Disable external network requests (packs/indices & enrichment).",
     )
     parser.add_argument(
         "--show-banner",
@@ -534,9 +617,60 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = _build_arg_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    use_legacy = bool(args.legacy_v01 or args.index_root is not None)
+    has_v2_opts = bool(
+        args.pack_root is not None
+        or args.report_dir is not None
+        or args.allow_non_commercial
+        or args.max_artifacts is not None
+    )
+    if use_legacy and has_v2_opts:
+        print(
+            "Error: Cannot combine legacy v0.1 options (--legacy-v01 / --index-root) with "
+            "MCP v2 options (--pack-root / --report-dir / --allow-non-commercial / "
+            "--max-artifacts).",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
     offline_flag: bool | None = True if args.offline else None
-    registry = IndexRegistry(root=args.index_root, offline=offline_flag)
-    service = PhenoCelService(registry=registry, offline=offline_flag)
+
+    if use_legacy:
+        registry = IndexRegistry(root=args.index_root, offline=offline_flag)
+        service = PhenoCelService(registry=registry, offline=offline_flag)
+        try:
+            run_server(
+                transport=args.transport,
+                host=args.host,
+                port=args.port,
+                path=args.path,
+                show_banner=args.show_banner,
+                service=service,
+            )
+        except ImportError as exc:
+            print(str(exc), file=sys.stderr)
+            raise SystemExit(2) from exc
+        finally:
+            try:
+                asyncio.run(service.aclose())
+            except RuntimeError:
+                service.close()
+        return
+
+    max_entries = (
+        DEFAULT_MAX_ARTIFACTS if args.max_artifacts is None else int(args.max_artifacts)
+    )
+    try:
+        store = SessionArtifactStore(max_entries=max_entries)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
+
+    sdk = PhenoCel(
+        pack_root=args.pack_root,
+        offline=offline_flag,
+        allow_non_commercial=bool(args.allow_non_commercial),
+    )
     try:
         run_server(
             transport=args.transport,
@@ -544,16 +678,18 @@ def main(argv: Sequence[str] | None = None) -> None:
             port=args.port,
             path=args.path,
             show_banner=args.show_banner,
-            service=service,
+            service=sdk,
+            artifact_store=store,
+            report_dir=args.report_dir,
         )
     except ImportError as exc:
         print(str(exc), file=sys.stderr)
         raise SystemExit(2) from exc
     finally:
         try:
-            asyncio.run(service.aclose())
+            asyncio.run(sdk.aclose())
         except RuntimeError:
-            service.close()
+            sdk.close()
 
 
 __all__ = [

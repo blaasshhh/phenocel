@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "phenocel": {
+      "command": "phenocel-mcp",
+      "args": [
+        "--transport",
+        "stdio"
+      ]
+    }
+  }
+}

@@ -134,7 +134,7 @@ _VALID_RANK_METRICS_V01: frozenset[str] = frozenset(
 )
 _VALID_RANK_METRICS_V2: frozenset[str] = frozenset({"wxsum", "wxcos", "xsum", "pathway_ulm"})
 _VALID_INDICATIONS: frozenset[str] = frozenset({"oncology", "non_oncology", "unspecified"})
-_VALID_COLLAPSE_BY: frozenset[str] = frozenset({"none", "murcko", "moa"})
+_VALID_COLLAPSE_BY: frozenset[str] = frozenset({"none", "scaffold", "murcko", "moa"})
 _VALID_EVIDENCE_TIERS: frozenset[str] = frozenset(
     {"experimental_direct", "statistical_transfer_cpu", "virtual_cell_gpu"}
 )
@@ -290,9 +290,11 @@ def _parse_collapse_by(value: str) -> CollapseBy:
     cleaned = value.strip().lower()
     if cleaned not in _VALID_COLLAPSE_BY:
         raise ValueError(
-            f"Unsupported --collapse-by {value!r}; expected one of {sorted(_VALID_COLLAPSE_BY)}"
+            "Unsupported --collapse-by "
+            f"{value!r}; expected one of ['moa', 'none', 'scaffold'] (alias: 'murcko')"
         )
-    return cast(CollapseBy, cleaned)
+    normalized = "scaffold" if cleaned == "murcko" else cleaned
+    return cast(CollapseBy, normalized)
 
 
 def _parse_modalities(
@@ -939,7 +941,7 @@ def search_cmd(
     ] = "unspecified",
     collapse_by: Annotated[
         str,
-        typer.Option("--collapse-by", help="Candidate collapse mode: none|murcko|moa."),
+        typer.Option("--collapse-by", help="Candidate collapse mode: none|scaffold|moa."),
     ] = "none",
     no_consensus: Annotated[
         bool,
@@ -1182,7 +1184,7 @@ def reverse_cmd(
     ] = "unspecified",
     collapse_by: Annotated[
         str,
-        typer.Option("--collapse-by", help="Candidate collapse mode: none|murcko|moa."),
+        typer.Option("--collapse-by", help="Candidate collapse mode: none|scaffold|moa."),
     ] = "none",
     no_consensus: Annotated[
         bool,
@@ -1414,7 +1416,7 @@ def target_cmd(
     ] = "unspecified",
     collapse_by: Annotated[
         str,
-        typer.Option("--collapse-by", help="Candidate collapse mode: none|murcko|moa."),
+        typer.Option("--collapse-by", help="Candidate collapse mode: none|scaffold|moa."),
     ] = "none",
     allow_low_signal: Annotated[
         bool,
@@ -2097,9 +2099,47 @@ def serve_mcp_cmd(
         str,
         typer.Option("--path", help="HTTP path for streamable-http transport."),
     ] = "/mcp",
+    pack_root: Annotated[
+        Path | None,
+        typer.Option(
+            "--pack-root",
+            help="Override local PhenoCel Pack v2 root directory (MCP v2).",
+        ),
+    ] = None,
+    report_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--report-dir",
+            help="Sandboxed HTML report output directory (overrides PHENOCEL_REPORT_DIR; MCP v2).",
+        ),
+    ] = None,
+    allow_non_commercial: Annotated[
+        bool,
+        typer.Option(
+            "--allow-non-commercial",
+            help="Opt in to academic_nc packs and predictors (MCP v2).",
+        ),
+    ] = False,
+    max_artifacts: Annotated[
+        int | None,
+        typer.Option(
+            "--max-artifacts",
+            help="Maximum session artifacts retained in LRU cache (default: 32; MCP v2).",
+        ),
+    ] = None,
+    legacy_v01: Annotated[
+        bool,
+        typer.Option(
+            "--legacy-v01",
+            help="Serve the frozen v0.1 6-tool MCP server instead of hardened MCP v2.",
+        ),
+    ] = False,
     index_root: Annotated[
         Path | None,
-        typer.Option("--index-root", help="Override local PhenoCel index root directory."),
+        typer.Option(
+            "--index-root",
+            help="Override local legacy v0.1 index root directory (implies --legacy-v01).",
+        ),
     ] = None,
     offline: Annotated[
         bool,
@@ -2110,7 +2150,7 @@ def serve_mcp_cmd(
         typer.Option("--show-banner", help="Display FastMCP banner on stderr."),
     ] = False,
 ) -> None:
-    """Start the ``phenocel-mcp`` FastMCP server (requires optional ``phenocel[mcp]`` extra)."""
+    """Start the ``phenocel-mcp`` FastMCP server (v0.2 Pack Engine default; requires ``[mcp]``)."""
     cleaned_transport = transport.strip().lower()
     if cleaned_transport not in ("stdio", "streamable-http"):
         _fail(
@@ -2121,9 +2161,56 @@ def serve_mcp_cmd(
         "stdio" if cleaned_transport == "stdio" else "streamable-http"
     )
 
+    use_legacy = bool(legacy_v01 or index_root is not None)
+    has_v2_opts = bool(
+        pack_root is not None
+        or report_dir is not None
+        or allow_non_commercial
+        or max_artifacts is not None
+    )
+    if use_legacy and has_v2_opts:
+        _fail(
+            "Cannot combine legacy v0.1 options (--legacy-v01 / --index-root) with "
+            "MCP v2 options (--pack-root / --report-dir / --allow-non-commercial / "
+            "--max-artifacts).",
+            code=2,
+        )
+
     from phenocel.mcp.server import run_server
 
-    svc = _build_service(index_root=index_root, offline=offline)
+    if use_legacy:
+        svc = _build_service(index_root=index_root, offline=offline)
+        try:
+            run_server(
+                transport=typed_transport,
+                host=host,
+                port=port,
+                path=path,
+                show_banner=show_banner,
+                service=svc,
+            )
+        except Exception as exc:
+            _handle_command_error(exc)
+        finally:
+            try:
+                asyncio.run(svc.aclose())
+            except RuntimeError:
+                svc.close()
+        return
+
+    from phenocel.mcp.artifacts import DEFAULT_MAX_ARTIFACTS, SessionArtifactStore
+
+    eff_max_artifacts = DEFAULT_MAX_ARTIFACTS if max_artifacts is None else max_artifacts
+    try:
+        store = SessionArtifactStore(max_entries=eff_max_artifacts)
+    except ValueError as exc:
+        _fail(str(exc), code=2)
+
+    sdk = _build_sdk(
+        pack_root=pack_root,
+        offline=offline,
+        allow_non_commercial=allow_non_commercial,
+    )
     try:
         run_server(
             transport=typed_transport,
@@ -2131,15 +2218,17 @@ def serve_mcp_cmd(
             port=port,
             path=path,
             show_banner=show_banner,
-            service=svc,
+            service=sdk,
+            artifact_store=store,
+            report_dir=report_dir,
         )
     except Exception as exc:
         _handle_command_error(exc)
     finally:
         try:
-            asyncio.run(svc.aclose())
+            asyncio.run(sdk.aclose())
         except RuntimeError:
-            svc.close()
+            sdk.close()
 
 
 # ----------------------------------------------------------------------

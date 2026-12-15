@@ -193,7 +193,7 @@ class PerturbationPredictor(Protocol):
 
 Corrige los 6 fallos de seguridad, tokens y rendimiento auditados en `v0.1.0`:
 
-1. **Sin bomba de ventana de contexto (`simulate_perturbation`):** devuelve `SimulationSummaryResponse` (`<= 4 KB`, top-25 genes `up`/`down`, guardrails, `EvidenceTier`, `domain_status`) + **`artifact_id`** guardado en `SessionArtifactStore` (LRU acotado en memoria/disco temporal, máx. `32` artefactos). Los vectores completos de `19,720` genes jamás se serializan al LLM; si un agente quiere buscar o exportar el resultado, pasa el `artifact_id`.
+1. **Sin bomba de ventana de contexto (`simulate_perturbation`):** implementado en `src/phenocel/mcp/server_v2.py` + `src/phenocel/mcp/artifacts.py`, devuelve `SimulationSummaryResponse` (`<= 4 KB`, top-25 genes `up`/`down`, guardrails, `EvidenceTier`, `domain_status`) + **`artifact_id`** guardado en `SessionArtifactStore` (LRU *thread-safe* acotado en memoria, máx. `32` artefactos por defecto, `session_lru_32`). Los vectores completos de `19,720` genes jamás se serializan al LLM; si un agente quiere buscar, explicar en $O(1)$ o exportar el resultado, pasa el `artifact_id`.
 2. **Sin *path traversal* en `export_report`:** acepta `artifact_id` (o resumen compacto validado) y un `filename_slug` opcional (validado `^[a-zA-Z0-9._-]{1,80}\.html$`), resolviendo la ruta **estrictamente dentro de `PHENOCEL_REPORT_DIR`** (por defecto `~/.cache/phenocel/reports/`) tras `Path.resolve().is_relative_to(sandbox_root)` y rechazando cualquier `..`, enlace simbólico externo o ruta absoluta arbitraria.
 3. **Presupuesto de tokens mínimo:** `ProvenanceBlock` se emite **solo una vez en la raíz** del sobre de respuesta (eliminando la duplicación `26×` de `v0.1`), con campos compactos y `list_packs` dedicado.
 4. **Cero bloqueo de `asyncio`:** toda carga de packs (`PackStore.load`), descarga HF, parsing `.h5ad` y cómputo NumPy intenso corre dentro de `await asyncio.to_thread(...)`.
@@ -217,7 +217,7 @@ skills/phenocel/
     └── ground-truth.yaml                # Casos de verificación rápida (incl. abstención y Tara)
 ```
 
-Acompañado de `.mcp.json` y manifiesto `Agent Plugins 1.0` (`plugin.json`) listo para instalación en 1 comando.
+Acompañado en la raíz del repositorio por `.mcp.json` y el manifiesto `Agent Plugins 1.0` (`plugin.json`, apuntando a `./skills/phenocel` y `./.mcp.json`, separado del plugin interno de desarrollo en `.agents/plugins/phenocel-team/plugin.json`) listo para instalación en 1 comando.
 
 ---
 
@@ -228,6 +228,8 @@ phenocel/
 ├── pyproject.toml                   # Core 8 deps CPU (0 torch/duckdb/scanpy/pandas); extras [mcp],[io],[inference-local],[batch],[ui],[dev]
 ├── THIRD_PARTY_LICENSES.md          # Atribución completa y auditoría 3 niveles (creado en V2-S3)
 ├── .github/workflows/ci.yml         # pytest + ruff + mypy --strict + Zero-PyTorch wheel + biological sanity gates (V2-S1/V2-S4)
+├── plugin.json                      # Manifiesto Agent Plugins 1.0 en raíz (V2-S7)
+├── .mcp.json                        # Configuración MCP stdio portable en raíz (V2-S7)
 ├── skills/phenocel/                 # Skill pública instalable (Agent Plugins 1.0, V2-S7)
 ├── docs/
 │   ├── DESIGN_DECISIONS_v0.2.md     # ADRs ADR-001..008
@@ -250,7 +252,7 @@ phenocel/
 │   ├── enrichment/                  # Conectores externos opt-in (air-gapped off por defecto)
 │   ├── reports/                     # Generador HTML modular autocontenido (~500 LOC)
 │   ├── sdk.py                       # Orquestación de alto nivel (.to_dataframe() lazy)
-│   ├── mcp/                         # FastMCP v2 endurecido (list_packs + 6 tools, handles, sandbox, asyncio.to_thread)
+│   ├── mcp/                         # FastMCP v2 endurecido (artifacts.py, server_v2.py, resources.py, server.py: list_packs + 6 tools, handles, sandbox, asyncio.to_thread)
 │   └── cli.py                       # Typer CLI (--json, pack, search, reverse, target, explain, simulate, export-report, serve-mcp)
 ├── scripts/                         # ETL CPU genoma completo, Gates (B3, F), benchmarks y Modal opcional
 ├── benchmarks/                      # Evidencia 1:1 (results_v0.1.json, v2_gates_*.json, futuro results_v0.2.json)

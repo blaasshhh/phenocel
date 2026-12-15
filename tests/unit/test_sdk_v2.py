@@ -392,7 +392,7 @@ def _lock_all_network(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
         counters["httpx_async"] += 1
         raise AssertionError("Outbound httpx.AsyncClient.send forbidden in default air-gapped mode")
 
-    monkeypatch.setattr(socket, "socket", _forbid_socket)
+    monkeypatch.setattr(socket.socket, "__init__", _forbid_socket)
     monkeypatch.setattr(httpx.Client, "send", _forbid_sync_send)
     monkeypatch.setattr(httpx.AsyncClient, "send", _forbid_async_send)
     return counters
